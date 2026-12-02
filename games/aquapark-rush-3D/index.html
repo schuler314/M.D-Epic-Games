@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sky Roll 3D - Going Balls Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: #1a103c;
+        }
+        .font-arcade {
+            font-family: 'Fredoka One', cursive, sans-serif;
+            letter-spacing: 0.04em;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Arcade 3D Button Styling */
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 8px 15px rgba(0,0,0,0.25);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 3px 6px rgba(0,0,0,0.25);
+        }
+        .btn-3d:hover {
+            filter: brightness(1.07);
+        }
+        /* Virtual Joystick Visual Feedback */
+        #joystick-zone {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+        }
+        .joystick-base {
+            position: absolute;
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.14);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            transform: translate(-50%, -50%);
+            display: none;
+            backdrop-filter: blur(2px);
+        }
+        .joystick-knob {
+            position: absolute;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        /* Custom Scrollbar for Shop */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Three.js Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Dynamic Touch/Mouse Drag Indicator -->
+    <div id="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+    </div>
+
+    <!-- Top Gameplay HUD -->
+    <div id="hud" class="absolute top-0 left-0 right-0 p-3 sm:p-5 flex flex-col gap-2 pointer-events-none z-20 hidden">
+        <div class="flex items-center justify-between gap-2 max-w-4xl mx-auto w-full">
+            <!-- Left: Level & Keys -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btn-pause" class="btn-3d bg-white/90 text-slate-900 w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-lg" title="Pause">
+                    ⏸
+                </button>
+                <div class="bg-slate-900/75 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl text-white flex items-center gap-2.5 shadow-lg">
+                    <span id="hud-level" class="font-arcade text-base sm:text-lg text-amber-300">LVL 1</span>
+                    <span class="text-white/30">|</span>
+                    <span id="hud-keys" class="text-sm font-bold flex items-center gap-1 text-cyan-300" title="Bonus Keys Found">
+                        🔑 <span id="hud-key-count">0/1</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Center: Progress Bar -->
+            <div class="flex-1 max-w-xs sm:max-w-md mx-2">
+                <div class="bg-slate-900/75 backdrop-blur-md border border-white/20 p-1.5 rounded-full shadow-lg">
+                    <div class="relative w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 rounded-full transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Checkpoint Reset, Coins & Audio -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btn-respawn-hud" class="btn-3d bg-white/90 text-slate-900 w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-lg" title="Restart Checkpoint (R)">
+                    ↻
+                </button>
+                <div class="bg-slate-900/75 backdrop-blur-md border border-amber-400/40 px-3.5 py-2 rounded-2xl text-white flex items-center gap-1.5 shadow-lg">
+                    <span class="text-base">🪙</span>
+                    <span id="hud-coins" class="font-arcade text-base sm:text-lg text-amber-300">0</span>
+                </div>
+                <button id="btn-mute-hud" class="btn-3d bg-white/90 text-slate-900 w-11 h-11 rounded-2xl flex items-center justify-center text-lg" title="Toggle Sound">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Subtle Control Hint Banner (fades after movement) -->
+        <div id="control-hint" class="mx-auto mt-2 bg-slate-900/65 backdrop-blur-sm text-white/90 text-xs sm:text-sm px-4 py-1.5 rounded-full border border-white/15 transition-opacity duration-500">
+            Swipe / Drag or WASD / Arrows to roll • Tap JUMP or Space to hop
+        </div>
+    </div>
+
+    <!-- Bottom-Right Mobile / Mouse Touch Jump Button -->
+    <div id="touch-controls" class="fixed bottom-6 right-6 z-25 hidden pointer-events-auto">
+        <button id="btn-touch-jump" class="btn-3d w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-amber-300 via-orange-400 to-orange-600 border-4 border-white/80 text-slate-950 font-arcade text-base sm:text-lg flex flex-col items-center justify-center shadow-2xl">
+            <span class="text-xl leading-none">▲</span>
+            <span>JUMP</span>
+        </button>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast-msg" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div id="toast-text" class="bg-slate-900/90 border border-amber-400/60 text-amber-300 font-arcade px-5 py-2 rounded-full shadow-2xl text-sm sm:text-base">
+            Checkpoint Reached!
+        </div>
+    </div>
+
+    <!-- MAIN MENU OVERLAY -->
+    <div id="menu-screen" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-indigo-950/55 via-purple-900/45 to-slate-950/75 backdrop-blur-[3px]">
+        <div class="max-w-md w-full flex flex-col items-center text-center">
+            <!-- Top Bar on Menu -->
+            <div class="w-full flex justify-between items-center mb-6">
+                <div class="bg-slate-900/80 border border-amber-400/40 px-4 py-2 rounded-2xl flex items-center gap-2 text-white shadow-lg">
+                    <span>🪙</span>
+                    <span id="menu-coins" class="font-arcade text-amber-300 text-lg">0</span>
+                </div>
+                <button id="btn-mute-menu" class="btn-3d bg-white/90 text-slate-900 w-11 h-11 rounded-2xl flex items-center justify-center text-lg">
+                    🔊
+                </button>
+            </div>
+
+            <!-- Game Logo -->
+            <div class="mb-2 inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold uppercase tracking-widest">
+                3D Physics Arcade
+            </div>
+            <h1 class="font-arcade text-5xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-100 to-amber-400 drop-shadow-[0_6px_0_rgba(120,53,15,0.85)] mb-6">
+                SKY ROLL 3D
+            </h1>
+
+            <!-- Level Selector Card -->
+            <div class="w-full bg-slate-900/80 backdrop-blur-md border border-white/15 rounded-3xl p-5 mb-5 shadow-2xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-lvl-prev" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center border border-white/15" title="Previous Stages">◀</button>
+                        <span id="menu-page-label" class="text-xs font-bold uppercase tracking-wider text-slate-300 px-1">Stages 1-5</span>
+                        <button id="btn-lvl-next" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center border border-white/15" title="Next Stages">▶</button>
+                    </div>
+                    <span id="menu-best-lvl" class="text-xs font-bold text-emerald-400">Unlocked: LVL 1 ∞</span>
+                </div>
+                <div id="level-grid" class="grid grid-cols-5 gap-2 mb-3">
+                    <!-- Populated via JS -->
+                </div>
+                <button id="btn-endless" class="w-full py-2.5 px-4 rounded-2xl font-arcade text-sm flex items-center justify-center gap-2 transition border border-purple-400/40 bg-gradient-to-r from-purple-600/80 to-pink-600/80 text-white hover:brightness-110">
+                    <span>♾️</span> ENDLESS SKY RUN
+                </button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="w-full flex flex-col sm:flex-row gap-3">
+                <button id="btn-play" class="btn-3d flex-1 py-4 px-6 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 font-arcade text-xl sm:text-2xl tracking-wide">
+                    ▶ PLAY LEVEL 1
+                </button>
+                <button id="btn-open-shop" class="btn-3d py-4 px-6 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-arcade text-lg flex items-center justify-center gap-2">
+                    <span>🎨</span> SKINS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-screen" class="absolute inset-0 z-40 hidden flex-col items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+        <div class="max-w-sm w-full bg-slate-900 border border-white/15 rounded-3xl p-6 text-center shadow-2xl">
+            <h2 class="font-arcade text-3xl text-white mb-2">GAME PAUSED</h2>
+            <p class="text-slate-400 text-sm mb-6">Take a breather! Your checkpoint progress is safe.</p>
+            <div class="flex flex-col gap-3">
+                <button id="btn-resume" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 font-arcade text-lg">
+                    ▶ RESUME
+                </button>
+                <button id="btn-restart-pause" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-arcade text-lg">
+                    ↻ RESTART LEVEL
+                </button>
+                <button id="btn-shop-pause" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-b from-indigo-400 to-indigo-600 text-white font-arcade text-lg">
+                    🎨 BALL SKINS
+                </button>
+                <button id="btn-quit-menu" class="btn-3d w-full py-3.5 rounded-2xl bg-slate-700 text-white font-arcade text-base">
+                    🏠 MAIN MENU
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL COMPLETE OVERLAY -->
+    <div id="victory-screen" class="absolute inset-0 z-40 hidden flex-col items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+        <div class="max-w-md w-full bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-amber-400/50 rounded-3xl p-6 text-center shadow-2xl">
+            <div class="text-5xl mb-2">🏆</div>
+            <h2 id="victory-title" class="font-arcade text-3xl sm:text-4xl text-amber-300 mb-1">LEVEL CLEAR!</h2>
+            <p id="victory-subtitle" class="text-slate-300 text-sm mb-5">Awesome rolling skills!</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400 uppercase font-bold">Coins Earned</div>
+                    <div id="victory-coins" class="font-arcade text-2xl text-amber-400 mt-1">+0 🪙</div>
+                </div>
+                <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400 uppercase font-bold">Bonus Key</div>
+                    <div id="victory-key" class="font-arcade text-2xl text-cyan-300 mt-1">Found! 🔑</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button id="btn-next-level" class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 font-arcade text-xl">
+                    NEXT LEVEL ➔
+                </button>
+                <div class="flex gap-3">
+                    <button id="btn-victory-shop" class="btn-3d flex-1 py-3 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-arcade text-base">
+                        🎨 SKINS
+                    </button>
+                    <button id="btn-victory-menu" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-700 text-white font-arcade text-base">
+                        🏠 MENU
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BALL SKIN SHOP MODAL -->
+    <div id="shop-modal" class="absolute inset-0 z-50 hidden flex-col items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="max-w-lg w-full bg-slate-900 border border-white/20 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="font-arcade text-2xl sm:text-3xl text-white">BALL SHOP</h2>
+                    <p class="text-xs text-slate-400">Unlock & equip custom rolling spheres</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-950 border border-amber-400/40 px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5">
+                        <span>🪙</span>
+                        <span id="shop-coins" class="font-arcade text-amber-300 text-base">0</span>
+                    </div>
+                    <button id="btn-close-shop" class="btn-3d bg-rose-500 text-white w-10 h-10 rounded-xl font-bold text-lg">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div id="skin-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto pr-1 py-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * SKY ROLL 3D - Complete Going Balls-inspired 3D Physics Arcade Game
+ * Architecture:
+ * 1. WebAudio Synthesizer (SoundManager): Zero external audio files; synthesized chimes, whooshes, thuds, fanfare.
+ * 2. Procedural Texture & Material Factory (BALL_SKINS): Generates 6 distinct 3D ball skins using HTML5 Canvas textures & Three.js PBR materials.
+ * 3. Persistent Save Data (SaveManager): Handles localStorage for coins, unlocked levels, and skins.
+ * 4. Level Builder & Endless Generator: Constructs handcrafted courses (Levels 1-5) + Infinite Procedural Mode.
+ * 5. Custom 3D Arcade Ball Physics Engine: Quaternion rolling rotation, platform friction, moving platform momentum, automatic ramp launch velocity, coyote-time jumping, bounce pads, speed pads, sweeping obstacles, pendulums, and edge-grace forgiveness.
+ */
+
+// ==========================================
+// 1. WEB AUDIO SYNTHESIZER (SOUND MANAGER)
+// ==========================================
+class SoundManager {
+    constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem('skyroll_muted') === 'true';
+        this.updateMuteIcons();
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem('skyroll_muted', this.muted);
+        this.updateMuteIcons();
+        if (!this.muted) {
+            this.init();
+            this.playClick();
+        }
+    }
+
+    updateMuteIcons() {
+        const icon = this.muted ? '🔇' : '🔊';
+        const btn1 = document.getElementById('btn-mute-hud');
+        const btn2 = document.getElementById('btn-mute-menu');
+        if (btn1) btn1.textContent = icon;
+        if (btn2) btn2.textContent = icon;
+    }
+
+    playTone(freq, type, duration, vol = 0.15, slideFreq = null, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) {
+            osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+        }
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    }
+
+    playClick() {
+        this.playTone(520, 'sine', 0.08, 0.12, 680);
+    }
+
+    playCoin() {
+        this.playTone(987.77, 'sine', 0.09, 0.14, null, 0);
+        this.playTone(1318.51, 'sine', 0.18, 0.14, null, 0.06);
+    }
+
+    playKey() {
+        this.playTone(659.25, 'triangle', 0.1, 0.18, null, 0);
+        this.playTone(880.00, 'triangle', 0.1, 0.18, null, 0.08);
+        this.playTone(1318.51, 'triangle', 0.25, 0.18, null, 0.16);
+    }
+
+    playCheckpoint() {
+        this.playTone(523.25, 'sine', 0.12, 0.16, null, 0);
+        this.playTone(659.25, 'sine', 0.12, 0.16, null, 0.08);
+        this.playTone(783.99, 'sine', 0.24, 0.16, null, 0.16);
+    }
+
+    playBoost() {
+        this.playTone(220, 'sawtooth', 0.28, 0.12, 880);
+    }
+
+    playBounce() {
+        this.playTone(180, 'sine', 0.22, 0.2, 560);
+    }
+
+    playHop() {
+        this.playTone(260, 'sine', 0.16, 0.14, 520);
+    }
+
+    playRampLaunch() {
+        this.playTone(300, 'triangle', 0.24, 0.16, 760);
+    }
+
+    playThud() {
+        this.playTone(130, 'triangle', 0.18, 0.25, 45);
+    }
+
+    playFall() {
+        this.playTone(440, 'sine', 0.45, 0.15, 110);
+    }
+
+    playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => {
+            this.playTone(n, 'triangle', 0.22, 0.18, null, idx * 0.1);
+        });
+        this.playTone(1046.50, 'sine', 0.45, 0.18, null, 0.42);
+    }
+}
+
+const sound = new SoundManager();
+
+// ==========================================
+// 2. SAVE MANAGER (LOCALSTORAGE PERSISTENCE)
+// ==========================================
+class SaveManager {
+    constructor() {
+        this.storageKey = 'skyroll3d_save_v1';
+        this.data = this.load();
+    }
+
+    load() {
+        try {
+            const raw = localStorage.getItem(this.storageKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                return {
+                    coins: typeof parsed.coins === 'number' ? parsed.coins : 0,
+                    unlockedLevel: typeof parsed.unlockedLevel === 'number' ? parsed.unlockedLevel : 1,
+                    unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : ['wood'],
+                    selectedSkin: parsed.selectedSkin || 'wood',
+                    endlessBest: typeof parsed.endlessBest === 'number' ? parsed.endlessBest : 0
+                };
+            }
+        } catch (e) {
+            console.warn('Storage load failed, using defaults');
+        }
+        return {
+            coins: 0,
+            unlockedLevel: 1,
+            unlockedSkins: ['wood'],
+            selectedSkin: 'wood',
+            endlessBest: 0
+        };
+    }
+
+    save() {
+        try {
+            localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+        } catch (e) {
+            console.warn('Storage save failed');
+        }
+    }
+
+    addCoins(amount) {
+        this.data.coins += amount;
+        this.save();
+    }
+
+    unlockLevel(lvl) {
+        if (lvl > this.data.unlockedLevel) {
+            this.data.unlockedLevel = lvl;
+            this.save();
+        }
+    }
+
+    unlockSkin(skinId, cost) {
+        if (this.data.coins >= cost && !this.data.unlockedSkins.includes(skinId)) {
+            this.data.coins -= cost;
+            this.data.unlockedSkins.push(skinId);
+            this.data.selectedSkin = skinId;
+            this.save();
+            return true;
+        }
+        return false;
+    }
+
+    selectSkin(skinId) {
+        if (this.data.unlockedSkins.includes(skinId)) {
+            this.data.selectedSkin = skinId;
+            this.save();
+            return true;
+        }
+        return false;
+    }
+}
+
+const saveData = new SaveManager();
+
+// ==========================================
+// 3. PROCEDURAL BALL SKINS & MATERIALS
+// ==========================================
+const BALL_SKINS = [
+    {
+        id: 'wood',
+        name: 'Classic Bowl',
+        price: 0,
+        previewBg: 'linear-gradient(135deg, #d97706, #78350f)',
+        createMaterial: () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.fillStyle = '#92400e';
+            for (let y = 0; y < 256; y += 14) {
+                ctx.fillRect(0, y, 512, 5);
+            }
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(0, 108, 512, 40);
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(0, 118, 512, 20);
+            ctx.fillStyle = '#1e293b';
+            for (let x = 32; x < 512; x += 64) {
+                ctx.beginPath();
+                ctx.arc(x, 64, 12, 0, Math.PI * 2);
+                ctx.arc(x, 192, 12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.3,
+                metalness: 0.1
+            });
+        }
+    },
+    {
+        id: 'cyber',
+        name: 'Cyber Grid',
+        price: 35,
+        previewBg: 'linear-gradient(135deg, #06b6d4, #1e1b4b)',
+        createMaterial: () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.strokeStyle = '#00f5d4';
+            ctx.lineWidth = 4;
+            for (let x = 0; x <= 512; x += 32) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+            }
+            for (let y = 0; y <= 256; y += 32) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+            }
+            ctx.fillStyle = '#f72585';
+            ctx.fillRect(0, 116, 512, 24);
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshStandardMaterial({
+                map: tex,
+                emissive: new THREE.Color(0x00bbf9),
+                emissiveIntensity: 0.35,
+                roughness: 0.25,
+                metalness: 0.6
+            });
+        }
+    },
+    {
+        id: 'beach',
+        name: 'Sunset Beach',
+        price: 65,
+        previewBg: 'linear-gradient(135deg, #fb7185, #facc15)',
+        createMaterial: () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const colors = ['#ffffff', '#ff3b30', '#ffffff', '#ffcc00', '#ffffff', '#007aff'];
+            const slice = 512 / colors.length;
+            colors.forEach((c, i) => {
+                ctx.fillStyle = c;
+                ctx.fillRect(i * slice, 0, slice + 1, 256);
+            });
+            ctx.fillStyle = '#ff9500';
+            ctx.fillRect(0, 0, 512, 28);
+            ctx.fillRect(0, 228, 512, 28);
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.2,
+                metalness: 0.05
+            });
+        }
+    },
+    {
+        id: 'magma',
+        name: 'Magma Core',
+        price: 100,
+        previewBg: 'linear-gradient(135deg, #ef4444, #450a0a)',
+        createMaterial: () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.strokeStyle = '#ff5400';
+            ctx.lineWidth = 8;
+            for (let i = 0; i < 24; i++) {
+                ctx.beginPath();
+                let x = (i * 47) % 512;
+                let y = (i * 29) % 256;
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + 60, y + 40);
+                ctx.lineTo(x + 20, y + 95);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#ffbd00';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 24; i++) {
+                ctx.beginPath();
+                let x = (i * 47) % 512;
+                let y = (i * 29) % 256;
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + 60, y + 40);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshStandardMaterial({
+                map: tex,
+                emissive: new THREE.Color(0xff4500),
+                emissiveIntensity: 0.5,
+                roughness: 0.65
+            });
+        }
+    },
+    {
+        id: 'emerald',
+        name: 'Emerald Gem',
+        price: 150,
+        previewBg: 'linear-gradient(135deg, #34d399, #064e3b)',
+        createMaterial: () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#059669';
+            ctx.fillRect(0, 0, 512, 256);
+            for (let x = 0; x < 512; x += 64) {
+                for (let y = 0; y < 256; y += 64) {
+                    ctx.fillStyle = ((x + y) / 64) % 2 === 0 ? '#10b981' : '#047857';
+                    ctx.beginPath();
+                    ctx.moveTo(x + 32, y);
+                    ctx.lineTo(x + 64, y + 32);
+                    ctx.lineTo(x + 32, y + 64);
+                    ctx.lineTo(x, y + 32);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.12,
+                metalness: 0.35
+            });
+        }
+    },
+    {
+        id: 'gold',
+        name: 'Solid Gold',
+        price: 220,
+        previewBg: 'linear-gradient(135deg, #fde047, #b45309)',
+        createMaterial: () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(0, 112, 512, 32);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, 504, 248);
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshStandardMaterial({
+                map: tex,
+                color: 0xffd700,
+                roughness: 0.18,
+                metalness: 0.85
+            });
+        }
+    }
+];
+
+// ==========================================
+// 4. THREE.JS SCENE & ENGINE SETUP
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+
+const SKY_THEMES = [
+    { stops: ['#1e1b4b', '#4338ca', '#db2777', '#fb923c', '#fde047', '#38bdf8'], fog: 0xfb923c }, // Sunset Horizon
+    { stops: ['#090d16', '#1e1b4b', '#6d28d9', '#ec4899', '#38bdf8', '#0284c7'], fog: 0xc026d3 }, // Neon Twilight
+    { stops: ['#022c22', '#065f46', '#0d9488', '#34d399', '#a7f3d0', '#0284c7'], fog: 0x10b981 }, // Emerald Aurora
+    { stops: ['#172554', '#1d4ed8', '#3b82f6', '#93c5fd', '#fef08a', '#38bdf8'], fog: 0x60a5fa }, // Azure Citadel
+    { stops: ['#2e1065', '#581c87', '#9d174d', '#f43f5e', '#fdba74', '#38bdf8'], fog: 0xf43f5e }  // Crimson Nebula
+];
+
+function createSkyTexture(theme) {
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 32;
+    skyCanvas.height = 512;
+    const ctx = skyCanvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    const positions = [0.0, 0.32, 0.52, 0.68, 0.82, 1.0];
+    theme.stops.forEach((col, i) => grad.addColorStop(positions[i], col));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 32, 512);
+    return new THREE.CanvasTexture(skyCanvas);
+}
+
+function createSkyDome() {
+    const skyTex = createSkyTexture(SKY_THEMES[0]);
+    const skyGeo = new THREE.SphereGeometry(420, 24, 24);
+    const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
+    const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyMesh);
+    return skyMesh;
+}
+const skyDome = createSkyDome();
+scene.fog = new THREE.FogExp2(SKY_THEMES[0].fog, 0.0032);
+
+function applyLevelSkyTheme(levelNum) {
+    const themeIdx = Math.floor((Math.max(1, levelNum) - 1) / 2) % SKY_THEMES.length;
+    const theme = SKY_THEMES[themeIdx];
+    if (skyDome.material.map) skyDome.material.map.dispose();
+    skyDome.material.map = createSkyTexture(theme);
+    skyDome.material.needsUpdate = true;
+    scene.fog.color.setHex(theme.fog);
+}
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+
+const ambientLight = new THREE.HemisphereLight(0xfff1f2, 0x312e81, 0.85);
+scene.add(ambientLight);
+
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+dirLight.position.set(25, 45, 25);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 5;
+dirLight.shadow.camera.far = 160;
+const d = 38;
+dirLight.shadow.camera.left = -d;
+dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d;
+dirLight.shadow.camera.bottom = -d;
+dirLight.shadow.bias = -0.0005;
+scene.add(dirLight);
+scene.add(dirLight.target);
+
+const cloudsGroup = new THREE.Group();
+scene.add(cloudsGroup);
+
+function spawnClouds() {
+    const cloudMat = new THREE.MeshLambertMaterial({
+        color: 0xfff1f2,
+        transparent: true,
+        opacity: 0.78
+    });
+    const puffGeo = new THREE.DodecahedronGeometry(1, 1);
+
+    for (let i = 0; i < 38; i++) {
+        const cloud = new THREE.Group();
+        const puffs = 3 + Math.floor(Math.random() * 4);
+        for (let p = 0; p < puffs; p++) {
+            const mesh = new THREE.Mesh(puffGeo, cloudMat);
+            const s = 3.5 + Math.random() * 5.5;
+            mesh.scale.set(s * 1.4, s * 0.65, s);
+            mesh.position.set((p - puffs / 2) * 4.2, (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 3.5);
+            cloud.add(mesh);
+        }
+        cloud.position.set(
+            (Math.random() - 0.5) * 260,
+            -18 - Math.random() * 45,
+            -i * 14 + 30
+        );
+        cloud.userData.speed = 0.6 + Math.random() * 1.2;
+        cloudsGroup.add(cloud);
+    }
+}
+spawnClouds();
+
+// ==========================================
+// 5. SHARED MATERIALS & TRACK TEXTURES
+// ==========================================
+function createTrackTexture(baseColor, stripeColor, borderColor) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, 252, 252);
+
+    ctx.fillStyle = stripeColor;
+    ctx.fillRect(122, 16, 12, 96);
+    ctx.fillRect(122, 144, 12, 96);
+
+    ctx.fillStyle = borderColor;
+    ctx.fillRect(0, 0, 14, 256);
+    ctx.fillRect(242, 0, 14, 256);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+const MAT_TRACK_MAIN = new THREE.MeshStandardMaterial({
+    map: createTrackTexture('#334155', 'rgba(255,255,255,0.35)', '#f59e0b'),
+    roughness: 0.55,
+    metalness: 0.1
+});
+
+const MAT_TRACK_NARROW = new THREE.MeshStandardMaterial({
+    map: createTrackTexture('#475569', '#38bdf8', '#0284c7'),
+    roughness: 0.45,
+    metalness: 0.15
+});
+
+const MAT_TRACK_MOVING = new THREE.MeshStandardMaterial({
+    map: createTrackTexture('#4c1d95', '#f472b6', '#e879f9'),
+    roughness: 0.4,
+    metalness: 0.2
+});
+
+const MAT_BOOST = new THREE.MeshStandardMaterial({
+    color: 0x06b6d4,
+    emissive: 0x00f5d4,
+    emissiveIntensity: 0.75,
+    roughness: 0.2
+});
+
+const MAT_BOUNCE = new THREE.MeshStandardMaterial({
+    color: 0xec4899,
+    emissive: 0xf43f5e,
+    emissiveIntensity: 0.65,
+    roughness: 0.25
+});
+
+const MAT_HAZARD = new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: 0x991b1b,
+    emissiveIntensity: 0.35,
+    roughness: 0.3,
+    metalness: 0.4
+});
+
+// ==========================================
+// 6. PLAYER BALL & PARTICLE EFFECTS
+// ==========================================
+const BALL_RADIUS = 0.75;
+const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 32, 32);
+const ballMesh = new THREE.Mesh(ballGeo, BALL_SKINS[0].createMaterial());
+ballMesh.castShadow = true;
+ballMesh.receiveShadow = true;
+scene.add(ballMesh);
+
+function applySelectedSkin() {
+    const skinObj = BALL_SKINS.find(s => s.id === saveData.data.selectedSkin) || BALL_SKINS[0];
+    ballMesh.material = skinObj.createMaterial();
+}
+applySelectedSkin();
+
+const particles = [];
+const particleGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+
+function spawnParticles(pos, colorHex, count = 14, speedScale = 1) {
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(particleGeo, mat);
+        mesh.position.copy(pos);
+        const angle = Math.random() * Math.PI * 2;
+        const up = 2 + Math.random() * 5 * speedScale;
+        const rad = (1 + Math.random() * 4) * speedScale;
+        mesh.userData = {
+            vel: new THREE.Vector3(Math.cos(angle) * rad, up, Math.sin(angle) * rad),
+            rotVel: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8),
+            life: 0.65 + Math.random() * 0.45
+        };
+        scene.add(mesh);
+        particles.push(mesh);
+    }
+}
+
+function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.userData.life -= dt;
+        if (p.userData.life <= 0) {
+            scene.remove(p);
+            particles.splice(i, 1);
+            continue;
+        }
+        p.userData.vel.y -= 14 * dt;
+        p.position.addScaledVector(p.userData.vel, dt);
+        p.rotation.x += p.userData.rotVel.x * dt;
+        p.rotation.y += p.userData.rotVel.y * dt;
+        p.scale.setScalar(Math.max(0.01, p.userData.life));
+    }
+}
+
+// ==========================================
+// 7. LEVEL ARCHITECT (5 LEVELS + ENDLESS)
+// ==========================================
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+let platforms = [];
+let obstacles = [];
+let coins = [];
+let bonusKeys = [];
+let checkpoints = [];
+let boostPads = [];
+let bouncePads = [];
+let finishGate = null;
+let finishZ = -100;
+let startPos = new THREE.Vector3(0, 2, 0);
+
+function clearWorld() {
+    while (worldGroup.children.length > 0) {
+        worldGroup.remove(worldGroup.children[0]);
+    }
+    platforms = [];
+    obstacles = [];
+    coins = [];
+    bonusKeys = [];
+    checkpoints = [];
+    boostPads = [];
+    bouncePads = [];
+    finishGate = null;
+}
+
+function addPlatform({
+    x = 0,
+    y = 0,
+    z = 0,
+    w = 6,
+    h = 1.2,
+    d = 12,
+    pitchX = 0,
+    rollZ = 0,
+    type = 'main',
+    moveAxis = null,
+    moveRange = 0,
+    moveSpeed = 1,
+    moveOffset = 0,
+    isLaunchRamp = false
+}) {
+    const mat = type === 'narrow'
+        ? MAT_TRACK_NARROW
+        : type === 'moving'
+            ? MAT_TRACK_MOVING
+            : MAT_TRACK_MAIN;
+
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.order = 'YXZ';
+    mesh.rotation.x = pitchX;
+    mesh.rotation.z = rollZ;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    // Add glowing cyan launch chevrons on upward launch ramps
+    if (isLaunchRamp) {
+        const stripGeo = new THREE.BoxGeometry(w * 0.65, 0.08, 0.55);
+        for (let i = -1; i <= 1; i++) {
+            const strip = new THREE.Mesh(stripGeo, MAT_BOOST);
+            strip.position.set(0, h * 0.5 + 0.04, i * (d * 0.26));
+            mesh.add(strip);
+        }
+    }
+
+    worldGroup.add(mesh);
+
+    platforms.push({
+        mesh,
+        w,
+        h,
+        d,
+        pitchX,
+        rollZ,
+        type,
+        moveAxis,
+        moveRange,
+        moveSpeed,
+        moveOffset,
+        isLaunchRamp,
+        basePos: new THREE.Vector3(x, y, z),
+        deltaPos: new THREE.Vector3(0, 0, 0)
+    });
+}
+
+function addCoin(x, y, z) {
+    const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 18);
+    geo.rotateZ(Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.35,
+        roughness: 0.2,
+        metalness: 0.8
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    const baseY = y + 1.25;
+    mesh.position.set(x, baseY, z);
+    mesh.castShadow = true;
+    worldGroup.add(mesh);
+    coins.push({ mesh, baseY, collected: false });
+}
+
+function addCoinLine(x, y, zStart, zEnd, count) {
+    for (let i = 0; i < count; i++) {
+        const t = count === 1 ? 0.5 : i / (count - 1);
+        const z = THREE.MathUtils.lerp(zStart, zEnd, t);
+        addCoin(x, y, z);
+    }
+}
+
+function addKey(x, y, z) {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({
+        color: 0x22d3ee,
+        emissive: 0x06b6d4,
+        emissiveIntensity: 0.65,
+        roughness: 0.15,
+        metalness: 0.7
+    });
+
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.1, 12, 24), mat);
+    bow.position.y = 0.35;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 12), mat);
+    shaft.position.y = -0.2;
+    const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.1), mat);
+    tooth1.position.set(0.14, -0.45, 0);
+    const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.1), mat);
+    tooth2.position.set(0.12, -0.28, 0);
+
+    group.add(bow, shaft, tooth1, tooth2);
+    const baseY = y + 1.55;
+    group.position.set(x, baseY, z);
+    worldGroup.add(group);
+    bonusKeys.push({ mesh: group, baseY, collected: false });
+}
+
+function addCheckpoint(x, y, z) {
+    const padMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.45,
+        roughness: 0.3
+    });
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, 0.16, 24), padMat);
+    pad.position.set(x, y + 0.64, z);
+    pad.receiveShadow = true;
+    worldGroup.add(pad);
+
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.5, 0.08, 10, 32),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(x, y + 0.85, z);
+    worldGroup.add(ring);
+
+    checkpoints.push({
+        pos: new THREE.Vector3(x, y + 0.6 + BALL_RADIUS + 0.4, z),
+        padMat,
+        ring,
+        activated: false
+    });
+}
+
+function addBoostPad(x, y, z, w = 2.6, d = 3.8, pitchX = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), MAT_BOOST);
+    mesh.position.set(x, y + 0.64, z);
+    mesh.rotation.x = pitchX;
+    worldGroup.add(mesh);
+    boostPads.push({ x, y, z, w, d, mesh });
+}
+
+function addBouncePad(x, y, z, radius = 1.55) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.1, 0.24, 24), MAT_BOUNCE);
+    mesh.position.set(x, y + 0.68, z);
+    worldGroup.add(mesh);
+    bouncePads.push({ x, y, z, radius, mesh });
+}
+
+function addSweeper(x, y, z, length = 6.0, speed = 2.0, phase = 0) {
+    const group = new THREE.Group();
+    group.position.set(x, y + 1.15, z);
+
+    const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.55, 1.3, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+    );
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(length, 0.55, 0.55), MAT_HAZARD);
+    bar.castShadow = true;
+
+    group.add(hub, bar);
+    worldGroup.add(group);
+    obstacles.push({
+        type: 'sweeper',
+        group,
+        x,
+        y: y + 1.15,
+        z,
+        length,
+        speed,
+        phase
+    });
+}
+
+function addPendulum(x, y, z, armLen = 5.2, bobRadius = 1.15, speed = 2.3, phase = 0) {
+    const pivotY = y + armLen + 1.35;
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 });
+
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.45, 0.45), frameMat);
+    topBar.position.set(x, pivotY, z);
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.45, armLen + 1.4, 0.45), frameMat);
+    postL.position.set(x - 3.6, y + (armLen + 1.4) * 0.5, z);
+    const postR = new THREE.Mesh(new THREE.BoxGeometry(0.45, armLen + 1.4, 0.45), frameMat);
+    postR.position.set(x + 3.6, y + (armLen + 1.4) * 0.5, z);
+    worldGroup.add(topBar, postL, postR);
+
+    const armGroup = new THREE.Group();
+    armGroup.position.set(x, pivotY, z);
+
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, armLen, 10), frameMat);
+    rod.position.y = -armLen * 0.5;
+    const bob = new THREE.Mesh(new THREE.SphereGeometry(bobRadius, 20, 20), MAT_HAZARD);
+    bob.position.y = -armLen;
+    bob.castShadow = true;
+
+    armGroup.add(rod, bob);
+    worldGroup.add(armGroup);
+
+    obstacles.push({
+        type: 'pendulum',
+        armGroup,
+        pivotPos: new THREE.Vector3(x, pivotY, z),
+        armLen,
+        bobRadius,
+        speed,
+        phase
+    });
+}
+
+function addPusher(baseX, y, z, rangeX = 2.2, speed = 2.4, phase = 0) {
+    const w = 2.6;
+    const h = 1.4;
+    const d = 1.6;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT_HAZARD);
+    mesh.position.set(baseX, y + 1.25, z);
+    mesh.castShadow = true;
+    worldGroup.add(mesh);
+
+    obstacles.push({
+        type: 'pusher',
+        mesh,
+        baseX,
+        y: y + 1.25,
+        z,
+        w,
+        d,
+        rangeX,
+        speed,
+        phase
+    });
+}
+
+function addFinishGate(x, y, z) {
+    finishZ = z;
+    const gateGroup = new THREE.Group();
+    gateGroup.position.set(x, y + 0.6, z);
+
+    const pillarMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.3,
+        metalness: 0.6,
+        roughness: 0.25
+    });
+
+    const leftPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 5.2, 16), pillarMat);
+    leftPillar.position.set(-3.4, 2.6, 0);
+    const rightPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 5.2, 16), pillarMat);
+    rightPillar.position.set(3.4, 2.6, 0);
+    const arch = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.9, 0.8), pillarMat);
+    arch.position.set(0, 5.2, 0);
+
+    const ribbonMat = new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide
+    });
+    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.6), ribbonMat);
+    ribbon.position.set(0, 2.4, 0);
+
+    gateGroup.add(leftPillar, rightPillar, arch, ribbon);
+    worldGroup.add(gateGroup);
+    finishGate = gateGroup;
+}
+
+/**
+ * Deterministic PRNG (Mulberry32) so every infinite level (Level 6, 7, 8, ... ∞)
+ * has a consistent, reproducible layout and difficulty curve.
+ */
+function createSeededRandom(seed) {
+    let a = seed >>> 0;
+    return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/**
+ * Builds Handcrafted Levels 1-5, Infinite Procedural Levels (6 to ∞), or Endless Sky Run
+ */
+function buildLevel(levelNum, isEndless = false) {
+    clearWorld();
+    startPos.set(0, 2.2, 0);
+    applyLevelSkyTheme(isEndless ? Math.floor(Math.random() * 10) + 1 : levelNum);
+
+    if (!isEndless && levelNum <= 5) {
+        if (levelNum === 1) {
+            // LEVEL 1: Skyward Launch (Smooth Intro + Easy Launch Ramp + Gentle Sweeper)
+            addPlatform({ x: 0, y: 0, z: -12, w: 7, d: 28 });
+            addCoinLine(0, 0, -6, -22, 5);
+
+            // Checkpoint right before first ramp jump
+            addCheckpoint(0, 0, -34);
+
+            // Launch ramp with glowing cyan chevrons -> smooth automatic launch across a short 6.25u gap
+            addPlatform({ x: 0, y: 0, z: -36, w: 7, d: 14 });
+            addPlatform({ x: 0, y: 1.1, z: -48, w: 6.5, d: 11, pitchX: 0.30, isLaunchRamp: true });
+            addCoin(0, 2.9, -51);
+            addCoin(0, 3.6, -55);
+
+            // Safe generous landing platform
+            addPlatform({ x: 0, y: 0.5, z: -72.5, w: 7.5, d: 26 });
+            addCoinLine(0, 0.5, -63, -79, 4);
+
+            // Side secret ledge with Bonus Key
+            addPlatform({ x: 5.5, y: 0.5, z: -76, w: 3.5, d: 9, type: 'narrow' });
+            addKey(5.5, 0.5, -78);
+
+            // Gentle sweeper section
+            addCheckpoint(0, 0.5, -90);
+            addPlatform({ x: 0, y: 0.5, z: -105, w: 7.5, d: 34 });
+            addSweeper(0, 0.5, -104, 6.2, 1.5, 0);
+            addCoinLine(0, 0.5, -95, -116, 5);
+
+            // Finish platform
+            addPlatform({ x: 0, y: 0.5, z: -131, w: 8, d: 18 });
+            addFinishGate(0, 0.5, -135);
+
+        } else if (levelNum === 2) {
+            // LEVEL 2: Narrow Sky Bridges & Boost Ramps
+            addPlatform({ x: 0, y: 0, z: -10, w: 6.5, d: 24 });
+            addCoinLine(0, 0, -5, -18, 4);
+
+            // Narrow balance beam
+            addPlatform({ x: 0, y: 0, z: -33, w: 2.8, d: 22, type: 'narrow' });
+            addCoinLine(0, 0, -25, -41, 5);
+
+            addCheckpoint(0, 0, -48);
+            addPlatform({ x: 0, y: 0, z: -53, w: 6.5, d: 14 });
+
+            // Boost ramp jump
+            addPlatform({ x: 0, y: 1.2, z: -65, w: 6, d: 12, pitchX: 0.28, isLaunchRamp: true });
+            addBoostPad(0, 0.4, -62, 2.8, 4.0, 0.28);
+            addCoin(0, 3.8, -73);
+            addCoin(0, 4.2, -77);
+
+            // Landing & twin narrow paths
+            addPlatform({ x: 0, y: 0.5, z: -90, w: 7, d: 16 });
+            addPlatform({ x: -2.4, y: 0.5, z: -109, w: 2.3, d: 22, type: 'narrow' });
+            addPlatform({ x: 2.4, y: 0.5, z: -109, w: 2.3, d: 22, type: 'narrow' });
+            addKey(2.4, 0.5, -110);
+            addCoinLine(-2.4, 0.5, -101, -117, 4);
+
+            addCheckpoint(0, 0.5, -124);
+            addPlatform({ x: 0, y: 0.5, z: -135, w: 7.5, d: 26 });
+            addSweeper(0, 0.5, -133, 6.4, 2.1, 0);
+            addFinishGate(0, 0.5, -144);
+
+        } else if (levelNum === 3) {
+            // LEVEL 3: Moving Elevators & Pendulum Gauntlet
+            addPlatform({ x: 0, y: 0, z: -10, w: 6.5, d: 24 });
+            addCoinLine(0, 0, -6, -18, 4);
+
+            // Side-to-side moving platform
+            addPlatform({ x: 0, y: 0, z: -31, w: 4.8, d: 12, type: 'moving', moveAxis: 'x', moveRange: 3.4, moveSpeed: 1.7 });
+            addCoin(0, 0, -31);
+
+            addCheckpoint(0, 0, -44);
+            addPlatform({ x: 0, y: 0, z: -58, w: 6.5, d: 32 });
+            addPendulum(0, 0, -52, 5.2, 1.15, 2.3, 0);
+            addPendulum(0, 0, -64, 5.2, 1.15, 2.3, Math.PI);
+            addCoinLine(0, 0, -48, -68, 5);
+
+            // Vertical elevator platform
+            addPlatform({ x: 0, y: 1.5, z: -83, w: 5.2, d: 12, type: 'moving', moveAxis: 'y', moveRange: 2.0, moveSpeed: 1.8 });
+            addKey(0, 3.6, -83);
+
+            addCheckpoint(0, 2.5, -97);
+            addPlatform({ x: 0, y: 2.5, z: -112, w: 7.5, d: 34 });
+            addPusher(-1.8, 2.5, -106, 2.2, 2.5, 0);
+            addPusher(1.8, 2.5, -118, 2.2, 2.5, Math.PI);
+            addFinishGate(0, 2.5, -125);
+
+        } else if (levelNum === 4) {
+            // LEVEL 4: Banked Curves, Pushers & Bounce Pads
+            addPlatform({ x: 0, y: 0, z: -10, w: 6.5, d: 24 });
+            addBoostPad(0, 0, -14, 2.8, 4.5, 0);
+
+            // Banked curve sequence
+            addPlatform({ x: -1.5, y: 0, z: -34, w: 6.5, d: 24, rollZ: -0.18 });
+            addCoinLine(-2.2, 0.2, -26, -42, 5);
+
+            addPlatform({ x: 1.5, y: 0, z: -58, w: 6.5, d: 24, rollZ: 0.18 });
+            addCoinLine(2.2, 0.2, -50, -66, 5);
+
+            addCheckpoint(0, 0, -75);
+            addPlatform({ x: 0, y: 0, z: -81, w: 6.5, d: 16 });
+            addBouncePad(0, 0, -86, 1.55);
+
+            // Elevated upper deck reached via bounce pad
+            addPlatform({ x: 0, y: 4.5, z: -108, w: 6.5, d: 28 });
+            addSweeper(0, 4.5, -106, 5.8, 2.3, 0.5);
+            addPlatform({ x: -4.8, y: 4.5, z: -112, w: 3.0, d: 8, type: 'narrow' });
+            addKey(-4.8, 4.5, -114);
+
+            addCheckpoint(0, 4.5, -126);
+            addPlatform({ x: 0, y: 4.5, z: -140, w: 7.5, d: 30 });
+            addPendulum(0, 4.5, -136, 5.2, 1.2, 2.6, 0);
+            addFinishGate(0, 4.5, -150);
+
+        } else {
+            // LEVEL 5: Grand Sky Citadel
+            addPlatform({ x: 0, y: 0, z: -10, w: 6.5, d: 24 });
+            addBoostPad(0, 0, -12, 2.8, 4.5, 0);
+
+            // Launch ramp over abyss
+            addPlatform({ x: 0, y: 1.3, z: -28, w: 6.2, d: 12, pitchX: 0.30, isLaunchRamp: true });
+            addCoin(0, 4.2, -37);
+
+            // Moving landing platform
+            addPlatform({ x: 0, y: 0.5, z: -50, w: 5.5, d: 16, type: 'moving', moveAxis: 'x', moveRange: 3.2, moveSpeed: 1.8 });
+
+            addCheckpoint(0, 0.5, -65);
+            addPlatform({ x: 0, y: 0.5, z: -82, w: 6.8, d: 36 });
+            addPusher(0, 0.5, -74, 2.6, 2.8, 0);
+            addSweeper(0, 0.5, -84, 6.2, 2.5, 0);
+            addPendulum(0, 0.5, -94, 5.2, 1.2, 2.7, 1.2);
+
+            // Narrow bridge with Key
+            addPlatform({ x: 0, y: 0.5, z: -112, w: 2.5, d: 22, type: 'narrow' });
+            addKey(0, 0.5, -112);
+            addCoinLine(0, 0.5, -104, -120, 5);
+
+            addCheckpoint(0, 0.5, -128);
+            addPlatform({ x: 0, y: 0.5, z: -144, w: 8.0, d: 34 });
+            addSweeper(0, 0.5, -138, 7.0, 2.6, 0);
+            addSweeper(0, 0.5, -148, 7.0, -2.6, 1.5);
+            addFinishGate(0, 0.5, -157);
+        }
+    } else {
+        // INFINITE PROCEDURAL LEVELS (Level 6..∞) & ENDLESS SKY RUN
+        const rng = isEndless ? Math.random : createSeededRandom(levelNum * 7919 + 104729);
+        const tier = isEndless ? 3 : Math.max(1, levelNum - 5);
+        const segmentCount = isEndless ? 18 : Math.min(30, 14 + Math.floor(tier * 1.1));
+        const speedMult = isEndless ? 1.15 : Math.min(1.65, 1.0 + tier * 0.045);
+
+        let curZ = -12;
+        let curY = 0;
+        addPlatform({ x: 0, y: 0, z: curZ, w: 7, d: 28 });
+        addCoinLine(0, 0, -6, -20, 4);
+        curZ = -28;
+
+        const keySegment = Math.max(2, Math.floor(rng() * (segmentCount - 2)));
+
+        for (let seg = 0; seg < segmentCount; seg++) {
+            // Periodic checkpoints every 4 segments for fair progression
+            if (seg > 0 && seg % 4 === 0) {
+                addPlatform({ x: 0, y: curY, z: curZ - 6, w: 7.2, d: 12 });
+                addCheckpoint(0, curY, curZ - 6);
+                curZ -= 14;
+            }
+
+            const kind = Math.floor(rng() * 7);
+            if (kind === 0) {
+                // Sweeper Gauntlet (single or dual sweepers on higher tiers)
+                const len = tier >= 4 && rng() > 0.45 ? 36 : 26;
+                addPlatform({ x: 0, y: curY, z: curZ - len / 2, w: 6.8, d: len });
+                addSweeper(0, curY, curZ - 11, 6.1, (1.8 + rng() * 0.5) * speedMult, seg);
+                if (len > 30) {
+                    addSweeper(0, curY, curZ - 25, 6.1, -(1.9 + rng() * 0.5) * speedMult, seg + 1.5);
+                }
+                addCoinLine(0, curY, curZ - 5, curZ - (len - 5), 5);
+                curZ -= (len + 2);
+            } else if (kind === 1) {
+                // Narrow Balance Sky-Bridge
+                const bridgeW = Math.max(2.15, 2.75 - tier * 0.03);
+                addPlatform({ x: 0, y: curY, z: curZ - 11, w: bridgeW, d: 22, type: 'narrow' });
+                addCoinLine(0, curY, curZ - 4, curZ - 18, 4);
+                if (seg === keySegment) addKey(0, curY, curZ - 11);
+                curZ -= 24;
+            } else if (kind === 2) {
+                // Moving Platform (horizontal or vertical elevator)
+                const isVertical = tier >= 2 && rng() > 0.6;
+                if (isVertical) {
+                    addPlatform({
+                        x: 0, y: curY + 1.2, z: curZ - 8, w: 5.4, d: 13,
+                        type: 'moving', moveAxis: 'y', moveRange: 1.8, moveSpeed: 1.6 * speedMult, moveOffset: seg
+                    });
+                    if (seg === keySegment) addKey(0, curY + 3.1, curZ - 8);
+                    else addCoin(0, curY + 1.4, curZ - 8);
+                } else {
+                    addPlatform({
+                        x: 0, y: curY, z: curZ - 8, w: 5.2, d: 14,
+                        type: 'moving', moveAxis: 'x', moveRange: 3.3, moveSpeed: (1.65 + rng() * 0.35) * speedMult, moveOffset: seg
+                    });
+                    if (seg === keySegment) addKey(0, curY, curZ - 8);
+                    else addCoin(0, curY, curZ - 8);
+                }
+                curZ -= 18;
+            } else if (kind === 3) {
+                // Pendulum Wrecking-Ball Alley
+                addPlatform({ x: 0, y: curY, z: curZ - 14, w: 6.4, d: 28 });
+                addPendulum(0, curY, curZ - 8, 5.2, 1.15, 2.3 * speedMult, 0);
+                addPendulum(0, curY, curZ - 20, 5.2, 1.15, 2.3 * speedMult, Math.PI);
+                addCoinLine(0, curY, curZ - 6, curZ - 22, 4);
+                curZ -= 30;
+            } else if (kind === 4) {
+                // Boost Launch Ramp Jump (physics-verified safe clearance)
+                addPlatform({ x: 0, y: curY + 1.1, z: curZ - 5.5, w: 6.4, d: 11, pitchX: 0.28, isLaunchRamp: true });
+                addBoostPad(0, curY + 0.4, curZ - 3.5, 2.8, 3.8, 0.28);
+                addCoin(0, curY + 3.8, curZ - 13);
+                addCoin(0, curY + 4.1, curZ - 16);
+                curZ -= 17.5;
+            } else if (kind === 5) {
+                // Sliding Pusher Gauntlet
+                addPlatform({ x: 0, y: curY, z: curZ - 14, w: 7.2, d: 28 });
+                addPusher(-1.8, curY, curZ - 8, 2.3, 2.3 * speedMult, 0);
+                addPusher(1.8, curY, curZ - 20, 2.3, 2.3 * speedMult, Math.PI);
+                addCoinLine(0, curY, curZ - 5, curZ - 23, 5);
+                curZ -= 30;
+            } else {
+                // Banked Slalom Curves with optional side-ledge Key
+                const dir = rng() > 0.5 ? 1 : -1;
+                addPlatform({ x: -1.3 * dir, y: curY, z: curZ - 11, w: 6.5, d: 22, rollZ: -0.17 * dir });
+                addCoinLine(-1.8 * dir, curY + 0.2, curZ - 4, curZ - 18, 4);
+                if (seg === keySegment) {
+                    addPlatform({ x: 4.2 * dir, y: curY, z: curZ - 12, w: 3.0, d: 8, type: 'narrow' });
+                    addKey(4.2 * dir, curY, curZ - 13);
+                }
+                curZ -= 23;
+            }
+        }
+
+        if (bonusKeys.length === 0) {
+            addKey(0, curY, curZ - 6);
+        }
+
+        addPlatform({ x: 0, y: curY, z: curZ - 13, w: 8.2, d: 26 });
+        addFinishGate(0, curY, curZ - 19);
+    }
+}
+
+// ==========================================
+// 8. GAME STATE & INPUT CONTROLS
+// ==========================================
+let gameState = 'MENU'; // 'MENU' | 'PLAYING' | 'PAUSED' | 'VICTORY'
+let currentLevel = 1;
+let menuPage = 0;
+let isEndlessMode = false;
+let levelCoinsEarned = 0;
+let keysFoundCount = 0;
+let activeCheckpoint = new THREE.Vector3(0, 2.2, 0);
+
+const ballVel = new THREE.Vector3(0, 0, 0);
+let isGrounded = false;
+let coyoteTimer = 0;
+let jumpBufferTimer = 0;
+let wasOnLaunchRamp = false;
+let lastRampPitch = 0;
+let boostTimer = 0;
+let hasMovedOnce = false;
+
+const keysPressed = {};
+const dragInput = { active: false, startX: 0, startY: 0, dx: 0, dy: 0 };
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
+
+function triggerJump() {
+    if (gameState !== 'PLAYING') return;
+    jumpBufferTimer = 0.16;
+}
+
+window.addEventListener('keydown', (e) => {
+    keysPressed[e.code] = true;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        triggerJump();
+    } else if (e.code === 'KeyR' && gameState === 'PLAYING') {
+        respawnAtCheckpoint();
+    } else if (e.code === 'Escape' && gameState === 'PLAYING') {
+        pauseGame();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keysPressed[e.code] = false;
+});
+
+function handlePointerStart(clientX, clientY, target) {
+    if (gameState !== 'PLAYING') return;
+    if (target && target.closest('button')) return;
+    sound.init();
+    dragInput.active = true;
+    dragInput.startX = clientX;
+    dragInput.startY = clientY;
+    dragInput.dx = 0;
+    dragInput.dy = 0;
+
+    joystickBase.style.display = 'block';
+    joystickBase.style.left = `${clientX}px`;
+    joystickBase.style.top = `${clientY}px`;
+    joystickKnob.style.transform = 'translate(-50%, -50%)';
+}
+
+function handlePointerMove(clientX, clientY) {
+    if (!dragInput.active) return;
+    const maxRadius = 48;
+    const rawX = clientX - dragInput.startX;
+    const rawY = clientY - dragInput.startY;
+    const dist = Math.hypot(rawX, rawY);
+    const clamped = Math.min(dist, maxRadius);
+    const angle = Math.atan2(rawY, rawX);
+
+    const knobX = Math.cos(angle) * clamped;
+    const knobY = Math.sin(angle) * clamped;
+    joystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
+
+    dragInput.dx = clamped > 4 ? (knobX / maxRadius) : 0;
+    dragInput.dy = clamped > 4 ? (knobY / maxRadius) : 0;
+}
+
+function handlePointerEnd() {
+    dragInput.active = false;
+    dragInput.dx = 0;
+    dragInput.dy = 0;
+    joystickBase.style.display = 'none';
+}
+
+window.addEventListener('mousedown', (e) => handlePointerStart(e.clientX, e.clientY, e.target));
+window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+window.addEventListener('mouseup', handlePointerEnd);
+
+window.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+        handlePointerStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }
+}, { passive: true });
+
+window.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 0) {
+        handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+}, { passive: true });
+
+window.addEventListener('touchend', handlePointerEnd);
+
+// ==========================================
+// 9. PHYSICS STEP & COLLISION RESOLUTION
+// ==========================================
+const _localPos = new THREE.Vector3();
+const _invQuat = new THREE.Quaternion();
+const _rollAxis = new THREE.Vector3();
+const _rollQuat = new THREE.Quaternion();
+
+function showToast(text) {
+    const toast = document.getElementById('toast-msg');
+    const toastText = document.getElementById('toast-text');
+    toastText.textContent = text;
+    toast.classList.remove('opacity-0', '-translate-y-2');
+    toast.classList.add('opacity-100', 'translate-y-0');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+    }, 1800);
+}
+
+function respawnAtCheckpoint() {
+    ballMesh.position.copy(activeCheckpoint);
+    ballVel.set(0, 0, 0);
+    isGrounded = false;
+    coyoteTimer = 0;
+    jumpBufferTimer = 0;
+    wasOnLaunchRamp = false;
+    boostTimer = 0;
+    spawnParticles(activeCheckpoint, 0x38bdf8, 16, 0.8);
+}
+
+function stepPhysics(dt, elapsedTime) {
+    if (gameState !== 'PLAYING') return;
+
+    // 1. Update Moving Platforms & Track Delta
+    for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (p.moveAxis) {
+            const prevX = p.mesh.position.x;
+            const prevY = p.mesh.position.y;
+            const prevZ = p.mesh.position.z;
+            const wave = Math.sin(elapsedTime * p.moveSpeed + p.moveOffset) * p.moveRange;
+            p.mesh.position.copy(p.basePos);
+            p.mesh.position[p.moveAxis] += wave;
+            p.deltaPos.set(
+                p.mesh.position.x - prevX,
+                p.mesh.position.y - prevY,
+                p.mesh.position.z - prevZ
+            );
+        } else {
+            p.deltaPos.set(0, 0, 0);
+        }
+    }
+
+    // 2. Gather Combined Keyboard + Touch/Mouse Input
+    let inputX = dragInput.dx;
+    let inputZ = dragInput.dy;
+
+    if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) inputX -= 1;
+    if (keysPressed['KeyD'] || keysPressed['ArrowRight']) inputX += 1;
+    if (keysPressed['KeyW'] || keysPressed['ArrowUp']) inputZ -= 1;
+    if (keysPressed['KeyS'] || keysPressed['ArrowDown']) inputZ += 1;
+
+    const inputLen = Math.hypot(inputX, inputZ);
+    if (inputLen > 1) {
+        inputX /= inputLen;
+        inputZ /= inputLen;
+    }
+
+    if (!hasMovedOnce && inputLen > 0.1) {
+        hasMovedOnce = true;
+        document.getElementById('control-hint').style.opacity = '0';
+    }
+
+    // 3. Apply Horizontal Acceleration & Arcade Damping
+    const ACCEL = isGrounded ? 36.0 : 22.0;
+    const MAX_SPEED = boostTimer > 0 ? 31.0 : 22.0;
+    const GRAVITY = 28.0;
+    const JUMP_IMPULSE = 13.5;
+
+    if (boostTimer > 0) {
+        boostTimer -= dt;
+        ballVel.z -= 45.0 * dt;
+    }
+
+    ballVel.x += inputX * ACCEL * dt;
+    ballVel.z += inputZ * ACCEL * dt;
+
+    // Responsive braking when no input is held
+    const damping = isGrounded ? Math.pow(0.06, dt) : Math.pow(0.45, dt);
+    if (Math.abs(inputX) < 0.05) ballVel.x *= damping;
+    if (Math.abs(inputZ) < 0.05 && boostTimer <= 0) ballVel.z *= damping;
+
+    const horizSpeed = Math.hypot(ballVel.x, ballVel.z);
+    if (horizSpeed > MAX_SPEED) {
+        const scale = MAX_SPEED / horizSpeed;
+        ballVel.x *= scale;
+        ballVel.z *= scale;
+    }
+
+    // 4. Gravity, Coyote Time & Jump Buffer
+    if (isGrounded) {
+        coyoteTimer = 0.15;
+    } else {
+        coyoteTimer = Math.max(0, coyoteTimer - dt);
+    }
+
+    if (jumpBufferTimer > 0) {
+        jumpBufferTimer = Math.max(0, jumpBufferTimer - dt);
+    }
+
+    if (jumpBufferTimer > 0 && coyoteTimer > 0) {
+        ballVel.y = JUMP_IMPULSE;
+        isGrounded = false;
+        coyoteTimer = 0;
+        jumpBufferTimer = 0;
+        wasOnLaunchRamp = false;
+        sound.playHop();
+        spawnParticles(new THREE.Vector3(ballMesh.position.x, ballMesh.position.y - BALL_RADIUS, ballMesh.position.z), 0xfbbf24, 8, 0.6);
+    }
+
+    ballVel.y -= GRAVITY * dt;
+
+    // Integrate position
+    ballMesh.position.addScaledVector(ballVel, dt);
+
+    // 5. Platform Collisions (Local Box Space Projection)
+    const prevGrounded = isGrounded;
+    let nowGrounded = false;
+    let currentRampPitch = 0;
+    let onLaunchRampNow = false;
+
+    for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        // Quick broad-phase Z/X check
+        if (Math.abs(ballMesh.position.z - p.mesh.position.z) > p.d * 0.75 + 2) continue;
+        if (Math.abs(ballMesh.position.x - p.mesh.position.x) > p.w * 0.75 + 2) continue;
+
+        _localPos.copy(ballMesh.position).sub(p.mesh.position);
+        _invQuat.copy(p.mesh.quaternion).invert();
+        _localPos.applyQuaternion(_invQuat);
+
+        const halfW = p.w * 0.5;
+        const halfH = p.h * 0.5;
+        const halfD = p.d * 0.5;
+
+        // Forgiving edge grace on narrow beams
+        const edgeGrace = p.type === 'narrow' ? 0.22 : 0.12;
+        const withinX = Math.abs(_localPos.x) <= halfW + edgeGrace;
+        const withinZ = Math.abs(_localPos.z) <= halfD + 0.25;
+
+        // Top surface landing + forgiving ledge mantle
+        if (withinX && withinZ && ballVel.y <= 4.5) {
+            const distFromTop = _localPos.y - halfH;
+            if (distFromTop <= BALL_RADIUS && distFromTop >= -BALL_RADIUS * 0.55) {
+                _localPos.y = halfH + BALL_RADIUS;
+                _localPos.applyQuaternion(p.mesh.quaternion).add(p.mesh.position);
+                ballMesh.position.copy(_localPos);
+
+                // Inherit moving platform velocity
+                ballMesh.position.add(p.deltaPos);
+
+                if (ballVel.y < 0) ballVel.y = 0;
+                nowGrounded = true;
+
+                // Slope gravity assist & banked curve steer assist
+                if (p.pitchX !== 0) {
+                    ballVel.z += Math.sin(p.pitchX) * 14.0 * dt;
+                }
+                if (p.rollZ !== 0) {
+                    ballVel.x -= Math.sin(p.rollZ) * 16.0 * dt;
+                }
+
+                if (p.isLaunchRamp && ballVel.z < -3.0) {
+                    onLaunchRampNow = true;
+                    currentRampPitch = p.pitchX;
+                }
+            }
+        }
+    }
+
+    // Automatic Ramp-Launch Momentum when rolling off an upward ramp lip!
+    if (prevGrounded && !nowGrounded && wasOnLaunchRamp && ballVel.z < -4.0 && ballVel.y <= 1.0) {
+        const forwardSpeed = Math.abs(ballVel.z);
+        ballVel.y = forwardSpeed * Math.sin(lastRampPitch) * 1.35 + 4.2;
+        coyoteTimer = 0;
+        sound.playRampLaunch();
+        spawnParticles(ballMesh.position, 0x38bdf8, 12, 0.9);
+    }
+
+    isGrounded = nowGrounded;
+    wasOnLaunchRamp = onLaunchRampNow;
+    lastRampPitch = currentRampPitch;
+
+    // 6. Visual Quaternion Rolling Rotation synced to Ball Velocity
+    const speed3D = Math.hypot(ballVel.x, ballVel.z);
+    if (speed3D > 0.02) {
+        _rollAxis.set(ballVel.z, 0, -ballVel.x).normalize();
+        const angularDisp = (speed3D * dt) / BALL_RADIUS;
+        _rollQuat.setFromAxisAngle(_rollAxis, angularDisp);
+        ballMesh.quaternion.premultiply(_rollQuat);
+    }
+
+    // 7. Boost Pads & Bounce Pads
+    for (let i = 0; i < boostPads.length; i++) {
+        const bp = boostPads[i];
+        if (
+            Math.abs(ballMesh.position.x - bp.x) <= bp.w * 0.65 &&
+            Math.abs(ballMesh.position.z - bp.z) <= bp.d * 0.65 &&
+            Math.abs(ballMesh.position.y - (bp.y + BALL_RADIUS)) <= 1.4
+        ) {
+            if (boostTimer <= 0.2) {
+                sound.playBoost();
+                spawnParticles(ballMesh.position, 0x00f5d4, 14, 1.1);
+            }
+            boostTimer = 0.65;
+            ballVel.z = Math.min(ballVel.z, -24.0);
+        }
+    }
+
+    for (let i = 0; i < bouncePads.length; i++) {
+        const bnc = bouncePads[i];
+        const distXZ = Math.hypot(ballMesh.position.x - bnc.x, ballMesh.position.z - bnc.z);
+        if (distXZ <= bnc.radius + BALL_RADIUS * 0.5 && Math.abs(ballMesh.position.y - (bnc.y + BALL_RADIUS)) <= 1.2) {
+            ballVel.y = 19.5;
+            ballVel.z = Math.min(ballVel.z, -11.5);
+            isGrounded = false;
+            coyoteTimer = 0;
+            sound.playBounce();
+            spawnParticles(bnc.mesh.position, 0xf43f5e, 18, 1.2);
+        }
+    }
+
+    // 8. Dynamic Obstacles (Sweepers, Pendulums, Pushers)
+    for (let i = 0; i < obstacles.length; i++) {
+        const obs = obstacles[i];
+        if (obs.type === 'sweeper') {
+            const angle = elapsedTime * obs.speed + obs.phase;
+            obs.group.rotation.y = angle;
+
+            // Transform ball into sweeper bar local space
+            const dx = ballMesh.position.x - obs.x;
+            const dz = ballMesh.position.z - obs.z;
+            const cosA = Math.cos(-angle);
+            const sinA = Math.sin(-angle);
+            const lx = dx * cosA - dz * sinA;
+            const lz = dx * sinA + dz * cosA;
+
+            const halfLen = obs.length * 0.5 + BALL_RADIUS * 0.85;
+            const halfThick = 0.35 + BALL_RADIUS * 0.85;
+            if (Math.abs(lx) < halfLen && Math.abs(lz) < halfThick && Math.abs(ballMesh.position.y - obs.y) < 1.1) {
+                const sign = lz >= 0 ? 1 : -1;
+                const pushWorldX = -Math.sin(angle) * sign;
+                const pushWorldZ = Math.cos(angle) * sign;
+                ballVel.x += pushWorldX * 18;
+                ballVel.z += pushWorldZ * 18;
+                ballVel.y = Math.max(ballVel.y, 4.5);
+                ballMesh.position.x += pushWorldX * 0.45;
+                ballMesh.position.z += pushWorldZ * 0.45;
+                sound.playThud();
+                spawnParticles(ballMesh.position, 0xef4444, 10, 0.8);
+            }
+        } else if (obs.type === 'pendulum') {
+            const swing = Math.sin(elapsedTime * obs.speed + obs.phase) * 0.85;
+            obs.armGroup.rotation.z = swing;
+
+            const bobWorldX = obs.pivotPos.x + Math.sin(swing) * obs.armLen;
+            const bobWorldY = obs.pivotPos.y - Math.cos(swing) * obs.armLen;
+            const bobWorldZ = obs.pivotPos.z;
+
+            const dist = Math.hypot(
+                ballMesh.position.x - bobWorldX,
+                ballMesh.position.y - bobWorldY,
+                ballMesh.position.z - bobWorldZ
+            );
+            const minDist = obs.bobRadius + BALL_RADIUS;
+            if (dist < minDist && dist > 0.001) {
+                const nx = (ballMesh.position.x - bobWorldX) / dist;
+                const ny = (ballMesh.position.y - bobWorldY) / dist;
+                const nz = (ballMesh.position.z - bobWorldZ) / dist;
+                ballMesh.position.x = bobWorldX + nx * (minDist + 0.1);
+                ballMesh.position.z = bobWorldZ + nz * (minDist + 0.1);
+                ballVel.x += nx * 19;
+                ballVel.y = Math.max(ballVel.y, ny * 8 + 4);
+                ballVel.z += nz * 19;
+                sound.playThud();
+                spawnParticles(ballMesh.position, 0xef4444, 12, 0.9);
+            }
+        } else if (obs.type === 'pusher') {
+            const curX = obs.baseX + Math.sin(elapsedTime * obs.speed + obs.phase) * obs.rangeX;
+            obs.mesh.position.x = curX;
+
+            const halfW = obs.w * 0.5 + BALL_RADIUS * 0.85;
+            const halfD = obs.d * 0.5 + BALL_RADIUS * 0.85;
+            if (
+                Math.abs(ballMesh.position.x - curX) < halfW &&
+                Math.abs(ballMesh.position.z - obs.z) < halfD &&
+                Math.abs(ballMesh.position.y - obs.y) < 1.2
+            ) {
+                const pushDir = ballMesh.position.x >= curX ? 1 : -1;
+                ballMesh.position.x = curX + pushDir * (halfW + 0.1);
+                ballVel.x = pushDir * 16;
+                ballVel.y = Math.max(ballVel.y, 3.5);
+                sound.playThud();
+            }
+        }
+    }
+
+    // 9. Collectibles (Coins & Bonus Keys)
+    for (let i = 0; i < coins.length; i++) {
+        const c = coins[i];
+        if (c.collected) continue;
+        c.mesh.rotation.y += 3.2 * dt;
+        c.mesh.position.y = c.baseY + Math.sin(elapsedTime * 4 + i) * 0.14;
+
+        if (ballMesh.position.distanceTo(c.mesh.position) <= BALL_RADIUS + 0.75) {
+            c.collected = true;
+            c.mesh.visible = false;
+            levelCoinsEarned += 1;
+            saveData.addCoins(1);
+            updateHUD();
+            sound.playCoin();
+            spawnParticles(c.mesh.position, 0xfbbf24, 10, 0.75);
+        }
+    }
+
+    for (let i = 0; i < bonusKeys.length; i++) {
+        const k = bonusKeys[i];
+        if (k.collected) continue;
+        k.mesh.rotation.y += 2.4 * dt;
+        k.mesh.position.y = k.baseY + Math.sin(elapsedTime * 3.5) * 0.18;
+
+        if (ballMesh.position.distanceTo(k.mesh.position) <= BALL_RADIUS + 1.0) {
+            k.collected = true;
+            k.mesh.visible = false;
+            keysFoundCount += 1;
+            levelCoinsEarned += 10;
+            saveData.addCoins(10);
+            updateHUD();
+            sound.playKey();
+            showToast('Bonus Key Found! +10 🪙');
+            spawnParticles(k.mesh.position, 0x22d3ee, 20, 1.1);
+        }
+    }
+
+    // 10. Checkpoints
+    for (let i = 0; i < checkpoints.length; i++) {
+        const cp = checkpoints[i];
+        cp.ring.rotation.z += 2.0 * dt;
+        if (!cp.activated && Math.hypot(ballMesh.position.x - cp.pos.x, ballMesh.position.z - cp.pos.z) < 2.2 && Math.abs(ballMesh.position.y - cp.pos.y) < 2.5) {
+            cp.activated = true;
+            activeCheckpoint.copy(cp.pos);
+            cp.padMat.color.setHex(0x10b981);
+            cp.padMat.emissive.setHex(0x059669);
+            sound.playCheckpoint();
+            showToast('Checkpoint Saved!');
+            spawnParticles(cp.pos, 0x34d399, 18, 0.95);
+        }
+    }
+
+    // 11. Progress Bar & Finish Gate
+    const progressPct = THREE.MathUtils.clamp((Math.abs(ballMesh.position.z) / Math.abs(finishZ)) * 100, 0, 100);
+    document.getElementById('hud-progress-bar').style.width = `${progressPct}%`;
+
+    if (ballMesh.position.z <= finishZ && Math.abs(ballMesh.position.x) <= 4.5) {
+        completeLevel();
+        return;
+    }
+
+    // 12. Fall Off Sky Check
+    if (ballMesh.position.y < -14) {
+        sound.playFall();
+        showToast('Oops! Back to Checkpoint');
+        respawnAtCheckpoint();
+    }
+}
+
+// ==========================================
+// 10. CAMERA & LIGHTING TRACKING
+// ==========================================
+const camTargetPos = new THREE.Vector3();
+const camLookAtPos = new THREE.Vector3();
+
+function updateCamera(dt) {
+    if (gameState === 'MENU') {
+        const t = performance.now() * 0.0005;
+        camera.position.set(Math.sin(t) * 6, 6.5, 9.5);
+        camera.lookAt(0, 1.5, -14);
+        return;
+    }
+
+    const desiredX = ballMesh.position.x * 0.65;
+    const desiredY = ballMesh.position.y + 4.8;
+    const desiredZ = ballMesh.position.z + 8.8;
+
+    camTargetPos.set(desiredX, desiredY, desiredZ);
+    camera.position.lerp(camTargetPos, 1 - Math.pow(0.0015, dt));
+
+    camLookAtPos.set(ballMesh.position.x * 0.85, ballMesh.position.y + 0.6, ballMesh.position.z - 6.5);
+    camera.lookAt(camLookAtPos);
+
+    // Keep shadow frustum & sky dome centered on player
+    dirLight.position.set(ballMesh.position.x + 25, ballMesh.position.y + 45, ballMesh.position.z + 25);
+    dirLight.target.position.copy(ballMesh.position);
+    skyDome.position.copy(ballMesh.position);
+}
+
+// ==========================================
+// 11. UI CONTROLLERS, SHOP & SCREEN FLOW
+// ==========================================
+function updateHUD() {
+    document.getElementById('hud-level').textContent = isEndlessMode ? 'ENDLESS' : `LVL ${currentLevel}`;
+    document.getElementById('hud-coins').textContent = saveData.data.coins;
+    document.getElementById('hud-key-count').textContent = `${keysFoundCount}/${Math.max(1, bonusKeys.length)}`;
+    document.getElementById('menu-coins').textContent = saveData.data.coins;
+    document.getElementById('shop-coins').textContent = saveData.data.coins;
+}
+
+function renderLevelSelector() {
+    const grid = document.getElementById('level-grid');
+    grid.innerHTML = '';
+
+    const maxUnlocked = saveData.data.unlockedLevel;
+    const maxPage = Math.floor((maxUnlocked - 1) / 5);
+    menuPage = THREE.MathUtils.clamp(menuPage, 0, maxPage);
+
+    const startLvl = menuPage * 5 + 1;
+    const endLvl = startLvl + 4;
+
+    document.getElementById('menu-page-label').textContent = `Stages ${startLvl}-${endLvl}`;
+    document.getElementById('menu-best-lvl').textContent = `Unlocked: LVL ${maxUnlocked} ∞`;
+
+    const prevBtn = document.getElementById('btn-lvl-prev');
+    const nextBtn = document.getElementById('btn-lvl-next');
+    prevBtn.disabled = menuPage === 0;
+    prevBtn.style.opacity = menuPage === 0 ? '0.4' : '1';
+    nextBtn.disabled = menuPage >= maxPage;
+    nextBtn.style.opacity = menuPage >= maxPage ? '0.4' : '1';
+
+    for (let i = startLvl; i <= endLvl; i++) {
+        const unlocked = i <= maxUnlocked;
+        const selected = !isEndlessMode && currentLevel === i;
+        const btn = document.createElement('button');
+        btn.className = `py-2.5 rounded-xl font-arcade text-sm sm:text-base transition ${
+            unlocked
+                ? selected
+                    ? 'bg-amber-400 text-slate-950 ring-2 ring-white shadow-lg'
+                    : 'bg-slate-800 text-white hover:bg-slate-700 border border-white/15'
+                : 'bg-slate-950/70 text-slate-600 border border-white/5 cursor-not-allowed'
+        }`;
+        btn.textContent = unlocked ? `${i}` : '🔒';
+        if (unlocked) {
+            btn.addEventListener('click', () => {
+                sound.playClick();
+                isEndlessMode = false;
+                currentLevel = i;
+                renderLevelSelector();
+                document.getElementById('btn-play').textContent = `▶ PLAY LEVEL ${currentLevel}`;
+            });
+        }
+        grid.appendChild(btn);
+    }
+}
+
+function startLevel(lvl, endless = false) {
+    sound.init();
+    sound.playClick();
+    currentLevel = lvl;
+    isEndlessMode = endless;
+    levelCoinsEarned = 0;
+    keysFoundCount = 0;
+
+    buildLevel(lvl, endless);
+    activeCheckpoint.copy(startPos);
+    ballMesh.position.copy(startPos);
+    ballMesh.quaternion.identity();
+    ballVel.set(0, 0, 0);
+    isGrounded = false;
+    coyoteTimer = 0;
+    jumpBufferTimer = 0;
+    wasOnLaunchRamp = false;
+    boostTimer = 0;
+
+    updateHUD();
+
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('victory-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('touch-controls').classList.remove('hidden');
+    gameState = 'PLAYING';
+}
+
+function pauseGame() {
+    if (gameState !== 'PLAYING') return;
+    sound.playClick();
+    gameState = 'PAUSED';
+    handlePointerEnd();
+    document.getElementById('pause-screen').classList.remove('hidden');
+    document.getElementById('pause-screen').classList.add('flex');
+    document.getElementById('touch-controls').classList.add('hidden');
+}
+
+function resumeGame() {
+    if (gameState !== 'PAUSED') return;
+    sound.playClick();
+    gameState = 'PLAYING';
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.remove('flex');
+    document.getElementById('touch-controls').classList.remove('hidden');
+}
+
+function completeLevel() {
+    gameState = 'VICTORY';
+    handlePointerEnd();
+    sound.playVictory();
+    const completionBonus = 15 + Math.floor((currentLevel - 1) * 2);
+    levelCoinsEarned += completionBonus;
+    saveData.addCoins(completionBonus);
+
+    if (!isEndlessMode) {
+        saveData.unlockLevel(currentLevel + 1);
+    }
+    updateHUD();
+
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('touch-controls').classList.add('hidden');
+    document.getElementById('victory-title').textContent = isEndlessMode ? 'SKY RUN COMPLETE!' : `LEVEL ${currentLevel} CLEAR!`;
+    document.getElementById('victory-subtitle').textContent = `Includes +${completionBonus} stage completion bonus!`;
+    document.getElementById('victory-coins').textContent = `+${levelCoinsEarned} 🪙`;
+    document.getElementById('victory-key').textContent = keysFoundCount > 0 ? 'Found! 🔑' : 'Missed';
+
+    const nextBtn = document.getElementById('btn-next-level');
+    if (isEndlessMode) {
+        nextBtn.textContent = 'NEW ENDLESS RUN ➔';
+    } else {
+        nextBtn.textContent = `PLAY LEVEL ${currentLevel + 1} ➔`;
+    }
+
+    document.getElementById('victory-screen').classList.remove('hidden');
+    document.getElementById('victory-screen').classList.add('flex');
+}
+
+function returnToMenu() {
+    sound.playClick();
+    gameState = 'MENU';
+    handlePointerEnd();
+    if (!isEndlessMode) {
+        currentLevel = saveData.data.unlockedLevel;
+        menuPage = Math.floor((currentLevel - 1) / 5);
+        document.getElementById('btn-play').textContent = `▶ PLAY LEVEL ${currentLevel}`;
+    }
+    buildLevel(currentLevel, false);
+    ballMesh.position.set(0, 1.2, 0);
+    updateHUD();
+    renderLevelSelector();
+
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('touch-controls').classList.add('hidden');
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('victory-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+// Shop Modal Rendering
+function renderShop() {
+    updateHUD();
+    const grid = document.getElementById('skin-grid');
+    grid.innerHTML = '';
+
+    BALL_SKINS.forEach((skin) => {
+        const owned = saveData.data.unlockedSkins.includes(skin.id);
+        const equipped = saveData.data.selectedSkin === skin.id;
+        const canAfford = saveData.data.coins >= skin.price;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3.5 border flex flex-col items-center text-center transition ${
+            equipped
+                ? 'bg-slate-800/90 border-amber-400 ring-2 ring-amber-400/50'
+                : 'bg-slate-950/70 border-white/10'
+        }`;
+
+        const orb = document.createElement('div');
+        orb.className = 'w-14 h-14 rounded-full mb-2.5 shadow-inner border-2 border-white/30';
+        orb.style.background = skin.previewBg;
+
+        const title = document.createElement('div');
+        title.className = 'font-arcade text-sm text-white mb-2';
+        title.textContent = skin.name;
+
+        const actionBtn = document.createElement('button');
+        if (equipped) {
+            actionBtn.className = 'w-full py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-arcade text-xs';
+            actionBtn.textContent = '✓ EQUIPPED';
+        } else if (owned) {
+            actionBtn.className = 'btn-3d w-full py-1.5 rounded-xl bg-sky-400 text-slate-950 font-arcade text-xs';
+            actionBtn.textContent = 'EQUIP';
+            actionBtn.addEventListener('click', () => {
+                sound.playClick();
+                saveData.selectSkin(skin.id);
+                applySelectedSkin();
+                renderShop();
+            });
+        } else {
+            actionBtn.className = canAfford
+                ? 'btn-3d w-full py-1.5 rounded-xl bg-amber-400 text-slate-950 font-arcade text-xs'
+                : 'w-full py-1.5 rounded-xl bg-slate-800 text-slate-500 font-arcade text-xs cursor-not-allowed';
+            actionBtn.textContent = `🪙 ${skin.price}`;
+            if (canAfford) {
+                actionBtn.addEventListener('click', () => {
+                    if (saveData.unlockSkin(skin.id, skin.price)) {
+                        sound.playKey();
+                        applySelectedSkin();
+                        renderShop();
+                        showToast(`Unlocked ${skin.name}!`);
+                    }
+                });
+            }
+        }
+
+        card.append(orb, title, actionBtn);
+        grid.appendChild(card);
+    });
+}
+
+function openShop() {
+    sound.playClick();
+    renderShop();
+    document.getElementById('shop-modal').classList.remove('hidden');
+    document.getElementById('shop-modal').classList.add('flex');
+}
+
+function closeShop() {
+    sound.playClick();
+    document.getElementById('shop-modal').classList.add('hidden');
+    document.getElementById('shop-modal').classList.remove('flex');
+}
+
+// Wire Up Buttons
+document.getElementById('btn-lvl-prev').addEventListener('click', () => {
+    if (menuPage > 0) {
+        sound.playClick();
+        menuPage--;
+        renderLevelSelector();
+    }
+});
+document.getElementById('btn-lvl-next').addEventListener('click', () => {
+    const maxPage = Math.floor((saveData.data.unlockedLevel - 1) / 5);
+    if (menuPage < maxPage) {
+        sound.playClick();
+        menuPage++;
+        renderLevelSelector();
+    }
+});
+document.getElementById('btn-play').addEventListener('click', () => startLevel(currentLevel, isEndlessMode));
+document.getElementById('btn-endless').addEventListener('click', () => startLevel(1, true));
+document.getElementById('btn-pause').addEventListener('click', pauseGame);
+document.getElementById('btn-resume').addEventListener('click', resumeGame);
+document.getElementById('btn-restart-pause').addEventListener('click', () => startLevel(currentLevel, isEndlessMode));
+document.getElementById('btn-respawn-hud').addEventListener('click', () => {
+    sound.playClick();
+    respawnAtCheckpoint();
+});
+document.getElementById('btn-touch-jump').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    sound.init();
+    triggerJump();
+});
+document.getElementById('btn-quit-menu').addEventListener('click', returnToMenu);
+document.getElementById('btn-victory-menu').addEventListener('click', returnToMenu);
+document.getElementById('btn-next-level').addEventListener('click', () => {
+    if (isEndlessMode) {
+        startLevel(1, true);
+    } else {
+        startLevel(currentLevel + 1, false);
+    }
+});
+
+document.getElementById('btn-open-shop').addEventListener('click', openShop);
+document.getElementById('btn-shop-pause').addEventListener('click', openShop);
+document.getElementById('btn-victory-shop').addEventListener('click', openShop);
+document.getElementById('btn-close-shop').addEventListener('click', closeShop);
+
+document.getElementById('btn-mute-hud').addEventListener('click', () => sound.toggleMute());
+document.getElementById('btn-mute-menu').addEventListener('click', () => sound.toggleMute());
+
+// Responsive Resize Handler
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ==========================================
+// 12. MAIN ANIMATION LOOP
+// ==========================================
+let lastTime = performance.now();
+
+function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    const elapsedTime = now * 0.001;
+
+    // Gentle cloud drift
+    cloudsGroup.children.forEach((c) => {
+        c.position.x += c.userData.speed * dt;
+        if (c.position.x > 140) c.position.x = -140;
+    });
+
+    stepPhysics(dt, elapsedTime);
+    updateParticles(dt);
+    updateCamera(dt);
+
+    renderer.render(scene, camera);
+}
+
+window.addEventListener('load', () => {
+    currentLevel = saveData.data.unlockedLevel;
+    menuPage = Math.floor((currentLevel - 1) / 5);
+    document.getElementById('btn-play').textContent = `▶ PLAY LEVEL ${currentLevel}`;
+    updateHUD();
+    renderLevelSelector();
+    buildLevel(currentLevel, false);
+    ballMesh.position.set(0, 1.2, 0);
+    lastTime = performance.now();
+    animate(lastTime);
+});
+</script>
+</body>
+</html>
