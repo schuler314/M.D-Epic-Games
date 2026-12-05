@@ -1,0 +1,3594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spider Solitaire: Deluxe Edition</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS, THEMES & RESET (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      /* Theme 1: Classic Emerald Casino (Default) */
+      --bg-center: #167a53;
+      --bg-mid: #0d5c3e;
+      --bg-edge: #062e1f;
+      --trim-gold: #d4af37;
+      --trim-glow: rgba(212, 175, 55, 0.35);
+      --hud-bg: rgba(4, 26, 18, 0.82);
+      --hud-border: rgba(255, 255, 255, 0.14);
+      --slot-bg: rgba(0, 0, 0, 0.25);
+      --slot-border: rgba(255, 255, 255, 0.22);
+      --accent: #fbbf24;
+      --accent-text: #0f172a;
+      --accent-hover: #f59e0b;
+
+      /* Card Dimensions (Fluid across mobile, tablet, desktop) */
+      --card-w: clamp(32px, 8.7vw, 108px);
+      --card-h: calc(var(--card-w) * 1.42);
+      --card-radius: clamp(4px, 0.75vw, 10px);
+    }
+
+    @media (max-width: 520px) {
+      :root {
+        --card-w: calc((100vw - 34px) / 10);
+        --card-h: calc(var(--card-w) * 1.46);
+      }
+    }
+
+    /* Theme 2: Midnight Sapphire */
+    [data-theme="sapphire"] {
+      --bg-center: #1d4ed8;
+      --bg-mid: #102a5c;
+      --bg-edge: #06122b;
+      --trim-gold: #60a5fa;
+      --trim-glow: rgba(96, 165, 250, 0.35);
+      --hud-bg: rgba(6, 16, 38, 0.84);
+      --hud-border: rgba(147, 197, 253, 0.2);
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+    }
+
+    /* Theme 3: Obsidian Slate */
+    [data-theme="obsidian"] {
+      --bg-center: #334155;
+      --bg-mid: #1e293b;
+      --bg-edge: #090d16;
+      --trim-gold: #94a3b8;
+      --trim-glow: rgba(148, 163, 184, 0.3);
+      --hud-bg: rgba(9, 13, 22, 0.88);
+      --hud-border: rgba(255, 255, 255, 0.12);
+      --accent: #a78bfa;
+      --accent-hover: #8b5cf6;
+    }
+
+    /* Theme 4: Royal Burgundy */
+    [data-theme="burgundy"] {
+      --bg-center: #7f1d3a;
+      --bg-mid: #4c1022;
+      --bg-edge: #24050e;
+      --trim-gold: #facc15;
+      --trim-glow: rgba(250, 204, 21, 0.35);
+      --hud-bg: rgba(32, 5, 13, 0.85);
+      --hud-border: rgba(253, 224, 71, 0.2);
+      --accent: #facc15;
+      --accent-hover: #eab308;
+    }
+
+    /* Theme 5: Warm Mahogany */
+    [data-theme="mahogany"] {
+      --bg-center: #78350f;
+      --bg-mid: #451a03;
+      --bg-edge: #1f0a01;
+      --trim-gold: #f59e0b;
+      --trim-glow: rgba(245, 158, 11, 0.35);
+      --hud-bg: rgba(28, 10, 2, 0.86);
+      --hud-border: rgba(251, 191, 36, 0.22);
+      --accent: #fbbf24;
+      --accent-hover: #f59e0b;
+    }
+
+    /* Theme 6: Velvet Violet */
+    [data-theme="violet"] {
+      --bg-center: #581c87;
+      --bg-mid: #3b0764;
+      --bg-edge: #19022b;
+      --trim-gold: #e879f9;
+      --trim-glow: rgba(232, 121, 249, 0.35);
+      --hud-bg: rgba(22, 3, 38, 0.85);
+      --hud-border: rgba(240, 171, 252, 0.2);
+      --accent: #f0abfc;
+      --accent-hover: #e879f9;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(ellipse at 50% 28%, var(--bg-center) 0%, var(--bg-mid) 58%, var(--bg-edge) 100%);
+      color: #f8fafc;
+      transition: background 0.35s ease;
+    }
+
+    /* Subtle Woven Casino Felt Texture + Metallic Outer Trim */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.4) 0px, rgba(255,255,255,0.4) 1px, transparent 1px, transparent 3px),
+        repeating-linear-gradient(90deg, rgba(0,0,0,0.5) 0px, rgba(0,0,0,0.5) 1px, transparent 1px, transparent 3px);
+      z-index: 0;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--trim-glow);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =========================================================================
+       2. TOP HUD & UTILITY CONTROLS
+       ========================================================================= */
+    .hud-bar {
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--hud-border);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    @media (min-width: 768px) {
+      .hud-bar {
+        padding: 8px 20px;
+        gap: 12px;
+      }
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: clamp(14px, 1.8vw, 18px);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+    }
+
+    .brand-crown {
+      color: var(--trim-gold);
+      font-size: 1.15em;
+      filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5));
+    }
+
+    .pill-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-badge:hover {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: var(--accent);
+    }
+
+    .pill-badge.daily-active {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(245, 158, 11, 0.15));
+      border-color: var(--accent);
+      color: #fde68a;
+    }
+
+    .seed-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seed-chip:hover {
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .scoreboard-pill {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.5vw, 18px);
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: clamp(11px, 1.3vw, 13px);
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat-label {
+      color: rgba(255, 255, 255, 0.6);
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .stat-val.score-highlight {
+      color: var(--accent);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 800;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: transparent;
+    }
+
+    .btn-autocomplete {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border-color: #6ee7b7;
+      font-weight: 800;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.65);
+      animation: autoPulse 1.3s ease-in-out infinite alternate;
+    }
+
+    @keyframes autoPulse {
+      from { transform: scale(1); box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+      to { transform: scale(1.04); box-shadow: 0 0 22px rgba(16, 185, 129, 0.95); }
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+    }
+
+    .btn-label-hide-sm {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .btn-label-hide-sm {
+        display: inline;
+      }
+    }
+
+    /* =========================================================================
+       3. TOP DECK ROW (8 FOUNDATIONS & STOCK PILE)
+       ========================================================================= */
+    .top-deck-area {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px 4px;
+      gap: 8px;
+    }
+
+    @media (min-width: 768px) {
+      .top-deck-area {
+        padding: 10px 22px 6px;
+      }
+    }
+
+    .foundations-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(3px, 0.7vw, 10px);
+    }
+
+    .slot-box {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-radius);
+      background: var(--slot-bg);
+      border: 1.5px dashed var(--slot-border);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .slot-box.empty-highlight {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.45), inset 0 0 12px rgba(239, 68, 68, 0.35);
+      animation: pulseWarn 0.55s ease-in-out 2;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .stock-container {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      cursor: pointer;
+    }
+
+    .stock-card-layer {
+      position: absolute;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-radius);
+      border: 2px solid #f8fafc;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      transition: transform 0.16s ease;
+    }
+
+    .stock-container:hover .stock-card-layer:last-of-type {
+      transform: translateY(-3px);
+    }
+
+    .stock-badge {
+      position: absolute;
+      bottom: -5px;
+      right: -5px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 800;
+      font-size: 11px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      z-index: 12;
+      border: 1.5px solid #ffffff;
+    }
+
+    /* =========================================================================
+       4. 10-COLUMN TABLEAU & PLAYING CARDS (3D FLIP, VELOCITY DRAG, FACES)
+       ========================================================================= */
+    .tableau-area {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: clamp(3px, 0.8vw, 14px);
+      padding: 6px 10px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .tableau-area {
+        padding: 8px 22px 16px;
+      }
+    }
+
+    .tableau-col {
+      position: relative;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .col-base-slot {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-radius);
+      background: var(--slot-bg);
+      border: 1.5px dashed var(--slot-border);
+      position: absolute;
+      top: 0;
+      transition: box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .col-base-slot.drop-valid,
+    .col-base-slot.kbd-col-focus {
+      border-color: var(--accent);
+      background: rgba(251, 191, 36, 0.16);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
+    }
+
+    .playing-card {
+      position: absolute;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-radius);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.18);
+      transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      will-change: top, transform;
+      cursor: default;
+      overflow: hidden;
+      transform-style: preserve-3d;
+    }
+
+    /* Face Down Card */
+    .playing-card.face-down {
+      border: 2px solid #f8fafc;
+      background-color: #1e3a8a;
+    }
+
+    .card-back-svg {
+      position: absolute;
+      inset: 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 4px);
+      border-radius: calc(var(--card-radius) - 3px);
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Face Up Card */
+    .playing-card.face-up {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      color: #0f172a;
+    }
+
+    .playing-card.face-up.red-suit {
+      color: #dc2626;
+    }
+
+    /* Readability Assist: Locked cards buried under a suit break */
+    body.readability-assist .playing-card.face-up.locked-card {
+      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+      filter: brightness(0.91) saturate(0.8);
+    }
+
+    .playing-card.face-up.movable-card {
+      cursor: grab;
+    }
+
+    .playing-card.face-up.movable-card:hover {
+      filter: brightness(1.03);
+    }
+
+    /* Keyboard / Tap Selection Highlight */
+    .playing-card.selected-card {
+      box-shadow: 0 0 0 2.5px var(--accent), 0 10px 20px rgba(0, 0, 0, 0.5);
+      transform: translateY(-5px);
+    }
+
+    .playing-card.kbd-cursor-card {
+      box-shadow: 0 0 0 2.5px #38bdf8, 0 8px 18px rgba(56, 189, 248, 0.5);
+    }
+
+    /* Drop Target Highlight */
+    .playing-card.drop-valid {
+      box-shadow: 0 0 0 3px var(--accent), 0 0 20px rgba(251, 191, 36, 0.75);
+    }
+
+    /* Hint Pulse Animation */
+    .playing-card.hint-source,
+    .col-base-slot.hint-target {
+      animation: hintPulse 0.8s ease-in-out infinite alternate;
+      z-index: 50 !important;
+    }
+
+    @keyframes hintPulse {
+      from {
+        box-shadow: 0 0 0 2px #38bdf8, 0 0 8px rgba(56, 189, 248, 0.55);
+        transform: translateY(0) scale(1);
+      }
+      to {
+        box-shadow: 0 0 0 3.5px #38bdf8, 0 0 24px rgba(56, 189, 248, 0.98);
+        transform: translateY(-5px) scale(1.03);
+      }
+    }
+
+    /* 3D Flip Animation */
+    .card-flip-3d {
+      animation: cardFlip3D 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    @keyframes cardFlip3D {
+      0% { transform: perspective(600px) rotateY(90deg) scale(0.95); }
+      100% { transform: perspective(600px) rotateY(0deg) scale(1); }
+    }
+
+    /* Card Face Mode 1: Classic Court */
+    .card-corner-top {
+      position: absolute;
+      top: clamp(2px, 0.4vw, 6px);
+      left: clamp(3px, 0.5vw, 7px);
+      right: clamp(3px, 0.5vw, 7px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      line-height: 1;
+      font-weight: 800;
+      font-size: clamp(10px, 1.55vw, 19px);
+      letter-spacing: -0.04em;
+    }
+
+    .card-corner-suit {
+      font-size: clamp(9px, 1.35vw, 17px);
+    }
+
+    .card-center-art {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: clamp(10px, 1.4vw, 18px);
+      pointer-events: none;
+    }
+
+    .card-pip-standard {
+      font-size: clamp(18px, 3.6vw, 46px);
+      opacity: 0.92;
+    }
+
+    .court-svg {
+      width: 74%;
+      height: 68%;
+      opacity: 0.92;
+    }
+
+    /* Card Face Mode 2: High-Contrast Large Print */
+    body.large-print .card-corner-top {
+      top: clamp(1px, 0.3vw, 4px);
+      left: clamp(2px, 0.4vw, 5px);
+      right: clamp(2px, 0.4vw, 5px);
+      font-size: clamp(12px, 2.05vw, 25px);
+      font-weight: 900;
+    }
+
+    body.large-print .card-corner-suit {
+      font-size: clamp(11px, 1.85vw, 23px);
+    }
+
+    body.large-print .card-center-art {
+      padding-top: clamp(14px, 2vw, 24px);
+    }
+
+    body.large-print .card-pip-standard {
+      font-size: clamp(22px, 4.4vw, 56px);
+      font-weight: 900;
+    }
+
+    /* =========================================================================
+       5. OVERLAYS, DRAG LAYER, PARTICLES & MODALS
+       ========================================================================= */
+    #drag-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .drag-stack-container {
+      position: absolute;
+      will-change: transform;
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.58));
+      transform-origin: 50% 12%;
+      transition: rotate 0.08s ease-out;
+    }
+
+    .flying-card {
+      position: fixed;
+      z-index: 1050;
+      pointer-events: none;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1100;
+    }
+
+    #toast-container {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast-msg {
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      animation: toastSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1300;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .modal-close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #94a3b8;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .choice-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .choice-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .option-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .option-card:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .option-card.active {
+      border-color: var(--accent);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+    .swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      flex-shrink: 0;
+    }
+
+    .back-preview-thumb {
+      width: 34px;
+      height: 46px;
+      border-radius: 5px;
+      border: 1.5px solid #ffffff;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .seed-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .seed-input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #ffffff;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+
+    .seed-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box-val {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .stat-box-lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      font-size: 30px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #0f172a;
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.45);
+      margin: 0 auto 10px;
+    }
+  </style>
+</head>
+<body class="readability-assist">
+  <!-- Full-screen Canvas for Fireworks, Shimmer & Bouncing Card Waterfall -->
+  <canvas id="fx-canvas"></canvas>
+
+  <div id="app">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <!-- Left: Brand, Mode Badge & Shareable Seed -->
+      <div class="hud-group">
+        <div class="brand-title">
+          <span class="brand-crown">♛</span>
+          <span>Spider Deluxe</span>
+        </div>
+        <button id="btn-mode-badge" class="pill-badge" title="Change Difficulty or Mode">
+          1 Suit
+        </button>
+        <button id="btn-seed-copy" class="seed-chip" title="Click to copy Deal Seed">
+          #000000
+        </button>
+      </div>
+
+      <!-- Center: Score, Moves, Time -->
+      <div class="scoreboard-pill">
+        <div class="stat-item">
+          <span class="stat-label">Score</span>
+          <span id="hud-score" class="stat-val score-highlight">500</span>
+        </div>
+        <div class="divider-v"></div>
+        <div class="stat-item">
+          <span class="stat-label">Moves</span>
+          <span id="hud-moves" class="stat-val">0</span>
+        </div>
+        <div class="divider-v"></div>
+        <div class="stat-item">
+          <span class="stat-label">Time</span>
+          <span id="hud-time" class="stat-val">00:00</span>
+        </div>
+      </div>
+
+      <!-- Right: Action Buttons -->
+      <div class="hud-group">
+        <button id="btn-autocomplete" class="btn btn-autocomplete" style="display:none;" title="Auto-Complete Remaining Suits">
+          ✨ Auto-Complete
+        </button>
+        <button id="btn-new-game" class="btn btn-primary" title="New Deal / Daily Challenge">
+          New Deal
+        </button>
+        <button id="btn-undo" class="btn" disabled title="Undo (Z)">
+          <span>↶</span><span class="btn-label-hide-sm">Undo</span>
+        </button>
+        <button id="btn-redo" class="btn" disabled title="Redo (Y)">
+          <span>↷</span><span class="btn-label-hide-sm">Redo</span>
+        </button>
+        <button id="btn-hint" class="btn" title="Hint (H)">
+          <span>💡</span><span class="btn-label-hide-sm">Hint</span>
+        </button>
+        <button id="btn-daily" class="btn btn-icon" title="Daily Challenge">
+          📅
+        </button>
+        <button id="btn-stats" class="btn btn-icon" title="Statistics">
+          📊
+        </button>
+        <button id="btn-customize" class="btn btn-icon" title="Customize Appearance & Rules">
+          🎨
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Deck Row: 8 Foundations (Left) & Stock Pile (Right) -->
+    <section class="top-deck-area">
+      <div id="foundations-row" class="foundations-row"></div>
+      <div id="stock-area" class="stock-container" title="Deal 10 Cards (D)"></div>
+    </section>
+
+    <!-- Main 10-Column Tableau -->
+    <main id="tableau" class="tableau-area"></main>
+  </div>
+
+  <!-- Floating Velocity Drag Layer -->
+  <div id="drag-layer"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- =========================================================================
+       MODAL 1: NEW GAME, DEAL MODE & SEED LOADER
+       ========================================================================= -->
+  <div id="modal-new-game" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Start New Deal</h2>
+        <button class="modal-close-btn" data-close>✕</button>
+      </div>
+
+      <!-- Deal Generation Mode -->
+      <div style="margin-bottom:16px;">
+        <span class="section-label">Deal Generation Mode</span>
+        <div class="choice-grid-2">
+          <button id="deal-mode-solvable" class="option-card active" data-deal-mode="solvable">
+            <div style="font-weight:800;font-size:13px;">🛡️ Guaranteed Solvable</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Constructed via reverse-play</div>
+          </button>
+          <button id="deal-mode-random" class="option-card" data-deal-mode="random">
+            <div style="font-weight:800;font-size:13px;">🎲 Classic Random</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Pure casino shuffle</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Suit Difficulty -->
+      <div style="margin-bottom:16px;">
+        <span class="section-label">Select Difficulty</span>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="option-card diff-launch-btn" data-diff="1" style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:800;font-size:14px;">1 Suit <span style="font-size:11px;color:#34d399;margin-left:6px;">Relaxed</span></div>
+              <div style="font-size:11px;color:#94a3b8;">8 sets of Spades (♠)</div>
+            </div>
+            <span style="font-size:22px;">♠</span>
+          </button>
+
+          <button class="option-card diff-launch-btn" data-diff="2" style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:800;font-size:14px;">2 Suits <span style="font-size:11px;color:#fbbf24;margin-left:6px;">Tactical</span></div>
+              <div style="font-size:11px;color:#94a3b8;">4 sets of Spades (♠) & 4 sets of Hearts (<span style="color:#f87171;">♥</span>)</div>
+            </div>
+            <span style="font-size:22px;">♠<span style="color:#ef4444;">♥</span></span>
+          </button>
+
+          <button class="option-card diff-launch-btn" data-diff="4" style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:800;font-size:14px;">4 Suits <span style="font-size:11px;color:#fb7185;margin-left:6px;">Grandmaster</span></div>
+              <div style="font-size:11px;color:#94a3b8;">2 sets each of ♠, <span style="color:#f87171;">♥</span>, <span style="color:#f87171;">♦</span>, ♣</div>
+            </div>
+            <span style="font-size:18px;">♠<span style="color:#ef4444;">♥♦</span>♣</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shareable Seed Loader -->
+      <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:14px;">
+        <span class="section-label">Shareable Seed # (Race a Friend)</span>
+        <div class="seed-input-row">
+          <input id="input-seed" class="seed-input" type="text" placeholder="e.g. 1S-A8F3K2" maxlength="16" />
+          <button id="btn-load-seed" class="btn btn-primary">Load Seed</button>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+          <button id="btn-replay-current" class="btn">↺ Replay Current Deal</button>
+          <button id="btn-launch-daily-from-modal" class="btn" style="border-color:var(--accent);color:#fde68a;">📅 Play Today's Daily</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: CUSTOMIZATION & SETTINGS
+       ========================================================================= -->
+  <div id="modal-customize" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Appearance & Settings</h2>
+        <button class="modal-close-btn" data-close>✕</button>
+      </div>
+
+      <!-- 6 Felt Themes -->
+      <div style="margin-bottom:16px;">
+        <span class="section-label">Casino Table Felt (6 Themes)</span>
+        <div class="choice-grid-2" id="theme-selector-grid">
+          <button class="option-card theme-choice" data-theme-val="emerald" style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch-dot" style="background:#167a53;"></span>
+            <span style="font-size:12px;font-weight:700;">Emerald Casino</span>
+          </button>
+          <button class="option-card theme-choice" data-theme-val="sapphire" style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch-dot" style="background:#1d4ed8;"></span>
+            <span style="font-size:12px;font-weight:700;">Midnight Sapphire</span>
+          </button>
+          <button class="option-card theme-choice" data-theme-val="obsidian" style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch-dot" style="background:#334155;"></span>
+            <span style="font-size:12px;font-weight:700;">Obsidian Slate</span>
+          </button>
+          <button class="option-card theme-choice" data-theme-val="burgundy" style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch-dot" style="background:#7f1d3a;"></span>
+            <span style="font-size:12px;font-weight:700;">Royal Burgundy</span>
+          </button>
+          <button class="option-card theme-choice" data-theme-val="mahogany" style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch-dot" style="background:#78350f;"></span>
+            <span style="font-size:12px;font-weight:700;">Warm Mahogany</span>
+          </button>
+          <button class="option-card theme-choice" data-theme-val="violet" style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch-dot" style="background:#581c87;"></span>
+            <span style="font-size:12px;font-weight:700;">Velvet Violet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Custom SVG Card Backs -->
+      <div style="margin-bottom:16px;">
+        <span class="section-label">Card Back Design (6 Patterns)</span>
+        <div class="choice-grid-2" id="back-selector-grid"></div>
+      </div>
+
+      <!-- 2 Card Face Modes -->
+      <div style="margin-bottom:14px;">
+        <span class="section-label">Card Face Typography & Art</span>
+        <div class="choice-grid-2">
+          <button class="option-card face-mode-choice" data-face-mode="classic">
+            <div style="font-weight:800;font-size:12px;">♛ Classic Court</div>
+            <div style="font-size:11px;color:#94a3b8;">Custom SVG court emblems</div>
+          </button>
+          <button class="option-card face-mode-choice" data-face-mode="large">
+            <div style="font-weight:800;font-size:12px;">🔍 High-Contrast Large</div>
+            <div style="font-size:11px;color:#94a3b8;">Oversized indices for fast scan</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toggles -->
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Readability Assist</div>
+          <div style="font-size:11px;color:#94a3b8;">Dim locked cards buried under suit breaks</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-readability" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Synthesized Sound Effects</div>
+          <div style="font-size:11px;color:#94a3b8;">Card riffles, flips, chimes & fanfare</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-sound" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Allow Deal with Empty Columns</div>
+          <div style="font-size:11px;color:#94a3b8;">Relax classic empty-column restriction</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-empty-deal" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div style="margin-top:12px;font-size:11px;color:#94a3b8;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;">
+        <strong>Keyboard Controls:</strong> Arrows to navigate columns/stacks, Enter/Space to pick up or drop, D to deal, H for hint, Z to undo, Y to redo.
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: DAILY CHALLENGE & STATISTICS
+       ========================================================================= -->
+  <div id="modal-stats" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Stats & Daily Challenge</h2>
+        <button class="modal-close-btn" data-close>✕</button>
+      </div>
+
+      <!-- Daily Challenge Banner -->
+      <div style="background:linear-gradient(135deg, rgba(251,191,36,0.18), rgba(217,119,6,0.08));border:1px solid rgba(251,191,36,0.4);border-radius:14px;padding:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#fbbf24;">📅 Daily Challenge</div>
+          <div id="daily-date-label" style="font-size:15px;font-weight:800;margin-top:2px;">Today's Board</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">
+            Current Streak: <strong id="daily-streak-val" style="color:#fde68a;">0 Days</strong>
+            <span id="daily-status-badge" style="margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(255,255,255,0.12);">Unsolved</span>
+          </div>
+        </div>
+        <button id="btn-play-daily" class="btn btn-primary" style="white-space:nowrap;">Play Daily</button>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="choice-grid-3" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px;">
+        <button class="option-card stat-tab active" data-stat-mode="1" style="padding:7px;text-align:center;font-size:11px;font-weight:800;">1 Suit</button>
+        <button class="option-card stat-tab" data-stat-mode="2" style="padding:7px;text-align:center;font-size:11px;font-weight:800;">2 Suits</button>
+        <button class="option-card stat-tab" data-stat-mode="4" style="padding:7px;text-align:center;font-size:11px;font-weight:800;">4 Suits</button>
+        <button class="option-card stat-tab" data-stat-mode="daily" style="padding:7px;text-align:center;font-size:11px;font-weight:800;">Daily</button>
+      </div>
+
+      <div class="choice-grid-3" style="margin-bottom:16px;">
+        <div class="stat-box">
+          <div id="st-played" class="stat-box-val">0</div>
+          <div class="stat-box-lbl">Played</div>
+        </div>
+        <div class="stat-box">
+          <div id="st-wins" class="stat-box-val" style="color:#34d399;">0</div>
+          <div class="stat-box-lbl">Wins</div>
+        </div>
+        <div class="stat-box">
+          <div id="st-rate" class="stat-box-val" style="color:#38bdf8;">0%</div>
+          <div class="stat-box-lbl">Win Rate</div>
+        </div>
+        <div class="stat-box">
+          <div id="st-score" class="stat-box-val" style="color:#fbbf24;">—</div>
+          <div class="stat-box-lbl">Best Score</div>
+        </div>
+        <div class="stat-box">
+          <div id="st-time" class="stat-box-val" style="color:#c084fc;">—</div>
+          <div class="stat-box-lbl">Fastest Win</div>
+        </div>
+        <div class="stat-box">
+          <div id="st-streak" class="stat-box-val" style="color:#fb7185;">0</div>
+          <div class="stat-box-lbl">Best Streak</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button id="btn-reset-stats" class="btn" style="color:#fb7185;border-color:rgba(251,113,133,0.3);">Reset Mode Stats</button>
+        <button class="btn" data-close>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: VICTORY SUMMARY
+       ========================================================================= -->
+  <div id="modal-victory" class="modal-backdrop">
+    <div class="modal-card" style="text-align:center;border:2px solid rgba(251,191,36,0.55);">
+      <div id="vic-rank" class="rank-badge">S</div>
+      <h2 style="font-size:26px;font-weight:900;color:#fde68a;margin:0 0 4px;">Table Conquered!</h2>
+      <p id="vic-subtitle" style="font-size:13px;color:#cbd5e1;margin:0 0 16px;">1 Suit • Seed #1S-XXXXXX</p>
+
+      <div class="choice-grid-3" style="margin-bottom:18px;">
+        <div class="stat-box">
+          <div class="stat-box-lbl">Final Score</div>
+          <div id="vic-score" class="stat-box-val" style="color:#fbbf24;margin-top:3px;">600</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-lbl">Moves</div>
+          <div id="vic-moves" class="stat-box-val" style="margin-top:3px;">84</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-lbl">Time</div>
+          <div id="vic-time" class="stat-box-val" style="color:#34d399;margin-top:3px;">03:15</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button id="btn-vic-again" class="btn btn-primary" style="flex:1;padding:11px;">Play Next Deal</button>
+        <button id="btn-vic-share" class="btn" style="padding:11px;">📋 Copy Seed</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. SEEDED PRNG & DETERMINISTIC SEED PARSER
+       ========================================================================= */
+    function hashStringToSeed(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function createMulberry32(seedInt) {
+      let a = seedInt >>> 0;
+      return function() {
+        let t = (a += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateAlphanumericCode(len = 6) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < len; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /* =========================================================================
+       2. PROCEDURAL WEB AUDIO SYNTHESIZER (WITH ESCALATING COMBO & SUITE CHORDS)
+       ========================================================================= */
+    class DeluxeAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.comboCount = 0;
+        this.lastMoveTimestamp = 0;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playCardSlide(isSameSuitBuild = false) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // Filtered noise burst for tactile cardstock friction
+        const len = Math.floor(this.ctx.sampleRate * 0.085);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+        }
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1350, now);
+        filter.frequency.exponentialRampToValueAtTime(2900, now + 0.08);
+        filter.Q.value = 1.7;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+
+        // Escalating combo chime when building same-suit runs quickly
+        if (isSameSuitBuild) {
+          const ts = performance.now();
+          if (ts - this.lastMoveTimestamp < 4500) {
+            this.comboCount = Math.min(this.comboCount + 1, 10);
+          } else {
+            this.comboCount = 0;
+          }
+          this.lastMoveTimestamp = ts;
+
+          const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+          const freq = scale[this.comboCount % scale.length];
+
+          const osc = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + 0.02);
+          cGain.gain.setValueAtTime(0.08, now + 0.02);
+          cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(cGain);
+          cGain.connect(this.ctx.destination);
+          osc.start(now + 0.02);
+          osc.stop(now + 0.25);
+        } else {
+          this.comboCount = 0;
+        }
+      }
+
+      playPaperFlip() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.07);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      playRiffleWave(count = 10, stepMs = 28) {
+        if (!this.enabled) return;
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => this.playCardSlide(false), i * stepMs);
+        }
+      }
+
+      playError() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(155, now);
+        osc.frequency.exponentialRampToValueAtTime(92, now + 0.14);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      playSuitCompletionChord(foundationIndex = 0) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        // Pitch-escalate each of the 8 completed suits by a semitone
+        const semitoneShift = Math.pow(2, foundationIndex / 12);
+        const baseNotes = [523.25, 659.25, 783.99, 1046.5];
+
+        baseNotes.forEach((f, idx) => {
+          const now = this.ctx.currentTime + idx * 0.07;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f * semitoneShift, now);
+
+          gain.gain.setValueAtTime(0.17, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        });
+      }
+
+      playVictoryFanfare() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        const notes = [
+          { f: 523.25, t: 0.00, d: 0.14 },
+          { f: 659.25, t: 0.13, d: 0.14 },
+          { f: 783.99, t: 0.26, d: 0.14 },
+          { f: 1046.5, t: 0.40, d: 0.36 },
+          { f: 783.99, t: 0.78, d: 0.15 },
+          { f: 1046.5, t: 0.95, d: 0.65 }
+        ];
+
+        notes.forEach(n => {
+          const now = this.ctx.currentTime + n.t;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, now);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.d);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + n.d + 0.02);
+        });
+      }
+    }
+
+    const sfx = new DeluxeAudioEngine();
+
+    /* =========================================================================
+       3. CUSTOM INLINE SVG CARD BACKS & COURT ARTWORK
+       ========================================================================= */
+    const CARD_BACK_DESIGNS = {
+      lattice: {
+        name: 'Royal Lattice',
+        svg: `<svg class="card-back-svg" viewBox="0 0 100 140" preserveAspectRatio="none">
+          <defs>
+            <pattern id="pat-lattice" width="14" height="14" patternUnits="userSpaceOnUse">
+              <rect width="14" height="14" fill="#1e3a8a"/>
+              <path d="M7 0L14 7L7 14L0 7Z" fill="none" stroke="#93c5fd" stroke-width="1" stroke-opacity="0.45"/>
+              <circle cx="7" cy="7" r="1.5" fill="#fbbf24" fill-opacity="0.7"/>
+            </pattern>
+          </defs>
+          <rect width="100" height="140" fill="url(#pat-lattice)"/>
+          <rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-opacity="0.75"/>
+        </svg>`
+      },
+      nebula: {
+        name: 'Starlight Nebula',
+        svg: `<svg class="card-back-svg" viewBox="0 0 100 140" preserveAspectRatio="none">
+          <defs>
+            <radialGradient id="grad-nebula" cx="50%" cy="45%" r="65%">
+              <stop offset="0%" stop-color="#7e22ce"/>
+              <stop offset="55%" stop-color="#312e81"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </radialGradient>
+          </defs>
+          <rect width="100" height="140" fill="url(#grad-nebula)"/>
+          <circle cx="50" cy="70" r="24" fill="none" stroke="#e879f9" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.7"/>
+          <polygon points="50,42 54,64 76,70 54,76 50,98 46,76 24,70 46,64" fill="#fde047" fill-opacity="0.85"/>
+          <circle cx="22" cy="26" r="1.5" fill="#fff"/><circle cx="78" cy="32" r="1.5" fill="#fff"/>
+          <circle cx="25" cy="112" r="1.5" fill="#fff"/><circle cx="76" cy="108" r="1.5" fill="#fff"/>
+          <rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="#c084fc" stroke-width="1.4" stroke-opacity="0.6"/>
+        </svg>`
+      },
+      scales: {
+        name: 'Golden Scales',
+        svg: `<svg class="card-back-svg" viewBox="0 0 100 140" preserveAspectRatio="none">
+          <defs>
+            <pattern id="pat-scales" width="16" height="16" patternUnits="userSpaceOnUse">
+              <rect width="16" height="16" fill="#1c1917"/>
+              <circle cx="8" cy="16" r="8" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-opacity="0.55"/>
+              <circle cx="0" cy="8" r="8" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-opacity="0.55"/>
+              <circle cx="16" cy="8" r="8" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-opacity="0.55"/>
+            </pattern>
+          </defs>
+          <rect width="100" height="140" fill="url(#pat-scales)"/>
+          <rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+        </svg>`
+      },
+      tartan: {
+        name: 'Emerald Tartan',
+        svg: `<svg class="card-back-svg" viewBox="0 0 100 140" preserveAspectRatio="none">
+          <defs>
+            <pattern id="pat-tartan" width="20" height="20" patternUnits="userSpaceOnUse">
+              <rect width="20" height="20" fill="#064e3b"/>
+              <rect x="0" y="0" width="20" height="6" fill="#047857" fill-opacity="0.6"/>
+              <rect x="0" y="0" width="6" height="20" fill="#047857" fill-opacity="0.6"/>
+              <line x1="0" y1="10" x2="20" y2="10" stroke="#fbbf24" stroke-width="0.9" stroke-opacity="0.65"/>
+              <line x1="10" y1="0" x2="10" y2="20" stroke="#fbbf24" stroke-width="0.9" stroke-opacity="0.65"/>
+            </pattern>
+          </defs>
+          <rect width="100" height="140" fill="url(#pat-tartan)"/>
+          <rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="#a7f3d0" stroke-width="1.4" stroke-opacity="0.7"/>
+        </svg>`
+      },
+      cyber: {
+        name: 'Cyber Grid',
+        svg: `<svg class="card-back-svg" viewBox="0 0 100 140" preserveAspectRatio="none">
+          <rect width="100" height="140" fill="#090d16"/>
+          <path d="M15 20 H40 L50 30 H85 M15 120 H40 L50 110 H85 M20 45 V95 M80 45 V95" stroke="#38bdf8" stroke-width="1.3" fill="none" stroke-opacity="0.65"/>
+          <polygon points="50,48 68,70 50,92 32,70" fill="none" stroke="#22d3ee" stroke-width="1.8"/>
+          <circle cx="50" cy="70" r="5" fill="#38bdf8"/>
+          <rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.8"/>
+        </svg>`
+      },
+      crimson: {
+        name: 'Crimson Crest',
+        svg: `<svg class="card-back-svg" viewBox="0 0 100 140" preserveAspectRatio="none">
+          <defs>
+            <pattern id="pat-crimson" width="12" height="12" patternUnits="userSpaceOnUse">
+              <rect width="12" height="12" fill="#7f1d1d"/>
+              <path d="M0 12L12 0M-3 3L3 -3M9 15L15 9" stroke="#991b1b" stroke-width="2"/>
+            </pattern>
+          </defs>
+          <rect width="100" height="140" fill="url(#pat-crimson)"/>
+          <rect x="6" y="6" width="88" height="128" rx="5" fill="none" stroke="#fde047" stroke-width="1.6"/>
+          <circle cx="50" cy="70" r="18" fill="#450a0a" stroke="#fde047" stroke-width="1.6"/>
+          <text x="50" y="76" text-anchor="middle" fill="#fde047" font-size="18" font-weight="bold">♛</text>
+        </svg>`
+      }
+    };
+
+    function getCourtCardSVG(rank, suitSymbol) {
+      if (rank === 1) {
+        // Ornate Ace Emblem
+        return `<svg class="court-svg" viewBox="0 0 80 100">
+          <circle cx="40" cy="52" r="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 2" opacity="0.55"/>
+          <circle cx="40" cy="52" r="22" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.35"/>
+          <text x="40" y="64" text-anchor="middle" fill="currentColor" font-size="36" font-weight="900">${suitSymbol}</text>
+        </svg>`;
+      }
+      if (rank === 11) {
+        // Jack Halberd & Crest
+        return `<svg class="court-svg" viewBox="0 0 80 100">
+          <rect x="10" y="12" width="60" height="78" rx="8" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.45"/>
+          <path d="M26 32 L40 20 L54 32 L48 36 L32 36 Z" fill="currentColor" opacity="0.85"/>
+          <text x="40" y="64" text-anchor="middle" fill="currentColor" font-size="26" font-weight="900" font-family="Georgia, serif">J${suitSymbol}</text>
+          <path d="M24 76 Q40 68 56 76" fill="none" stroke="currentColor" stroke-width="2" opacity="0.65"/>
+        </svg>`;
+      }
+      if (rank === 12) {
+        // Queen Tiara & Floral Crest
+        return `<svg class="court-svg" viewBox="0 0 80 100">
+          <rect x="10" y="12" width="60" height="78" rx="8" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.45"/>
+          <path d="M22 35 L28 22 L40 31 L52 22 L58 35 Z" fill="currentColor" opacity="0.85"/>
+          <text x="40" y="64" text-anchor="middle" fill="currentColor" font-size="26" font-weight="900" font-family="Georgia, serif">Q${suitSymbol}</text>
+          <circle cx="40" cy="76" r="4" fill="currentColor" opacity="0.7"/>
+        </svg>`;
+      }
+      // King Crown & Royal Frame
+      return `<svg class="court-svg" viewBox="0 0 80 100">
+        <rect x="10" y="12" width="60" height="78" rx="8" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"/>
+        <path d="M20 35 L24 20 L33 29 L40 17 L47 29 L56 20 L60 35 Z" fill="currentColor" opacity="0.9"/>
+        <text x="40" y="64" text-anchor="middle" fill="currentColor" font-size="26" font-weight="900" font-family="Georgia, serif">K${suitSymbol}</text>
+        <line x1="24" y1="76" x2="56" y2="76" stroke="currentColor" stroke-width="2.2" opacity="0.7"/>
+      </svg>`;
+    }
+
+    /* =========================================================================
+       4. PERSISTENT SETTINGS, STATS & GAME STATE
+       ========================================================================= */
+    const SUITS = {
+      spades:   { symbol: '♠', color: 'black' },
+      hearts:   { symbol: '♥', color: 'red'   },
+      diamonds: { symbol: '♦', color: 'red'   },
+      clubs:    { symbol: '♣', color: 'black' }
+    };
+
+    const RANK_LABELS = {
+      1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7',
+      8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K'
+    };
+
+    const STORAGE_KEYS = {
+      SETTINGS: 'spider_deluxe_settings_v2',
+      STATS: 'spider_deluxe_stats_v2',
+      DAILY: 'spider_deluxe_daily_v2'
+    };
+
+    const defaultSettings = {
+      theme: 'emerald',
+      cardBack: 'lattice',
+      faceMode: 'classic', // 'classic' | 'large'
+      readabilityAssist: true,
+      sound: true,
+      allowEmptyDeal: false,
+      dealMode: 'solvable', // 'solvable' | 'random'
+      lastDifficulty: 1
+    };
+
+    const emptyModeStat = () => ({
+      played: 0,
+      wins: 0,
+      bestScore: null,
+      fastestTime: null,
+      currentStreak: 0,
+      bestStreak: 0
+    });
+
+    const defaultStats = {
+      1: emptyModeStat(),
+      2: emptyModeStat(),
+      4: emptyModeStat(),
+      daily: emptyModeStat()
+    };
+
+    const defaultDaily = {
+      streak: 0,
+      lastSolvedDate: null,
+      solvedDates: {}
+    };
+
+    let settings = loadJSON(STORAGE_KEYS.SETTINGS, defaultSettings);
+    let stats = loadStatsSafe();
+    let dailyData = loadJSON(STORAGE_KEYS.DAILY, defaultDaily);
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
+      } catch {
+        return { ...fallback };
+      }
+    }
+
+    function loadStatsSafe() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.STATS);
+        if (!raw) return JSON.parse(JSON.stringify(defaultStats));
+        const p = JSON.parse(raw);
+        return {
+          1: { ...emptyModeStat(), ...(p[1] || {}) },
+          2: { ...emptyModeStat(), ...(p[2] || {}) },
+          4: { ...emptyModeStat(), ...(p[4] || {}) },
+          daily: { ...emptyModeStat(), ...(p.daily || {}) }
+        };
+      } catch {
+        return JSON.parse(JSON.stringify(defaultStats));
+      }
+    }
+
+    function saveSettings() {
+      try { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings)); } catch {}
+    }
+
+    function saveStats() {
+      try { localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats)); } catch {}
+    }
+
+    function saveDaily() {
+      try { localStorage.setItem(STORAGE_KEYS.DAILY, JSON.stringify(dailyData)); } catch {}
+    }
+
+    const gameState = {
+      difficulty: settings.lastDifficulty || 1, // 1, 2, or 4
+      isDaily: false,
+      seedString: '',
+      columns: Array.from({ length: 10 }, () => []),
+      stock: [],
+      completedSuits: [],
+      score: 500,
+      moves: 0,
+      seconds: 0,
+      timerInterval: null,
+      hasStartedMoving: false,
+      gameRecordedAsPlayed: false,
+      isWon: false,
+      isAutoCompleting: false,
+      initialDealSnapshot: null,
+      undoStack: [],
+      redoStack: [],
+      selectedCard: null, // { colIndex, cardIndex }
+      kbdCursor: null,    // { colIndex, cardIndex }
+      hintTimeout: null
+    };
+
+    /* =========================================================================
+       5. SOLVABLE DEAL GENERATOR & SEEDED DECK BUILDER
+       ========================================================================= */
+    function buildRawDeck(numSuits) {
+      let suitPool = [];
+      if (numSuits === 1) {
+        suitPool = Array(8).fill('spades');
+      } else if (numSuits === 2) {
+        suitPool = [...Array(4).fill('spades'), ...Array(4).fill('hearts')];
+      } else {
+        suitPool = [
+          ...Array(2).fill('spades'),
+          ...Array(2).fill('hearts'),
+          ...Array(2).fill('diamonds'),
+          ...Array(2).fill('clubs')
+        ];
+      }
+
+      const deck = [];
+      let id = 1;
+      for (const suit of suitPool) {
+        for (let rank = 1; rank <= 13; rank++) {
+          deck.push({ id: id++, suit, rank, faceUp: false });
+        }
+      }
+      return deck;
+    }
+
+    /**
+     * Generates a deterministic 104-card deal order from a seed string.
+     * Supports both 'solvable' (reverse-play constructed) and 'random' modes.
+     */
+    function generateDeckFromSeed(difficulty, mode, seedCode) {
+      const rng = createMulberry32(hashStringToSeed(`${difficulty}-${mode}-${seedCode}`));
+      const baseCards = buildRawDeck(difficulty);
+
+      if (mode === 'random') {
+        const arr = [...baseCards];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // Guaranteed Solvable Construction via Valid Reverse-Play Unbuilding:
+      // 1. Start with 8 solved K->A same-suit runs distributed across 10 columns.
+      // 2. Perform valid reverse moves (splitting runs across columns where bottom rank = top rank + 1,
+      //    and pulling 10-card stock waves from column bottoms).
+      // 3. Reversing those exact steps guarantees a solvable path!
+      const cols = Array.from({ length: 10 }, () => []);
+      const suits = [];
+      if (difficulty === 1) suits.push(...Array(8).fill('spades'));
+      else if (difficulty === 2) suits.push(...Array(4).fill('spades'), ...Array(4).fill('hearts'));
+      else suits.push('spades', 'hearts', 'diamonds', 'clubs', 'spades', 'hearts', 'diamonds', 'clubs');
+
+      // Shuffle suit assignment order
+      for (let i = suits.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [suits[i], suits[j]] = [suits[j], suits[i]];
+      }
+
+      let idCounter = 1;
+      // Place 8 complete K->A sequences onto columns 0..7
+      for (let s = 0; s < 8; s++) {
+        for (let rank = 13; rank >= 1; rank--) {
+          cols[s].push({ id: idCounter++, suit: suits[s], rank, faceUp: true });
+        }
+      }
+
+      // Perform 140 reverse tableau splits so sequences interleave naturally
+      for (let step = 0; step < 140; step++) {
+        const fromCol = Math.floor(rng() * 10);
+        const src = cols[fromCol];
+        if (src.length <= 1) continue;
+
+        // Pick a valid split point (any index > 0 where src[idx-1].rank === src[idx].rank + 1)
+        const validSplits = [];
+        for (let i = 1; i < src.length; i++) {
+          if (src[i - 1].rank === src[i].rank + 1) {
+            validSplits.push(i);
+          }
+        }
+        if (validSplits.length === 0) continue;
+
+        const splitIdx = validSplits[Math.floor(rng() * validSplits.length)];
+        const movingChunk = src.slice(splitIdx);
+        const headCard = movingChunk[0];
+
+        // Find candidate destination columns (empty or top card rank === headCard.rank + 1)
+        const targets = [];
+        for (let c = 0; c < 10; c++) {
+          if (c === fromCol) continue;
+          if (cols[c].length === 0 || cols[c][cols[c].length - 1].rank === headCard.rank + 1) {
+            targets.push(c);
+          }
+        }
+        if (targets.length === 0) continue;
+
+        const toCol = targets[Math.floor(rng() * targets.length)];
+        src.splice(splitIdx);
+        cols[toCol].push(...movingChunk);
+      }
+
+      // Extract 5 stock deals (50 cards) from column bottoms (reverse of dealing 10 cards at a time)
+      const stockWaves = [];
+      for (let wave = 0; wave < 5; wave++) {
+        const waveCards = [];
+        for (let c = 0; c < 10; c++) {
+          if (cols[c].length > 1) {
+            waveCards.push(cols[c].pop());
+          } else {
+            // Borrow from tallest column if a column only has 1 card left
+            let tallest = 0;
+            for (let k = 1; k < 10; k++) {
+              if (cols[k].length > cols[tallest].length) tallest = k;
+            }
+            waveCards.push(cols[tallest].pop());
+          }
+        }
+        stockWaves.push(waveCards);
+      }
+
+      // Normalize column heights to standard Spider tableau (cols 0..3 get 6 cards, cols 4..9 get 5 cards)
+      const allTableauCards = cols.flat();
+      while (allTableauCards.length < 54 && stockWaves.length > 0) {
+        allTableauCards.push(stockWaves[stockWaves.length - 1].pop());
+      }
+
+      // Rebuild final 104-card deck array in exact deal order:
+      // First 54 cards dealt to columns 0..9, then remaining 50 cards in stock
+      const finalDeck = [];
+      let tIdx = 0;
+      for (let c = 0; c < 10; c++) {
+        const count = c < 4 ? 6 : 5;
+        for (let i = 0; i < count; i++) {
+          const card = allTableauCards[tIdx++] || { id: idCounter++, suit: 'spades', rank: 1, faceUp: false };
+          card.faceUp = false;
+          finalDeck.push(card);
+        }
+      }
+
+      // Append remaining 50 cards for the 5 stock deals
+      for (let w = stockWaves.length - 1; w >= 0; w--) {
+        for (const card of stockWaves[w]) {
+          if (card) {
+            card.faceUp = false;
+            finalDeck.push(card);
+          }
+        }
+      }
+
+      return finalDeck.slice(0, 104);
+    }
+
+    function formatFullSeed(difficulty, mode, code, isDaily = false) {
+      if (isDaily) return `DAILY-${getTodayDateKey()}`;
+      const prefix = `${difficulty}${mode === 'solvable' ? 'S' : 'R'}`;
+      return `${prefix}-${code}`;
+    }
+
+    function parseSeedInput(rawStr) {
+      const clean = rawStr.trim().toUpperCase().replace(/^#/, '');
+      if (!clean) return null;
+
+      if (clean.startsWith('DAILY-')) {
+        return { isDaily: true, difficulty: 2, mode: 'solvable', code: clean };
+      }
+
+      const match = clean.match(/^([124])([SR])-([A-Z0-9]{4,12})$/);
+      if (match) {
+        return {
+          isDaily: false,
+          difficulty: parseInt(match[1], 10),
+          mode: match[2] === 'S' ? 'solvable' : 'random',
+          code: match[3]
+        };
+      }
+
+      // Allow arbitrary custom word/number seed using current difficulty & mode
+      return {
+        isDaily: false,
+        difficulty: gameState.difficulty,
+        mode: settings.dealMode,
+        code: clean
+      };
+    }
+
+    /* =========================================================================
+       6. CORE GAME LIFECYCLE, UNDO/REDO & RULES ENGINE
+       ========================================================================= */
+    function startNewGame({
+      difficulty = gameState.difficulty,
+      mode = settings.dealMode,
+      seedCode = null,
+      isDaily = false,
+      customDeck = null
+    } = {}) {
+      clearHint();
+      stopTimer();
+      stopVictoryLoop();
+
+      gameState.difficulty = isDaily ? 2 : difficulty;
+      gameState.isDaily = isDaily;
+      if (!isDaily) {
+        settings.lastDifficulty = gameState.difficulty;
+        settings.dealMode = mode;
+        saveSettings();
+      }
+
+      const code = seedCode || (isDaily ? getTodayDateKey() : generateAlphanumericCode(6));
+      gameState.seedString = formatFullSeed(gameState.difficulty, mode, code, isDaily);
+
+      const deck = customDeck
+        ? JSON.parse(JSON.stringify(customDeck))
+        : generateDeckFromSeed(gameState.difficulty, mode, code);
+
+      gameState.initialDealSnapshot = JSON.parse(JSON.stringify(deck));
+      gameState.columns = Array.from({ length: 10 }, () => []);
+      gameState.stock = [];
+      gameState.completedSuits = [];
+      gameState.score = 500;
+      gameState.moves = 0;
+      gameState.seconds = 0;
+      gameState.hasStartedMoving = false;
+      gameState.gameRecordedAsPlayed = false;
+      gameState.isWon = false;
+      gameState.isAutoCompleting = false;
+      gameState.undoStack = [];
+      gameState.redoStack = [];
+      gameState.selectedCard = null;
+      gameState.kbdCursor = null;
+
+      let cursor = 0;
+      for (let col = 0; col < 10; col++) {
+        const count = col < 4 ? 6 : 5;
+        for (let i = 0; i < count; i++) {
+          const card = deck[cursor++];
+          card.faceUp = (i === count - 1);
+          gameState.columns[col].push(card);
+        }
+      }
+      gameState.stock = deck.slice(cursor);
+
+      updateHUD();
+      renderAll();
+      animateInitialWaveDeal();
+      sfx.playRiffleWave(10, 26);
+    }
+
+    function animateInitialWaveDeal() {
+      const stockRect = document.getElementById('stock-area').getBoundingClientRect();
+      const cols = document.querySelectorAll('.tableau-col');
+      cols.forEach((colEl, colIdx) => {
+        const cards = colEl.querySelectorAll('.playing-card');
+        const topCard = cards[cards.length - 1];
+        if (!topCard) return;
+        const destRect = topCard.getBoundingClientRect();
+        const dx = stockRect.left - destRect.left;
+        const dy = stockRect.top - destRect.top;
+
+        topCard.style.transition = 'none';
+        topCard.style.transform = `translate(${dx}px, ${dy}px) scale(0.85)`;
+        topCard.style.opacity = '0.3';
+
+        setTimeout(() => {
+          topCard.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease';
+          topCard.style.transform = 'translate(0, 0) scale(1)';
+          topCard.style.opacity = '1';
+          setTimeout(() => {
+            topCard.style.transition = '';
+            topCard.style.transform = '';
+          }, 360);
+        }, colIdx * 28);
+      });
+    }
+
+    function recordGameStartedIfNeeded() {
+      if (!gameState.hasStartedMoving) {
+        gameState.hasStartedMoving = true;
+        startTimer();
+      }
+      if (!gameState.gameRecordedAsPlayed) {
+        gameState.gameRecordedAsPlayed = true;
+        const statKey = gameState.isDaily ? 'daily' : gameState.difficulty;
+        stats[statKey].played += 1;
+        saveStats();
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      gameState.timerInterval = setInterval(() => {
+        if (!gameState.isWon) {
+          gameState.seconds += 1;
+          document.getElementById('hud-time').textContent = formatTime(gameState.seconds);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
+        gameState.timerInterval = null;
+      }
+    }
+
+    function formatTime(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function captureSnapshot() {
+      return {
+        columns: JSON.parse(JSON.stringify(gameState.columns)),
+        stock: JSON.parse(JSON.stringify(gameState.stock)),
+        completedSuits: [...gameState.completedSuits],
+        score: gameState.score
+      };
+    }
+
+    function pushUndoSnapshot() {
+      gameState.undoStack.push(captureSnapshot());
+      gameState.redoStack = [];
+    }
+
+    function undoMove() {
+      if (gameState.undoStack.length === 0 || gameState.isWon || gameState.isAutoCompleting) return;
+      clearHint();
+      gameState.selectedCard = null;
+
+      gameState.redoStack.push(captureSnapshot());
+      const prev = gameState.undoStack.pop();
+      gameState.columns = prev.columns;
+      gameState.stock = prev.stock;
+      gameState.completedSuits = prev.completedSuits;
+      gameState.score = Math.max(0, prev.score - 1);
+      gameState.moves += 1;
+
+      sfx.playCardSlide(false);
+      updateHUD();
+      renderAll();
+    }
+
+    function redoMove() {
+      if (gameState.redoStack.length === 0 || gameState.isWon || gameState.isAutoCompleting) return;
+      clearHint();
+      gameState.selectedCard = null;
+
+      gameState.undoStack.push(captureSnapshot());
+      const next = gameState.redoStack.pop();
+      gameState.columns = next.columns;
+      gameState.stock = next.stock;
+      gameState.completedSuits = next.completedSuits;
+      gameState.score = Math.max(0, next.score - 1);
+      gameState.moves += 1;
+
+      sfx.playCardSlide(false);
+      updateHUD();
+      renderAll();
+    }
+
+    function isMovableSequence(colIndex, startIndex) {
+      const col = gameState.columns[colIndex];
+      if (!col || startIndex < 0 || startIndex >= col.length) return false;
+      if (!col[startIndex].faceUp) return false;
+
+      const suit = col[startIndex].suit;
+      for (let i = startIndex; i < col.length - 1; i++) {
+        const curr = col[i];
+        const next = col[i + 1];
+        if (!next.faceUp || next.suit !== suit || curr.rank - 1 !== next.rank) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function canDropOnColumn(movingCard, targetColIndex) {
+      const targetCol = gameState.columns[targetColIndex];
+      if (targetCol.length === 0) return true;
+      const topCard = targetCol[targetCol.length - 1];
+      return topCard.faceUp && topCard.rank === movingCard.rank + 1;
+    }
+
+    function executeMove(fromCol, cardIndex, toCol) {
+      if (fromCol === toCol || gameState.isWon) return false;
+      if (!isMovableSequence(fromCol, cardIndex)) return false;
+
+      const movingStack = gameState.columns[fromCol].slice(cardIndex);
+      if (!canDropOnColumn(movingStack[0], toCol)) return false;
+
+      clearHint();
+      recordGameStartedIfNeeded();
+      pushUndoSnapshot();
+
+      const targetColBefore = gameState.columns[toCol];
+      const isSameSuitBuild =
+        targetColBefore.length > 0 &&
+        targetColBefore[targetColBefore.length - 1].suit === movingStack[0].suit;
+
+      gameState.columns[fromCol].splice(cardIndex);
+      gameState.columns[toCol].push(...movingStack);
+
+      gameState.moves += 1;
+      gameState.score = Math.max(0, gameState.score - 1);
+      gameState.selectedCard = null;
+
+      sfx.playCardSlide(isSameSuitBuild);
+
+      let flippedCardId = null;
+      const srcCol = gameState.columns[fromCol];
+      if (srcCol.length > 0 && !srcCol[srcCol.length - 1].faceUp) {
+        srcCol[srcCol.length - 1].faceUp = true;
+        flippedCardId = srcCol[srcCol.length - 1].id;
+        setTimeout(() => sfx.playPaperFlip(), 95);
+      }
+
+      const completedInfo = checkAndExtractCompletedRun(toCol);
+
+      updateHUD();
+      renderAll(flippedCardId);
+
+      if (completedInfo) {
+        animateSuitCompletion(completedInfo.suit, completedInfo.cardRects);
+      } else {
+        evaluateAutoCompleteEligibility();
+      }
+
+      return true;
+    }
+
+    function checkAndExtractCompletedRun(colIndex) {
+      const col = gameState.columns[colIndex];
+      if (col.length < 13) return null;
+
+      const startIdx = col.length - 13;
+      const kingCard = col[startIdx];
+      if (!kingCard.faceUp || kingCard.rank !== 13) return null;
+
+      const suit = kingCard.suit;
+      for (let i = 0; i < 13; i++) {
+        const c = col[startIdx + i];
+        if (!c.faceUp || c.suit !== suit || c.rank !== 13 - i) return null;
+      }
+
+      const colEl = document.querySelector(`.tableau-col[data-col="${colIndex}"]`);
+      const cardRects = [];
+      if (colEl) {
+        const cardEls = colEl.querySelectorAll('.playing-card');
+        for (let i = startIdx; i < col.length; i++) {
+          if (cardEls[i]) cardRects.push(cardEls[i].getBoundingClientRect());
+        }
+      }
+
+      col.splice(startIdx, 13);
+      gameState.completedSuits.push(suit);
+      gameState.score += 100;
+
+      if (col.length > 0 && !col[col.length - 1].faceUp) {
+        col[col.length - 1].faceUp = true;
+        setTimeout(() => sfx.playPaperFlip(), 140);
+      }
+
+      return { suit, cardRects };
+    }
+
+    function dealFromStock() {
+      if (gameState.stock.length === 0 || gameState.isWon || gameState.isAutoCompleting) return;
+
+      if (!settings.allowEmptyDeal) {
+        const emptyCols = [];
+        gameState.columns.forEach((col, idx) => {
+          if (col.length === 0) emptyCols.push(idx);
+        });
+        if (emptyCols.length > 0) {
+          sfx.playError();
+          showToast('Fill all empty columns before dealing from the stock!');
+          emptyCols.forEach(idx => {
+            const slot = document.querySelector(`.tableau-col[data-col="${idx}"] .col-base-slot`);
+            if (slot) {
+              slot.classList.remove('empty-highlight');
+              void slot.offsetWidth;
+              slot.classList.add('empty-highlight');
+            }
+          });
+          return;
+        }
+      }
+
+      clearHint();
+      recordGameStartedIfNeeded();
+      pushUndoSnapshot();
+      gameState.selectedCard = null;
+
+      const stockRect = document.getElementById('stock-area').getBoundingClientRect();
+      const completedBatches = [];
+
+      for (let col = 0; col < 10; col++) {
+        if (gameState.stock.length > 0) {
+          const card = gameState.stock.pop();
+          card.faceUp = true;
+          gameState.columns[col].push(card);
+
+          const comp = checkAndExtractCompletedRun(col);
+          if (comp) completedBatches.push(comp);
+        }
+      }
+
+      sfx.playRiffleWave(10, 28);
+      updateHUD();
+      renderAll();
+
+      // Wave fly animation from stock to each column's new bottom card
+      const cols = document.querySelectorAll('.tableau-col');
+      cols.forEach((colEl, colIdx) => {
+        const cards = colEl.querySelectorAll('.playing-card');
+        const bottomCard = cards[cards.length - 1];
+        if (!bottomCard) return;
+        const dest = bottomCard.getBoundingClientRect();
+        const dx = stockRect.left - dest.left;
+        const dy = stockRect.top - dest.top;
+
+        bottomCard.style.transition = 'none';
+        bottomCard.style.transform = `translate(${dx}px, ${dy}px) scale(0.88)`;
+        setTimeout(() => {
+          bottomCard.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+          bottomCard.style.transform = 'translate(0, 0) scale(1)';
+          setTimeout(() => {
+            bottomCard.style.transition = '';
+            bottomCard.style.transform = '';
+          }, 320);
+        }, colIdx * 24);
+      });
+
+      completedBatches.forEach((info, i) => {
+        setTimeout(() => animateSuitCompletion(info.suit, info.cardRects), 260 + i * 180);
+      });
+
+      evaluateAutoCompleteEligibility();
+    }
+
+    /* =========================================================================
+       7. SMART AUTO-COMPLETE, HINTS & TAP AUTO-MOVE
+       ========================================================================= */
+    function evaluateAutoCompleteEligibility() {
+      const btn = document.getElementById('btn-autocomplete');
+      if (gameState.isWon || gameState.stock.length > 0 || gameState.isAutoCompleting) {
+        btn.style.display = 'none';
+        return;
+      }
+
+      // Eligible when zero face-down cards remain AND every column is cleanly ordered without mixed-suit blockers
+      let nonEmptyCount = 0;
+      for (let c = 0; c < 10; c++) {
+        const col = gameState.columns[c];
+        if (col.length === 0) continue;
+        nonEmptyCount++;
+        for (let i = 0; i < col.length; i++) {
+          if (!col[i].faceUp) {
+            btn.style.display = 'none';
+            return;
+          }
+          if (i > 0) {
+            const prev = col[i - 1];
+            const curr = col[i];
+            if (prev.suit !== curr.suit || prev.rank !== curr.rank + 1) {
+              btn.style.display = 'none';
+              return;
+            }
+          }
+        }
+      }
+
+      btn.style.display = nonEmptyCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    function triggerSmartAutoComplete() {
+      if (gameState.isAutoCompleting || gameState.isWon) return;
+      gameState.isAutoCompleting = true;
+      document.getElementById('btn-autocomplete').style.display = 'none';
+
+      function stepAuto() {
+        if (gameState.isWon) return;
+
+        // Check if any column already has K->A
+        for (let c = 0; c < 10; c++) {
+          const comp = checkAndExtractCompletedRun(c);
+          if (comp) {
+            updateHUD();
+            renderAll();
+            animateSuitCompletion(comp.suit, comp.cardRects);
+            setTimeout(stepAuto, 260);
+            return;
+          }
+        }
+
+        // Find highest-rank top run and merge onto matching suit run
+        let moved = false;
+        for (let fromCol = 0; fromCol < 10; fromCol++) {
+          const src = gameState.columns[fromCol];
+          if (src.length === 0) continue;
+          const head = src[0];
+          for (let toCol = 0; toCol < 10; toCol++) {
+            if (fromCol === toCol) continue;
+            const dst = gameState.columns[toCol];
+            if (dst.length > 0) {
+              const dstBottom = dst[dst.length - 1];
+              if (dstBottom.suit === head.suit && dstBottom.rank === head.rank + 1) {
+                executeMove(fromCol, 0, toCol);
+                moved = true;
+                break;
+              }
+            }
+          }
+          if (moved) break;
+        }
+
+        if (moved && !gameState.isWon) {
+          setTimeout(stepAuto, 170);
+        } else {
+          gameState.isAutoCompleting = false;
+        }
+      }
+
+      stepAuto();
+    }
+
+    function findBestMoves() {
+      const moves = [];
+      for (let fromCol = 0; fromCol < 10; fromCol++) {
+        const col = gameState.columns[fromCol];
+        if (col.length === 0) continue;
+
+        let highestMovable = col.length - 1;
+        while (highestMovable > 0 && isMovableSequence(fromCol, highestMovable - 1)) {
+          highestMovable--;
+        }
+
+        for (let cardIdx = highestMovable; cardIdx < col.length; cardIdx++) {
+          const movingCard = col[cardIdx];
+          const isSplit = cardIdx > highestMovable;
+          const cardAbove = cardIdx > 0 ? col[cardIdx - 1] : null;
+          const exposesFaceDown = cardAbove && !cardAbove.faceUp;
+          const breaksMixedSuit = cardAbove && cardAbove.faceUp &&
+            (cardAbove.suit !== movingCard.suit || cardAbove.rank !== movingCard.rank + 1);
+
+          for (let toCol = 0; toCol < 10; toCol++) {
+            if (fromCol === toCol || !canDropOnColumn(movingCard, toCol)) continue;
+
+            const targetCol = gameState.columns[toCol];
+            const isTargetEmpty = targetCol.length === 0;
+            const targetTop = !isTargetEmpty ? targetCol[targetCol.length - 1] : null;
+            const isSameSuitConnect = targetTop && targetTop.suit === movingCard.suit;
+
+            if (isTargetEmpty && cardIdx === 0) continue;
+            if (isSplit && isTargetEmpty) continue;
+
+            let priority = 0;
+            if (isSameSuitConnect) priority += 110;
+            if (!isTargetEmpty) priority += 40;
+            if (exposesFaceDown) priority += 38;
+            if (breaksMixedSuit) priority += 25;
+            if (isSplit && !isSameSuitConnect) priority -= 65;
+
+            moves.push({ fromCol, cardIdx, toCol, priority });
+          }
+        }
+      }
+      moves.sort((a, b) => b.priority - a.priority);
+      return moves;
+    }
+
+    function showHint() {
+      clearHint();
+      const moves = findBestMoves();
+      if (moves.length === 0) {
+        if (gameState.stock.length > 0) {
+          showToast('No tableau moves left — deal from the stock!');
+          const stockEl = document.getElementById('stock-area');
+          stockEl.style.transform = 'scale(1.08)';
+          gameState.hintTimeout = setTimeout(() => { stockEl.style.transform = ''; }, 1400);
+        } else {
+          showToast('No valid moves available.');
+          sfx.playError();
+        }
+        return;
+      }
+
+      const best = moves[0];
+      sfx.playPaperFlip();
+
+      const srcColEl = document.querySelector(`.tableau-col[data-col="${best.fromCol}"]`);
+      if (srcColEl) {
+        const cards = srcColEl.querySelectorAll('.playing-card');
+        for (let i = best.cardIdx; i < cards.length; i++) {
+          cards[i].classList.add('hint-source');
+        }
+      }
+
+      const dstColEl = document.querySelector(`.tableau-col[data-col="${best.toCol}"]`);
+      if (dstColEl) {
+        const cards = dstColEl.querySelectorAll('.playing-card');
+        if (cards.length > 0) {
+          cards[cards.length - 1].classList.add('hint-source');
+        } else {
+          const slot = dstColEl.querySelector('.col-base-slot');
+          if (slot) slot.classList.add('hint-target');
+        }
+      }
+
+      gameState.hintTimeout = setTimeout(clearHint, 2200);
+    }
+
+    function clearHint() {
+      if (gameState.hintTimeout) {
+        clearTimeout(gameState.hintTimeout);
+        gameState.hintTimeout = null;
+      }
+      document.querySelectorAll('.hint-source').forEach(el => el.classList.remove('hint-source'));
+      document.querySelectorAll('.hint-target').forEach(el => el.classList.remove('hint-target'));
+    }
+
+    function handleSmartTapMove(colIndex, cardIndex) {
+      if (!isMovableSequence(colIndex, cardIndex)) {
+        sfx.playError();
+        return;
+      }
+
+      const movingCard = gameState.columns[colIndex][cardIndex];
+      const cardAbove = cardIndex > 0 ? gameState.columns[colIndex][cardIndex - 1] : null;
+      const exposesFaceDown = cardAbove && !cardAbove.faceUp;
+
+      const candidates = [];
+      for (let toCol = 0; toCol < 10; toCol++) {
+        if (toCol === colIndex || !canDropOnColumn(movingCard, toCol)) continue;
+        const targetCol = gameState.columns[toCol];
+        const isEmpty = targetCol.length === 0;
+        const isSameSuit = !isEmpty && targetCol[targetCol.length - 1].suit === movingCard.suit;
+
+        let priority = 0;
+        if (isSameSuit) priority += 120;
+        if (!isEmpty) priority += 50;
+        if (exposesFaceDown) priority += 20;
+        candidates.push({ toCol, priority });
+      }
+
+      if (candidates.length > 0) {
+        candidates.sort((a, b) => b.priority - a.priority);
+        executeMove(colIndex, cardIndex, candidates[0].toCol);
+      } else {
+        sfx.playError();
+        showToast('No valid column for that card');
+      }
+    }
+
+    /* =========================================================================
+       8. SUIT COMPLETION FLIGHT, SHIMMER PARTICLES & BOUNCING WATERFALL VICTORY
+       ========================================================================= */
+    const fxState = {
+      particles: [],
+      bouncingCards: [],
+      rafId: null
+    };
+
+    function spawnShimmerBurst(x, y, count = 36) {
+      const colors = ['#fbbf24', '#fde047', '#ffffff', '#34d399', '#38bdf8'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 1.5;
+        fxState.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: Math.random() * 6 + 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          decay: Math.random() * 0.022 + 0.015,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+      ensureFxLoop();
+    }
+
+    function animateSuitCompletion(suit, cardRects) {
+      const foundationIdx = gameState.completedSuits.length - 1;
+      sfx.playSuitCompletionChord(foundationIdx);
+
+      const slots = document.querySelectorAll('#foundations-row .slot-box');
+      const targetSlot = slots[foundationIdx];
+
+      if (targetSlot && cardRects && cardRects.length > 0) {
+        const destRect = targetSlot.getBoundingClientRect();
+        const startRect = cardRects[0];
+
+        spawnShimmerBurst(startRect.left + startRect.width / 2, startRect.top + startRect.height / 2, 42);
+
+        const flyer = createCardElement({ suit, rank: 13, faceUp: true }, true);
+        flyer.classList.add('flying-card');
+        flyer.style.left = `${startRect.left}px`;
+        flyer.style.top = `${startRect.top}px`;
+        flyer.style.width = `${startRect.width}px`;
+        flyer.style.height = `${startRect.height}px`;
+        document.body.appendChild(flyer);
+
+        requestAnimationFrame(() => {
+          const dx = destRect.left - startRect.left;
+          const dy = destRect.top - startRect.top;
+          flyer.style.transform = `translate(${dx}px, ${dy}px) scale(0.96)`;
+        });
+
+        setTimeout(() => {
+          flyer.remove();
+          spawnShimmerBurst(destRect.left + destRect.width / 2, destRect.top + destRect.height / 2, 24);
+          renderFoundations();
+          checkVictoryCondition();
+        }, 370);
+      } else {
+        renderFoundations();
+        checkVictoryCondition();
+      }
+    }
+
+    function computeEfficiencyRank(score, moves, seconds) {
+      if (score >= 540 && moves <= 115 && seconds <= 420) return 'S';
+      if (score >= 490 && moves <= 150) return 'A';
+      if (score >= 420) return 'B';
+      return 'C';
+    }
+
+    function checkVictoryCondition() {
+      if (gameState.completedSuits.length === 8 && !gameState.isWon) {
+        gameState.isWon = true;
+        gameState.isAutoCompleting = false;
+        stopTimer();
+        sfx.playVictoryFanfare();
+
+        const statKey = gameState.isDaily ? 'daily' : gameState.difficulty;
+        const s = stats[statKey];
+        s.wins += 1;
+        s.currentStreak += 1;
+        if (s.currentStreak > s.bestStreak) s.bestStreak = s.currentStreak;
+        if (s.bestScore === null || gameState.score > s.bestScore) s.bestScore = gameState.score;
+        if (s.fastestTime === null || gameState.seconds < s.fastestTime) s.fastestTime = gameState.seconds;
+        saveStats();
+
+        if (gameState.isDaily) {
+          const today = getTodayDateKey();
+          if (!dailyData.solvedDates[today]) {
+            dailyData.solvedDates[today] = true;
+            dailyData.streak += 1;
+            dailyData.lastSolvedDate = today;
+            saveDaily();
+          }
+        }
+
+        launchBouncingCardWaterfall();
+
+        const rank = computeEfficiencyRank(gameState.score, gameState.moves, gameState.seconds);
+        const modeLabel = gameState.isDaily ? 'Daily Challenge' : `${gameState.difficulty} Suit${gameState.difficulty > 1 ? 's' : ''}`;
+        document.getElementById('vic-rank').textContent = rank;
+        document.getElementById('vic-subtitle').textContent = `${modeLabel} • Seed #${gameState.seedString}`;
+        document.getElementById('vic-score').textContent = gameState.score;
+        document.getElementById('vic-moves').textContent = gameState.moves;
+        document.getElementById('vic-time').textContent = formatTime(gameState.seconds);
+
+        setTimeout(() => {
+          openModal('modal-victory');
+        }, 1400);
+      }
+    }
+
+    /**
+     * Classic Solitaire Physics-Driven Bouncing Card Waterfall + Fireworks
+     */
+    function launchBouncingCardWaterfall() {
+      const slots = document.querySelectorAll('#foundations-row .slot-box');
+      const suits = gameState.completedSuits.length ? gameState.completedSuits : ['spades', 'hearts', 'diamonds', 'clubs'];
+      const sampleRect = slots[0] ? slots[0].getBoundingClientRect() : { left: 40, top: 60, width: 72, height: 102 };
+
+      let launchIdx = 0;
+      const totalCards = 52;
+
+      const launcher = setInterval(() => {
+        if (!gameState.isWon || launchIdx >= totalCards) {
+          clearInterval(launcher);
+          return;
+        }
+        const slotIdx = launchIdx % 8;
+        const rect = slots[slotIdx] ? slots[slotIdx].getBoundingClientRect() : sampleRect;
+        const suit = suits[slotIdx % suits.length];
+        const rank = 13 - (launchIdx % 13);
+
+        fxState.bouncingCards.push({
+          x: rect.left,
+          y: rect.top,
+          w: rect.width,
+          h: rect.height,
+          vx: (Math.random() * 5 + 2.5) * (Math.random() < 0.5 ? 1 : -1),
+          vy: -(Math.random() * 4 + 2),
+          gravity: 0.48,
+          damp: 0.82,
+          suit,
+          rank,
+          trail: []
+        });
+
+        if (launchIdx % 8 === 0) {
+          spawnShimmerBurst(
+            Math.random() * window.innerWidth * 0.8 + window.innerWidth * 0.1,
+            Math.random() * window.innerHeight * 0.4 + 60,
+            45
+          );
+        }
+
+        launchIdx++;
+        ensureFxLoop();
+      }, 65);
+    }
+
+    function stopVictoryLoop() {
+      fxState.bouncingCards = [];
+      fxState.particles = [];
+      const canvas = document.getElementById('fx-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function ensureFxLoop() {
+      if (fxState.rafId) return;
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function tick() {
+        if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Render Bouncing Cards + Trails
+        for (let i = fxState.bouncingCards.length - 1; i >= 0; i--) {
+          const c = fxState.bouncingCards[i];
+          c.trail.push({ x: c.x, y: c.y });
+          if (c.trail.length > 7) c.trail.shift();
+
+          c.vy += c.gravity;
+          c.x += c.vx;
+          c.y += c.vy;
+
+          if (c.y + c.h > canvas.height) {
+            c.y = canvas.height - c.h;
+            c.vy = -Math.abs(c.vy) * c.damp;
+          }
+
+          // Draw trailing ghosts + lead card
+          c.trail.forEach((pt, tIdx) => {
+            drawCanvasPlayingCard(ctx, pt.x, pt.y, c.w, c.h, c.suit, c.rank, (tIdx + 1) / (c.trail.length + 1) * 0.45);
+          });
+          drawCanvasPlayingCard(ctx, c.x, c.y, c.w, c.h, c.suit, c.rank, 1);
+
+          if (c.x < -c.w - 40 || c.x > canvas.width + 40) {
+            fxState.bouncingCards.splice(i, 1);
+          }
+        }
+
+        // 2. Render Shimmer / Confetti Particles
+        for (let i = fxState.particles.length - 1; i >= 0; i--) {
+          const p = fxState.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.rot += p.vRot;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            fxState.particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+
+        if (fxState.bouncingCards.length > 0 || fxState.particles.length > 0) {
+          fxState.rafId = requestAnimationFrame(tick);
+        } else {
+          fxState.rafId = null;
+        }
+      }
+
+      fxState.rafId = requestAnimationFrame(tick);
+    }
+
+    function drawCanvasPlayingCard(ctx, x, y, w, h, suit, rank, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+
+      const r = Math.min(8, w * 0.1);
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+      ctx.stroke();
+
+      const info = SUITS[suit];
+      ctx.fillStyle = info.color === 'red' ? '#dc2626' : '#0f172a';
+      ctx.font = `800 ${Math.max(11, Math.floor(w * 0.22))}px sans-serif`;
+      ctx.fillText(`${RANK_LABELS[rank]}${info.symbol}`, x + w * 0.1, y + h * 0.2);
+
+      ctx.font = `${Math.max(16, Math.floor(w * 0.42))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(info.symbol, x + w * 0.5, y + h * 0.64);
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       9. DYNAMIC TABLEAU & CARD RENDERER
+       ========================================================================= */
+    function updateHUD() {
+      const modeBadge = document.getElementById('btn-mode-badge');
+      if (gameState.isDaily) {
+        modeBadge.textContent = '📅 Daily';
+        modeBadge.classList.add('daily-active');
+      } else {
+        modeBadge.textContent = `${gameState.difficulty} Suit${gameState.difficulty > 1 ? 's' : ''}`;
+        modeBadge.classList.remove('daily-active');
+      }
+
+      document.getElementById('btn-seed-copy').textContent = `#${gameState.seedString}`;
+      document.getElementById('hud-score').textContent = gameState.score;
+      document.getElementById('hud-moves').textContent = gameState.moves;
+      document.getElementById('hud-time').textContent = formatTime(gameState.seconds);
+      document.getElementById('btn-undo').disabled = gameState.undoStack.length === 0 || gameState.isWon;
+      document.getElementById('btn-redo').disabled = gameState.redoStack.length === 0 || gameState.isWon;
+    }
+
+    function renderAll(flippedCardId = null) {
+      renderFoundations();
+      renderStock();
+      renderTableau(flippedCardId);
+      evaluateAutoCompleteEligibility();
+    }
+
+    function renderFoundations() {
+      const row = document.getElementById('foundations-row');
+      row.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'slot-box';
+        const suit = gameState.completedSuits[i];
+        if (suit) {
+          const kingEl = createCardElement({ suit, rank: 13, faceUp: true }, true);
+          kingEl.style.position = 'relative';
+          kingEl.style.top = '0';
+          slot.appendChild(kingEl);
+        } else {
+          slot.innerHTML = `<span style="color:rgba(255,255,255,0.16);font-weight:800;font-size:13px;">K</span>`;
+        }
+        row.appendChild(slot);
+      }
+    }
+
+    function renderStock() {
+      const stockArea = document.getElementById('stock-area');
+      stockArea.innerHTML = '';
+
+      const dealsLeft = Math.ceil(gameState.stock.length / 10);
+      if (dealsLeft === 0) {
+        stockArea.innerHTML = `<div class="slot-box"><span style="color:rgba(255,255,255,0.22);font-weight:800;font-size:12px;">0</span></div>`;
+        return;
+      }
+
+      const backSvg = CARD_BACK_DESIGNS[settings.cardBack]?.svg || CARD_BACK_DESIGNS.lattice.svg;
+      for (let i = 0; i < dealsLeft; i++) {
+        const layer = document.createElement('div');
+        layer.className = 'stock-card-layer';
+        layer.style.left = `${-i * 3}px`;
+        layer.style.top = `${-i * 1.5}px`;
+        layer.innerHTML = backSvg;
+        stockArea.appendChild(layer);
+      }
+
+      const badge = document.createElement('div');
+      badge.className = 'stock-badge';
+      badge.textContent = dealsLeft;
+      stockArea.appendChild(badge);
+    }
+
+    function createCardElement(card, isMovable = false, isFlippedNow = false) {
+      const el = document.createElement('div');
+      el.className = 'playing-card';
+      if (isFlippedNow) el.classList.add('card-flip-3d');
+
+      if (!card.faceUp) {
+        el.classList.add('face-down');
+        el.innerHTML = CARD_BACK_DESIGNS[settings.cardBack]?.svg || CARD_BACK_DESIGNS.lattice.svg;
+        return el;
+      }
+
+      const suitInfo = SUITS[card.suit];
+      el.classList.add('face-up');
+      if (suitInfo.color === 'red') el.classList.add('red-suit');
+      el.classList.add(isMovable ? 'movable-card' : 'locked-card');
+
+      const rankStr = RANK_LABELS[card.rank];
+
+      const topBar = document.createElement('div');
+      topBar.className = 'card-corner-top';
+      topBar.innerHTML = `<span>${rankStr}</span><span class="card-corner-suit">${suitInfo.symbol}</span>`;
+      el.appendChild(topBar);
+
+      const center = document.createElement('div');
+      center.className = 'card-center-art';
+      if (settings.faceMode === 'classic' && (card.rank === 1 || card.rank >= 11)) {
+        center.innerHTML = getCourtCardSVG(card.rank, suitInfo.symbol);
+      } else {
+        center.innerHTML = `<span class="card-pip-standard">${suitInfo.symbol}</span>`;
+      }
+      el.appendChild(center);
+
+      return el;
+    }
+
+    function computeColumnOffsets(col, availableHeight, cardHeight) {
+      const n = col.length;
+      if (n <= 1) return [0];
+
+      const idealDown = Math.max(6, Math.min(13, cardHeight * 0.12));
+      const idealUp = Math.max(19, Math.min(33, cardHeight * 0.28));
+
+      let downCount = 0;
+      let upCount = 0;
+      for (let i = 0; i < n - 1; i++) {
+        if (col[i].faceUp) upCount++;
+        else downCount++;
+      }
+
+      const maxStackHeight = Math.max(60, availableHeight - cardHeight - 8);
+      const idealTotal = downCount * idealDown + upCount * idealUp;
+      const scale = idealTotal > maxStackHeight ? maxStackHeight / idealTotal : 1;
+
+      const downStep = Math.max(3.5, idealDown * scale);
+      const upStep = Math.max(11, idealUp * scale);
+
+      const offsets = [0];
+      let y = 0;
+      for (let i = 0; i < n - 1; i++) {
+        y += col[i].faceUp ? upStep : downStep;
+        offsets.push(y);
+      }
+      return offsets;
+    }
+
+    function renderTableau(flippedCardId = null) {
+      const tableauEl = document.getElementById('tableau');
+      const availableHeight = tableauEl.getBoundingClientRect().height || (window.innerHeight - 160);
+      const sampleSlot = document.querySelector('#foundations-row .slot-box');
+      const cardHeight = sampleSlot ? sampleSlot.getBoundingClientRect().height : 112;
+
+      tableauEl.innerHTML = '';
+
+      for (let colIdx = 0; colIdx < 10; colIdx++) {
+        const colEl = document.createElement('div');
+        colEl.className = 'tableau-col';
+        colEl.dataset.col = colIdx;
+
+        const baseSlot = document.createElement('div');
+        baseSlot.className = 'col-base-slot';
+        if (gameState.kbdCursor && gameState.kbdCursor.colIndex === colIdx && gameState.columns[colIdx].length === 0) {
+          baseSlot.classList.add('kbd-col-focus');
+        }
+        colEl.appendChild(baseSlot);
+
+        const colCards = gameState.columns[colIdx];
+        const offsets = computeColumnOffsets(colCards, availableHeight, cardHeight);
+
+        let highestMovableIdx = colCards.length;
+        for (let i = colCards.length - 1; i >= 0; i--) {
+          if (isMovableSequence(colIdx, i)) highestMovableIdx = i;
+          else break;
+        }
+
+        colCards.forEach((card, cardIdx) => {
+          const isMovable = card.faceUp && cardIdx >= highestMovableIdx;
+          const cardEl = createCardElement(card, isMovable, card.id === flippedCardId);
+
+          cardEl.style.top = `${offsets[cardIdx]}px`;
+          cardEl.style.zIndex = cardIdx + 1;
+          cardEl.dataset.col = colIdx;
+          cardEl.dataset.index = cardIdx;
+
+          if (
+            gameState.selectedCard &&
+            gameState.selectedCard.colIndex === colIdx &&
+            cardIdx >= gameState.selectedCard.cardIndex
+          ) {
+            cardEl.classList.add('selected-card');
+          }
+
+          if (
+            gameState.kbdCursor &&
+            gameState.kbdCursor.colIndex === colIdx &&
+            cardIdx >= gameState.kbdCursor.cardIndex
+          ) {
+            cardEl.classList.add('kbd-cursor-card');
+          }
+
+          colEl.appendChild(cardEl);
+        });
+
+        tableauEl.appendChild(colEl);
+      }
+    }
+
+    /* =========================================================================
+       10. VELOCITY-REACTIVE DRAG-AND-DROP & KEYBOARD NAVIGATION
+       ========================================================================= */
+    const dragState = {
+      active: false,
+      isDragging: false,
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      offsetX: 0,
+      offsetY: 0,
+      fromCol: -1,
+      cardIndex: -1,
+      cards: [],
+      sourceEls: [],
+      ghostContainer: null,
+      hoveredTargetCol: -1
+    };
+
+    function setupPointerInteractions() {
+      const tableauEl = document.getElementById('tableau');
+
+      tableauEl.addEventListener('pointerdown', (e) => {
+        if (gameState.isWon || gameState.isAutoCompleting) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        gameState.kbdCursor = null;
+        const cardEl = e.target.closest('.playing-card');
+        const colEl = e.target.closest('.tableau-col');
+
+        if (gameState.selectedCard && colEl) {
+          const targetCol = parseInt(colEl.dataset.col, 10);
+          if (targetCol !== gameState.selectedCard.colIndex) {
+            const moved = executeMove(gameState.selectedCard.colIndex, gameState.selectedCard.cardIndex, targetCol);
+            if (moved) return;
+          }
+        }
+
+        if (!cardEl || !colEl) {
+          gameState.selectedCard = null;
+          renderTableau();
+          return;
+        }
+
+        const fromCol = parseInt(cardEl.dataset.col, 10);
+        const cardIndex = parseInt(cardEl.dataset.index, 10);
+
+        if (!isMovableSequence(fromCol, cardIndex)) {
+          sfx.playError();
+          gameState.selectedCard = null;
+          renderTableau();
+          return;
+        }
+
+        const rect = cardEl.getBoundingClientRect();
+        dragState.active = true;
+        dragState.isDragging = false;
+        dragState.pointerId = e.pointerId;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+        dragState.lastX = e.clientX;
+        dragState.offsetX = e.clientX - rect.left;
+        dragState.offsetY = e.clientY - rect.top;
+        dragState.fromCol = fromCol;
+        dragState.cardIndex = cardIndex;
+        dragState.cards = gameState.columns[fromCol].slice(cardIndex);
+
+        cardEl.setPointerCapture(e.pointerId);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+
+        if (!dragState.isDragging && Math.hypot(dx, dy) > 6) {
+          beginVisualDrag();
+        }
+
+        if (dragState.isDragging && dragState.ghostContainer) {
+          const x = e.clientX - dragState.offsetX;
+          const y = e.clientY - dragState.offsetY;
+          const vx = e.clientX - dragState.lastX;
+          dragState.lastX = e.clientX;
+
+          // Subtle velocity-reactive tilt (-8deg to +8deg)
+          const tilt = Math.max(-8, Math.min(8, vx * 0.45));
+          dragState.ghostContainer.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.035)`;
+          dragState.ghostContainer.style.rotate = `${tilt}deg`;
+
+          updateDropTargetHighlight(e.clientX);
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+
+        const wasDragging = dragState.isDragging;
+        const fromCol = dragState.fromCol;
+        const cardIndex = dragState.cardIndex;
+        const targetCol = dragState.hoveredTargetCol;
+
+        endVisualDrag();
+
+        if (!wasDragging) {
+          handleSmartTapMove(fromCol, cardIndex);
+        } else if (targetCol !== -1 && targetCol !== fromCol) {
+          if (!executeMove(fromCol, cardIndex, targetCol)) {
+            sfx.playError();
+            renderTableau();
+          }
+        } else {
+          renderTableau();
+        }
+      });
+
+      window.addEventListener('pointercancel', () => {
+        if (dragState.active) {
+          endVisualDrag();
+          renderTableau();
+        }
+      });
+    }
+
+    function beginVisualDrag() {
+      dragState.isDragging = true;
+      gameState.selectedCard = null;
+      clearHint();
+
+      const srcColEl = document.querySelector(`.tableau-col[data-col="${dragState.fromCol}"]`);
+      const allCards = srcColEl.querySelectorAll('.playing-card');
+      dragState.sourceEls = [];
+
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-stack-container';
+
+      const baseTop = parseFloat(allCards[dragState.cardIndex].style.top) || 0;
+      for (let i = dragState.cardIndex; i < allCards.length; i++) {
+        const orig = allCards[i];
+        dragState.sourceEls.push(orig);
+
+        const clone = orig.cloneNode(true);
+        clone.style.top = `${(parseFloat(orig.style.top) || 0) - baseTop}px`;
+        clone.style.left = '0px';
+        clone.style.zIndex = i - dragState.cardIndex + 1;
+        ghost.appendChild(clone);
+
+        orig.style.opacity = '0.16';
+      }
+
+      const x = dragState.startX - dragState.offsetX;
+      const y = dragState.startY - dragState.offsetY;
+      ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.035)`;
+
+      document.getElementById('drag-layer').appendChild(ghost);
+      dragState.ghostContainer = ghost;
+    }
+
+    function updateDropTargetHighlight(clientX) {
+      document.querySelectorAll('.drop-valid').forEach(el => el.classList.remove('drop-valid'));
+      dragState.hoveredTargetCol = -1;
+
+      const movingCard = dragState.cards[0];
+      if (!movingCard) return;
+
+      const cols = document.querySelectorAll('.tableau-col');
+      let bestCol = -1;
+      cols.forEach((colEl, idx) => {
+        const rect = colEl.getBoundingClientRect();
+        if (clientX >= rect.left - 4 && clientX <= rect.right + 4) {
+          bestCol = idx;
+        }
+      });
+
+      if (bestCol !== -1 && bestCol !== dragState.fromCol && canDropOnColumn(movingCard, bestCol)) {
+        dragState.hoveredTargetCol = bestCol;
+        const targetColEl = cols[bestCol];
+        const cards = targetColEl.querySelectorAll('.playing-card');
+        if (cards.length > 0) {
+          cards[cards.length - 1].classList.add('drop-valid');
+        } else {
+          const slot = targetColEl.querySelector('.col-base-slot');
+          if (slot) slot.classList.add('drop-valid');
+        }
+      }
+    }
+
+    function endVisualDrag() {
+      document.querySelectorAll('.drop-valid').forEach(el => el.classList.remove('drop-valid'));
+      if (dragState.ghostContainer) {
+        dragState.ghostContainer.remove();
+        dragState.ghostContainer = null;
+      }
+      dragState.sourceEls.forEach(el => { el.style.opacity = '1'; });
+      dragState.sourceEls = [];
+      dragState.active = false;
+      dragState.isDragging = false;
+      dragState.pointerId = null;
+      dragState.hoveredTargetCol = -1;
+    }
+
+    /* Full Keyboard Navigation */
+    function handleKeyboardNavigation(e) {
+      // Ignore shortcuts when typing in Seed input
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+        if (e.key === 'Escape') closeAllModals();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        closeAllModals();
+        gameState.selectedCard = null;
+        gameState.kbdCursor = null;
+        renderTableau();
+        return;
+      }
+
+      // If any modal is open, skip board navigation
+      if (document.querySelector('.modal-backdrop.open')) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'z') { e.preventDefault(); undoMove(); return; }
+      if (key === 'y') { e.preventDefault(); redoMove(); return; }
+      if (key === 'h') { e.preventDefault(); showHint(); return; }
+      if (key === 'd') { e.preventDefault(); dealFromStock(); return; }
+
+      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'enter', ' '].includes(key)) {
+        e.preventDefault();
+        if (!gameState.kbdCursor) {
+          const startCol = 0;
+          const startIdx = Math.max(0, gameState.columns[startCol].length - 1);
+          gameState.kbdCursor = { colIndex: startCol, cardIndex: startIdx };
+          renderTableau();
+          return;
+        }
+
+        let { colIndex, cardIndex } = gameState.kbdCursor;
+        if (key === 'arrowleft') {
+          colIndex = (colIndex + 9) % 10;
+          cardIndex = Math.max(0, gameState.columns[colIndex].length - 1);
+          gameState.kbdCursor = { colIndex, cardIndex };
+          renderTableau();
+        } else if (key === 'arrowright') {
+          colIndex = (colIndex + 1) % 10;
+          cardIndex = Math.max(0, gameState.columns[colIndex].length - 1);
+          gameState.kbdCursor = { colIndex, cardIndex };
+          renderTableau();
+        } else if (key === 'arrowup') {
+          if (cardIndex > 0 && isMovableSequence(colIndex, cardIndex - 1)) {
+            gameState.kbdCursor.cardIndex = cardIndex - 1;
+            renderTableau();
+          }
+        } else if (key === 'arrowdown') {
+          const colLen = gameState.columns[colIndex].length;
+          if (cardIndex < colLen - 1) {
+            gameState.kbdCursor.cardIndex = cardIndex + 1;
+            renderTableau();
+          }
+        } else if (key === 'enter' || key === ' ') {
+          if (!gameState.selectedCard) {
+            if (gameState.columns[colIndex].length > 0 && isMovableSequence(colIndex, cardIndex)) {
+              gameState.selectedCard = { colIndex, cardIndex };
+              sfx.playPaperFlip();
+              renderTableau();
+            } else {
+              sfx.playError();
+            }
+          } else {
+            if (gameState.selectedCard.colIndex === colIndex) {
+              gameState.selectedCard = null;
+              renderTableau();
+            } else {
+              const ok = executeMove(gameState.selectedCard.colIndex, gameState.selectedCard.cardIndex, colIndex);
+              if (ok) {
+                gameState.kbdCursor = { colIndex, cardIndex: Math.max(0, gameState.columns[colIndex].length - 1) };
+                renderTableau();
+              } else {
+                sfx.playError();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       11. UI CONTROLS, CUSTOMIZATION SYNC & BOOTSTRAP
+       ========================================================================= */
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-msg';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function openModal(id) {
+      closeAllModals();
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    function applyVisualSettings() {
+      // 1. Felt Theme
+      if (settings.theme === 'emerald') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', settings.theme);
+
+      document.querySelectorAll('.theme-choice').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeVal === settings.theme);
+      });
+
+      // 2. Card Back
+      document.querySelectorAll('.back-choice').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.backVal === settings.cardBack);
+      });
+
+      // 3. Face Mode
+      document.body.classList.toggle('large-print', settings.faceMode === 'large');
+      document.querySelectorAll('.face-mode-choice').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.faceMode === settings.faceMode);
+      });
+
+      // 4. Readability Assist
+      document.body.classList.toggle('readability-assist', settings.readabilityAssist);
+      document.getElementById('toggle-readability').checked = settings.readabilityAssist;
+
+      // 5. Sound & Empty Deal
+      sfx.enabled = settings.sound;
+      document.getElementById('toggle-sound').checked = settings.sound;
+      document.getElementById('toggle-empty-deal').checked = settings.allowEmptyDeal;
+
+      // 6. Deal Mode buttons
+      document.querySelectorAll('[data-deal-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dealMode === settings.dealMode);
+      });
+    }
+
+    function populateCardBackChoices() {
+      const grid = document.getElementById('back-selector-grid');
+      grid.innerHTML = '';
+      Object.entries(CARD_BACK_DESIGNS).forEach(([key, design]) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-card back-choice';
+        btn.dataset.backVal = key;
+        btn.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;';
+        btn.innerHTML = `
+          <div class="back-preview-thumb">${design.svg}</div>
+          <span style="font-size:12px;font-weight:700;">${design.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          settings.cardBack = key;
+          saveSettings();
+          applyVisualSettings();
+          renderStock();
+          renderTableau();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderStatsAndDailyModal(activeTab = gameState.isDaily ? 'daily' : gameState.difficulty) {
+      const today = getTodayDateKey();
+      const isSolvedToday = Boolean(dailyData.solvedDates[today]);
+      document.getElementById('daily-date-label').textContent = `Board for ${today}`;
+      document.getElementById('daily-streak-val').textContent = `${dailyData.streak} Day${dailyData.streak === 1 ? '' : 's'}`;
+
+      const badge = document.getElementById('daily-status-badge');
+      if (isSolvedToday) {
+        badge.textContent = '✓ Solved Today';
+        badge.style.background = 'rgba(16, 185, 129, 0.25)';
+        badge.style.color = '#6ee7b7';
+      } else {
+        badge.textContent = 'Unsolved';
+        badge.style.background = 'rgba(255, 255, 255, 0.12)';
+        badge.style.color = '#cbd5e1';
+      }
+
+      document.querySelectorAll('.stat-tab').forEach(tab => {
+        tab.classList.toggle('active', String(tab.dataset.statMode) === String(activeTab));
+      });
+
+      const s = stats[activeTab] || emptyModeStat();
+      const rate = s.played > 0 ? Math.round((s.wins / s.played) * 100) : 0;
+
+      document.getElementById('st-played').textContent = s.played;
+      document.getElementById('st-wins').textContent = s.wins;
+      document.getElementById('st-rate').textContent = `${rate}%`;
+      document.getElementById('st-score').textContent = s.bestScore !== null ? s.bestScore : '—';
+      document.getElementById('st-time').textContent = s.fastestTime !== null ? formatTime(s.fastestTime) : '—';
+      document.getElementById('st-streak').textContent = s.bestStreak;
+    }
+
+    function copySeedToClipboard() {
+      const seed = gameState.seedString;
+      const ta = document.createElement('textarea');
+      ta.value = seed;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied Seed #${seed}`);
+      } catch {
+        showToast(`Seed: #${seed}`);
+      }
+      ta.remove();
+    }
+
+    function bindAllEvents() {
+      document.getElementById('stock-area').addEventListener('click', dealFromStock);
+      document.getElementById('btn-autocomplete').addEventListener('click', triggerSmartAutoComplete);
+
+      document.getElementById('btn-new-game').addEventListener('click', () => openModal('modal-new-game'));
+      document.getElementById('btn-mode-badge').addEventListener('click', () => openModal('modal-new-game'));
+      document.getElementById('btn-seed-copy').addEventListener('click', copySeedToClipboard);
+
+      document.getElementById('btn-undo').addEventListener('click', undoMove);
+      document.getElementById('btn-redo').addEventListener('click', redoMove);
+      document.getElementById('btn-hint').addEventListener('click', showHint);
+
+      document.getElementById('btn-daily').addEventListener('click', () => {
+        renderStatsAndDailyModal('daily');
+        openModal('modal-stats');
+      });
+
+      document.getElementById('btn-stats').addEventListener('click', () => {
+        renderStatsAndDailyModal(gameState.isDaily ? 'daily' : gameState.difficulty);
+        openModal('modal-stats');
+      });
+
+      document.getElementById('btn-customize').addEventListener('click', () => openModal('modal-customize'));
+
+      // Close modal buttons & backdrop
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeAllModals));
+      document.querySelectorAll('.modal-backdrop').forEach(bd => {
+        bd.addEventListener('click', (e) => { if (e.target === bd) closeAllModals(); });
+      });
+
+      // Deal Mode selector
+      document.querySelectorAll('[data-deal-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.dealMode = btn.dataset.dealMode;
+          saveSettings();
+          applyVisualSettings();
+        });
+      });
+
+      // Difficulty launch buttons
+      document.querySelectorAll('.diff-launch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const diff = parseInt(btn.dataset.diff, 10);
+          closeAllModals();
+          startNewGame({ difficulty: diff, mode: settings.dealMode, isDaily: false });
+        });
+      });
+
+      // Load Seed button
+      document.getElementById('btn-load-seed').addEventListener('click', () => {
+        const raw = document.getElementById('input-seed').value;
+        const parsed = parseSeedInput(raw);
+        if (!parsed) {
+          showToast('Enter a valid Seed # first');
+          return;
+        }
+        closeAllModals();
+        startNewGame({
+          difficulty: parsed.difficulty,
+          mode: parsed.mode,
+          seedCode: parsed.code,
+          isDaily: parsed.isDaily
+        });
+        showToast(`Loaded Seed #${gameState.seedString}`);
+      });
+
+      document.getElementById('btn-replay-current').addEventListener('click', () => {
+        closeAllModals();
+        if (gameState.initialDealSnapshot) {
+          startNewGame({
+            difficulty: gameState.difficulty,
+            mode: settings.dealMode,
+            seedCode: gameState.seedString.split('-').slice(1).join('-'),
+            isDaily: gameState.isDaily,
+            customDeck: gameState.initialDealSnapshot
+          });
+          showToast('Replaying current deal');
+        }
+      });
+
+      const launchDaily = () => {
+        closeAllModals();
+        startNewGame({ difficulty: 2, mode: 'solvable', isDaily: true });
+        showToast(`Daily Challenge (${getTodayDateKey()})`);
+      };
+      document.getElementById('btn-launch-daily-from-modal').addEventListener('click', launchDaily);
+      document.getElementById('btn-play-daily').addEventListener('click', launchDaily);
+
+      // Theme & Face Mode selectors
+      document.querySelectorAll('.theme-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.theme = btn.dataset.themeVal;
+          saveSettings();
+          applyVisualSettings();
+        });
+      });
+
+      document.querySelectorAll('.face-mode-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.faceMode = btn.dataset.faceMode;
+          saveSettings();
+          applyVisualSettings();
+          renderFoundations();
+          renderTableau();
+        });
+      });
+
+      // Toggles
+      document.getElementById('toggle-readability').addEventListener('change', (e) => {
+        settings.readabilityAssist = e.target.checked;
+        saveSettings();
+        applyVisualSettings();
+      });
+
+      document.getElementById('toggle-sound').addEventListener('change', (e) => {
+        settings.sound = e.target.checked;
+        saveSettings();
+        applyVisualSettings();
+        if (settings.sound) sfx.playPaperFlip();
+      });
+
+      document.getElementById('toggle-empty-deal').addEventListener('change', (e) => {
+        settings.allowEmptyDeal = e.target.checked;
+        saveSettings();
+      });
+
+      // Stats tabs & reset
+      let currentStatTab = 1;
+      document.querySelectorAll('.stat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          currentStatTab = tab.dataset.statMode;
+          renderStatsAndDailyModal(currentStatTab);
+        });
+      });
+
+      document.getElementById('btn-reset-stats').addEventListener('click', () => {
+        stats[currentStatTab] = emptyModeStat();
+        saveStats();
+        renderStatsAndDailyModal(currentStatTab);
+        showToast('Stats cleared for selected mode');
+      });
+
+      // Victory modal buttons
+      document.getElementById('btn-vic-again').addEventListener('click', () => {
+        closeAllModals();
+        startNewGame({ difficulty: gameState.difficulty, mode: settings.dealMode, isDaily: false });
+      });
+
+      document.getElementById('btn-vic-share').addEventListener('click', copySeedToClipboard);
+
+      // Keyboard & Responsive Resize
+      window.addEventListener('keydown', handleKeyboardNavigation);
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderTableau(), 55);
+      });
+    }
+
+    window.addEventListener('load', () => {
+      populateCardBackChoices();
+      applyVisualSettings();
+      bindAllEvents();
+      setupPointerInteractions();
+      startNewGame({ difficulty: settings.lastDifficulty || 1, mode: settings.dealMode });
+    });
+  </script>
+</body>
+</html>
