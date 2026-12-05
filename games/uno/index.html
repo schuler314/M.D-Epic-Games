@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNO! Classic Card Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --uno-red: #ef4444;
+            --uno-red-dark: #b91c1c;
+            --uno-blue: #3b82f6;
+            --uno-blue-dark: #1d4ed8;
+            --uno-green: #22c55e;
+            --uno-green-dark: #15803d;
+            --uno-yellow: #eab308;
+            --uno-yellow-dark: #a16207;
+            --uno-black: #18181b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #065f46 0%, #064e3b 55%, #022c22 100%);
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .font-uno {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Felt Table Subtle Texture */
+        .table-felt {
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0),
+                radial-gradient(circle at center, rgba(16, 185, 129, 0.25) 0%, rgba(2, 44, 34, 0.85) 100%);
+            background-size: 24px 24px, 100% 100%;
+        }
+
+        /* UNO Card Styling */
+        .uno-card {
+            width: 82px;
+            height: 122px;
+            border-radius: 12px;
+            background: #ffffff;
+            padding: 5px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38), 0 1px 3px rgba(0,0,0,0.2);
+            position: relative;
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, filter 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 640px) {
+            .uno-card {
+                width: 96px;
+                height: 142px;
+                border-radius: 14px;
+                padding: 6px;
+            }
+        }
+
+        .uno-card-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .uno-oval {
+            position: absolute;
+            width: 118%;
+            height: 76%;
+            background: rgba(255, 255, 255, 0.94);
+            border-radius: 50%;
+            transform: rotate(-28deg);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.12);
+        }
+
+        /* Card Colors */
+        .bg-uno-red { background: linear-gradient(135deg, #f87171 0%, #dc2626 100%); }
+        .bg-uno-blue { background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%); }
+        .bg-uno-green { background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%); }
+        .bg-uno-yellow { background: linear-gradient(135deg, #fde047 0%, #eab308 100%); }
+        .bg-uno-wild { background: linear-gradient(135deg, #27272a 0%, #09090b 100%); }
+
+        .text-uno-red { color: #dc2626; }
+        .text-uno-blue { color: #2563eb; }
+        .text-uno-green { color: #16a34a; }
+        .text-uno-yellow { color: #ca8a04; }
+        .text-uno-wild { color: #18181b; }
+
+        /* Wild 4-color quadrants */
+        .wild-oval {
+            background: conic-gradient(
+                #ef4444 0deg 90deg,
+                #3b82f6 90deg 180deg,
+                #eab308 180deg 270deg,
+                #22c55e 270deg 360deg
+            );
+            border: 3px solid white;
+        }
+
+        /* Card Back */
+        .uno-card-back {
+            width: 44px;
+            height: 66px;
+            border-radius: 7px;
+            background: #ffffff;
+            padding: 3px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (min-width: 640px) {
+            .uno-card-back {
+                width: 52px;
+                height: 78px;
+                border-radius: 8px;
+            }
+        }
+
+        .uno-card-back-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(135deg, #18181b 0%, #09090b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .uno-card-back-oval {
+            width: 115%;
+            height: 72%;
+            background: #dc2626;
+            border-radius: 50%;
+            transform: rotate(-28deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Player Hand Interactivity */
+        .player-card-playable {
+            cursor: pointer;
+            box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.85), 0 10px 20px rgba(0, 0, 0, 0.45);
+        }
+
+        .player-card-playable:hover {
+            transform: translateY(-22px) scale(1.07) !important;
+            z-index: 50 !important;
+            box-shadow: 0 0 0 4px #fde047, 0 18px 28px rgba(0, 0, 0, 0.55);
+        }
+
+        .player-card-disabled {
+            filter: brightness(0.72) saturate(0.75);
+            cursor: not-allowed;
+        }
+
+        /* Turn Direction Ring Animation */
+        @keyframes spinSlowCW {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinSlowCCW {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        .spin-cw {
+            animation: spinSlowCW 14s linear infinite;
+        }
+        .spin-ccw {
+            animation: spinSlowCCW 14s linear infinite;
+        }
+
+        /* Pulse Glow for UNO Button */
+        @keyframes unoPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
+            50% { transform: scale(1.08); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+        }
+        .uno-btn-urgent {
+            animation: unoPulse 1.1s infinite;
+        }
+
+        /* Toast / Floating Callout */
+        @keyframes floatUpFade {
+            0% { opacity: 0; transform: translateY(12px) scale(0.9); }
+            15% { opacity: 1; transform: translateY(0) scale(1); }
+            85% { opacity: 1; transform: translateY(-6px) scale(1); }
+            100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+        }
+        .callout-anim {
+            animation: floatUpFade 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Active Player Highlight Ring */
+        .active-seat-glow {
+            box-shadow: 0 0 0 3px #facc15, 0 0 22px rgba(250, 204, 21, 0.55);
+        }
+
+        /* Card Text Stroke */
+        .card-glyph-shadow {
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.85);
+        }
+        .corner-glyph-shadow {
+            text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Custom Scrollbar for Rules */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="table-felt text-white h-screen w-screen flex flex-col justify-between relative">
+
+    <!-- TOP BAR: Title, Round/Scores, Controls -->
+    <header class="w-full px-3 sm:px-6 py-2.5 flex items-center justify-between bg-black/30 backdrop-blur-md border-b border-white/10 z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="bg-red-600 border-2 border-yellow-300 rounded-xl px-2.5 py-0.5 shadow-md transform -rotate-3">
+                <span class="font-uno font-bold text-xl sm:text-2xl tracking-wider text-yellow-300 drop-shadow-[0_2px_0_rgba(0,0,0,0.9)]">UNO!</span>
+            </div>
+            <div class="hidden sm:flex items-center gap-2 text-xs font-semibold bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
+                <span class="text-emerald-300">Round <span id="round-counter">1</span></span>
+                <span class="text-white/30">|</span>
+                <span id="score-summary" class="text-amber-200">2 Players</span>
+            </div>
+        </div>
+
+        <!-- Status Banner (Center Top on Mobile/Desktop) -->
+        <div id="turn-banner" class="px-3.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-400/30 text-xs sm:text-sm font-semibold text-emerald-100 shadow-inner truncate max-w-[46vw] sm:max-w-md text-center">
+            Welcome to UNO!
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btn-scoreboard" title="Scoreboard" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold border border-white/10">
+                <span>🏆</span>
+                <span class="hidden md:inline">Scores</span>
+            </button>
+            <button id="btn-rules" title="How to Play" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold border border-white/10">
+                <span>📖</span>
+                <span class="hidden md:inline">Rules</span>
+            </button>
+            <button id="btn-sound" title="Toggle Sound" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center gap-1 text-xs font-semibold border border-white/10">
+                <span id="sound-icon">🔊</span>
+            </button>
+            <button id="btn-new-setup" title="New Game Setup" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 active:scale-95 transition text-xs font-semibold border border-amber-400/30">
+                <span>⚙️</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GAME ARENA -->
+    <main class="relative flex-1 w-full h-full flex flex-col justify-between overflow-hidden">
+
+        <!-- TOP OPPONENT SEAT (Relative to Current Active Player) -->
+        <div id="seat-top" class="w-full flex flex-col items-center justify-start pt-2 sm:pt-3 z-10 min-h-[104px] sm:min-h-[120px] transition-opacity duration-300">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- MIDDLE ROW: Left Opponent, Center Play Area (Deck & Discard), Right Opponent -->
+        <div class="flex-1 w-full flex items-center justify-between px-2 sm:px-8 relative">
+
+            <!-- LEFT OPPONENT SEAT -->
+            <div id="seat-left" class="flex flex-col items-center justify-center z-10 w-24 sm:w-36 transition-opacity duration-300">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- CENTER TABLE: Direction Ring, Draw Pile, Discard Pile, Active Color Indicator -->
+            <div class="relative flex flex-col items-center justify-center my-auto z-20">
+
+                <!-- Rotating Turn Direction SVG Ring -->
+                <div id="direction-ring" class="absolute w-64 h-64 sm:w-80 sm:h-80 pointer-events-none flex items-center justify-center opacity-45 spin-cw">
+                    <svg viewBox="0 0 200 200" class="w-full h-full text-emerald-200">
+                        <defs>
+                            <path id="circlePath" d="M 100, 100 m -78, 0 a 78,78 0 1,1 156,0 a 78,78 0 1,1 -156,0" />
+                        </defs>
+                        <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 10" />
+                        <!-- Directional Arrows on Ring -->
+                        <g id="ring-arrows" fill="currentColor">
+                            <polygon points="100,15 108,24 92,24" transform="rotate(45 100 100)" />
+                            <polygon points="100,15 108,24 92,24" transform="rotate(135 100 100)" />
+                            <polygon points="100,15 108,24 92,24" transform="rotate(225 100 100)" />
+                            <polygon points="100,15 108,24 92,24" transform="rotate(315 100 100)" />
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Active Color & Direction Pill -->
+                <div class="mb-3 flex items-center gap-2 bg-black/50 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 shadow-lg z-20">
+                    <span class="text-[11px] uppercase tracking-wider text-white/70 font-bold">Color:</span>
+                    <div id="active-color-badge" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-bold shadow">
+                        <span id="active-color-dot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                        <span id="active-color-name">RED</span>
+                    </div>
+                    <span class="text-white/30">|</span>
+                    <span id="direction-label" class="text-xs font-bold text-emerald-300 flex items-center gap-1" title="Turn Order">
+                        ↻ CW
+                    </span>
+                </div>
+
+                <!-- Piles Container -->
+                <div class="flex items-center gap-5 sm:gap-8 z-20">
+                    <!-- DRAW PILE -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <button id="draw-pile-btn" class="relative group focus:outline-none transition-transform active:scale-95" title="Draw a Card">
+                            <!-- Stacked Deck Depth Effect -->
+                            <div class="uno-card absolute top-1.5 left-1.5 bg-zinc-300 opacity-70 pointer-events-none"></div>
+                            <div class="uno-card absolute top-0.5 left-0.5 bg-zinc-200 opacity-85 pointer-events-none"></div>
+                            <!-- Top Draw Card -->
+                            <div id="draw-pile-top" class="uno-card relative group-hover:-translate-y-1 transition-transform">
+                                <div class="uno-card-inner bg-uno-wild">
+                                    <div class="uno-oval bg-red-600 flex items-center justify-center border-2 border-yellow-300">
+                                        <span class="font-uno font-bold text-yellow-300 text-xl sm:text-2xl tracking-wider transform rotate-[28deg] card-glyph-shadow">UNO</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Draw Prompt Badge -->
+                            <div id="draw-hint-badge" class="hidden absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-yellow-400 text-zinc-950 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full shadow-lg whitespace-nowrap animate-bounce">
+                                DRAW CARD
+                            </div>
+                        </button>
+                        <span class="text-[11px] font-semibold text-white/75 bg-black/35 px-2 py-0.5 rounded-full">
+                            Deck: <span id="deck-count">108</span>
+                        </span>
+                    </div>
+
+                    <!-- DISCARD PILE -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div id="discard-pile-slot" class="relative w-[82px] h-[122px] sm:w-[96px] sm:h-[142px] flex items-center justify-center">
+                            <!-- Rendered top discard cards -->
+                        </div>
+                        <span class="text-[11px] font-semibold text-white/75 bg-black/35 px-2 py-0.5 rounded-full">
+                            Discard
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Floating Event Callout Container -->
+                <div id="callout-container" class="absolute -bottom-11 left-1/2 -translate-x-1/2 pointer-events-none z-40 flex flex-col items-center w-72"></div>
+            </div>
+
+            <!-- RIGHT OPPONENT SEAT -->
+            <div id="seat-right" class="flex flex-col items-center justify-center z-10 w-24 sm:w-36 transition-opacity duration-300">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+
+        <!-- BOTTOM ACTIVE PLAYER AREA: Controls, UNO! Button, and Fanned Hand -->
+        <div class="w-full flex flex-col items-center justify-end pb-2 sm:pb-4 pt-1 z-20 relative">
+
+            <!-- Player Status & Action Row -->
+            <div class="w-full max-w-3xl px-4 mb-1.5 flex items-center justify-between">
+                <!-- Active Player Badge -->
+                <div id="player-badge" class="flex items-center gap-2 bg-black/45 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/15 transition-all">
+                    <div id="active-player-avatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-sm font-bold shadow">
+                        😎
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                            <span id="active-player-name">Player 1</span>
+                            <span id="player-uno-tag" class="hidden bg-red-600 text-yellow-300 text-[10px] font-uno px-1.5 py-0.2 rounded-full border border-yellow-300">UNO!</span>
+                        </div>
+                        <div class="text-[11px] text-emerald-300 font-semibold">
+                            <span id="player-card-count">7</span> cards
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pass Turn Button & UNO Button -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btn-pass-turn" class="hidden px-4 py-2 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs sm:text-sm shadow-lg border border-white/20 active:scale-95 transition">
+                        Keep & Pass ⏭️
+                    </button>
+
+                    <!-- CALL UNO! BUTTON -->
+                    <button id="btn-call-uno" class="px-4 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:to-orange-400 text-yellow-200 font-uno font-bold text-base sm:text-lg tracking-wider shadow-xl border-2 border-yellow-300 active:scale-95 transition opacity-50 cursor-pointer flex items-center gap-1.5">
+                        <span>🚨 UNO!</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Player Fanned Hand Container -->
+            <div id="player-hand-container" class="w-full max-w-5xl px-2 sm:px-6 h-[136px] sm:h-[160px] flex items-end justify-center relative overflow-visible">
+                <!-- Cards rendered dynamically with fan overlap -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODALS & OVERLAYS ==================== -->
+
+    <!-- 0. PRIVACY PASS-DEVICE OVERLAY SCREEN -->
+    <div id="modal-pass-device" class="hidden fixed inset-0 bg-emerald-950/95 backdrop-blur-xl z-40 flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-zinc-900 to-zinc-950 border-2 border-yellow-400/60 rounded-3xl max-w-md w-full p-7 sm:p-9 shadow-2xl text-center">
+            <div id="pass-event-banner" class="hidden mb-4 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold">
+                <!-- Displays previous turn action summary (e.g., +2 Draw Two, Skip, etc.) -->
+            </div>
+            <div id="pass-next-avatar" class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-4xl shadow-xl border-2 border-yellow-300">
+                😎
+            </div>
+            <p class="text-xs uppercase tracking-widest text-emerald-400 font-bold mb-1">Next Turn</p>
+            <h2 class="font-uno text-3xl sm:text-4xl font-bold text-white mb-2">
+                Pass Device to <span id="pass-next-name" class="text-yellow-300">Player 2</span>
+            </h2>
+            <p class="text-zinc-400 text-xs sm:text-sm mb-7">
+                Make sure other players look away so they don't see your cards!
+            </p>
+            <button id="btn-reveal-hand" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-uno font-bold text-xl tracking-wide shadow-xl border border-emerald-300/40 active:scale-95 transition">
+                I'm Ready — Show My Cards 👀
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. START / GAME SETUP MODAL (2, 3, or 4 Human Players) -->
+    <div id="modal-setup" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-gradient-to-b from-zinc-900 to-zinc-950 border-2 border-yellow-400/50 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl text-center relative my-auto">
+            <div class="inline-block bg-red-600 border-4 border-yellow-300 rounded-2xl px-6 py-1.5 shadow-xl transform -rotate-3 mb-3">
+                <h1 class="font-uno font-bold text-3xl sm:text-4xl tracking-wider text-yellow-300 drop-shadow-[0_3px_0_rgba(0,0,0,0.9)]">UNO!</h1>
+            </div>
+            <p class="text-zinc-300 text-xs sm:text-sm mb-5">
+                Pass-and-play multiplayer! Gather 2 to 4 friends on one device and battle to empty your hand first.
+            </p>
+
+            <!-- Player Count Selector (2, 3, or 4 Players) -->
+            <div class="mb-4 text-left">
+                <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">
+                    Number of Players
+                </label>
+                <div class="grid grid-cols-3 gap-2.5" id="player-count-selector">
+                    <button type="button" data-players="2" class="player-count-btn py-2.5 px-2 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200 font-bold text-sm transition flex flex-col items-center gap-0.5 shadow-lg">
+                        <span class="text-base">👥</span>
+                        <span>2 Players</span>
+                    </button>
+                    <button type="button" data-players="3" class="player-count-btn py-2.5 px-2 rounded-2xl border-2 border-white/15 bg-white/5 hover:bg-white/10 font-bold text-sm transition flex flex-col items-center gap-0.5">
+                        <span class="text-base">👥👤</span>
+                        <span>3 Players</span>
+                    </button>
+                    <button type="button" data-players="4" class="player-count-btn py-2.5 px-2 rounded-2xl border-2 border-white/15 bg-white/5 hover:bg-white/10 font-bold text-sm transition flex flex-col items-center gap-0.5">
+                        <span class="text-base">👥👥</span>
+                        <span>4 Players</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Player Names -->
+            <div class="mb-5 text-left">
+                <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">
+                    Player Names (Optional)
+                </label>
+                <div id="player-name-inputs" class="space-y-2">
+                    <!-- Dynamically generated inputs for 2, 3, or 4 players -->
+                </div>
+            </div>
+
+            <!-- Target Score Selector -->
+            <div class="mb-6 text-left">
+                <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">
+                    Match Mode
+                </label>
+                <div class="grid grid-cols-2 gap-2.5" id="target-score-selector">
+                    <button type="button" data-target="0" class="score-opt-btn py-2.5 px-3 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200 font-bold text-xs sm:text-sm transition">
+                        Single Round
+                    </button>
+                    <button type="button" data-target="250" class="score-opt-btn py-2.5 px-3 rounded-2xl border-2 border-white/15 bg-white/5 hover:bg-white/10 font-bold text-xs sm:text-sm transition">
+                        First to 250 Pts
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-start-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-uno font-bold text-xl tracking-wide shadow-xl border border-emerald-300/40 active:scale-98 transition">
+                Deal Cards & Start! 🃏
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. WILD COLOR PICKER MODAL -->
+    <div id="modal-color-picker" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border-2 border-white/20 rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl transform scale-100">
+            <h2 class="font-uno text-2xl font-bold text-white mb-1">Choose a Color</h2>
+            <p class="text-xs text-zinc-400 mb-5">Select the active color for the next turn</p>
+            <div class="grid grid-cols-2 gap-3.5">
+                <button data-color="red" class="color-choice-btn h-24 rounded-2xl bg-uno-red hover:scale-105 active:scale-95 transition shadow-lg border-2 border-white/40 flex flex-col items-center justify-center gap-1">
+                    <span class="font-uno font-bold text-lg tracking-wider drop-shadow">RED</span>
+                </button>
+                <button data-color="blue" class="color-choice-btn h-24 rounded-2xl bg-uno-blue hover:scale-105 active:scale-95 transition shadow-lg border-2 border-white/40 flex flex-col items-center justify-center gap-1">
+                    <span class="font-uno font-bold text-lg tracking-wider drop-shadow">BLUE</span>
+                </button>
+                <button data-color="green" class="color-choice-btn h-24 rounded-2xl bg-uno-green hover:scale-105 active:scale-95 transition shadow-lg border-2 border-white/40 flex flex-col items-center justify-center gap-1">
+                    <span class="font-uno font-bold text-lg tracking-wider drop-shadow">GREEN</span>
+                </button>
+                <button data-color="yellow" class="color-choice-btn h-24 rounded-2xl bg-uno-yellow hover:scale-105 active:scale-95 transition shadow-lg border-2 border-white/40 flex flex-col items-center justify-center gap-1">
+                    <span class="font-uno font-bold text-lg tracking-wider text-zinc-900">YELLOW</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ROUND / MATCH OVER MODAL -->
+    <div id="modal-gameover" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-zinc-900 to-zinc-950 border-2 border-yellow-400/60 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+            <div id="gameover-emoji" class="text-5xl mb-2">🏆</div>
+            <h2 id="gameover-title" class="font-uno text-3xl font-bold text-yellow-300 mb-1">You Won the Round!</h2>
+            <p id="gameover-subtitle" class="text-sm text-zinc-300 mb-5">+85 points earned from opponents' remaining cards</p>
+
+            <!-- Score Breakdown Table -->
+            <div id="gameover-scores" class="bg-black/40 rounded-2xl p-4 mb-6 border border-white/10 space-y-2 text-left">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-next-round" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-uno font-bold text-lg shadow-lg active:scale-95 transition">
+                    Play Again 🔄
+                </button>
+                <button id="btn-gameover-setup" class="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-zinc-200 font-bold text-sm border border-white/15 active:scale-95 transition">
+                    Change Setup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. RULES / HOW TO PLAY MODAL -->
+    <div id="modal-rules" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-white/20 rounded-3xl max-w-lg w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <h2 class="font-uno text-2xl font-bold text-yellow-300">📖 How to Play UNO!</h2>
+                <button id="btn-close-rules" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="overflow-y-auto py-4 space-y-3.5 text-sm text-zinc-300 pr-1">
+                <div>
+                    <h3 class="font-bold text-white mb-1">🎯 Objective</h3>
+                    <p>Be the first player to empty your hand of all cards. Remaining cards in opponents' hands award points to the round winner.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white mb-1">🃏 Matching Cards</h3>
+                    <p>On your turn, play a card from your hand that matches the top discard card's <span class="text-amber-300 font-semibold">Color</span>, <span class="text-amber-300 font-semibold">Number</span>, or <span class="text-amber-300 font-semibold">Symbol</span>—or play a <span class="text-purple-300 font-semibold">Wild</span> card anytime. If you have no playable card (or choose not to play), click the <span class="text-emerald-300 font-semibold">Draw Deck</span> to draw 1 card.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white mb-1">⚡ Action & Wild Cards</h3>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li><strong class="text-white">Skip (🚫):</strong> Next player loses their turn.</li>
+                        <li><strong class="text-white">Reverse (⇄):</strong> Reverses play direction (acts like Skip in 2-player games).</li>
+                        <li><strong class="text-white">Draw Two (+2):</strong> Next player draws 2 cards and misses their turn.</li>
+                        <li><strong class="text-white">Wild (🌈):</strong> Choose any active color to continue play.</li>
+                        <li><strong class="text-white">Wild Draw Four (+4):</strong> Choose any active color, and the next player draws 4 cards and loses their turn.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-red-400 mb-1">🚨 Calling "UNO!"</h3>
+                    <p>When you are down to <strong class="text-white">2 cards</strong> (right before playing your second-to-last card) or <strong class="text-white">1 card</strong>, press the glowing <strong class="text-yellow-300">UNO!</strong> button before your turn ends. If you play down to 1 card without calling UNO!, you will automatically receive a <strong class="text-red-300">+2 card penalty</strong>!</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white mb-1">📱 Pass & Play Privacy</h3>
+                    <p>Between turns, a privacy screen appears so you can hand the device to the next player without revealing anyone's hand.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white mb-1">🏆 Scoring</h3>
+                    <p class="text-xs text-zinc-400">Number cards = Face value (0–9) • Draw Two / Skip / Reverse = 20 pts • Wild / Wild Draw Four = 50 pts.</p>
+                </div>
+            </div>
+            <button id="btn-got-it-rules" class="mt-3 w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">
+                Got It!
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. SCOREBOARD MODAL -->
+    <div id="modal-scoreboard" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-white/20 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
+                <h2 class="font-uno text-2xl font-bold text-yellow-300">🏆 Standings</h2>
+                <button id="btn-close-scoreboard" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="text-xs text-zinc-400 mb-3 flex justify-between">
+                <span>Round: <strong id="sb-round" class="text-white">1</strong></span>
+                <span>Goal: <strong id="sb-goal" class="text-emerald-300">Single Round</strong></span>
+            </div>
+            <div id="scoreboard-list" class="space-y-2.5 mb-5">
+                <!-- Populated dynamically -->
+            </div>
+            <button id="btn-close-sb-bottom" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 font-bold text-white transition">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * WEB AUDIO API SOUND SYNTHESIZER (Zero external audio URLs)
+         * ============================================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playCardSlide() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // White noise burst shaped like a crisp card flick
+                const bufferSize = this.ctx.sampleRate * 0.09;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1100, now);
+                filter.frequency.exponentialRampToValueAtTime(2800, now + 0.08);
+                filter.Q.value = 1.6;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playDraw() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            playSpecial() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const freqs = [440, 587.33, 880];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.055);
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.055);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.055 + 0.22);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.055);
+                    osc.stop(now + idx * 0.055 + 0.23);
+                });
+            }
+
+            playUnoShout() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                    gain.gain.setValueAtTime(0.22, now + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.008, now + i * 0.06 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.3);
+                });
+            }
+
+            playPenalty() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [240, 185].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.14, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.008, now + i * 0.14 + 0.22);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.24);
+                });
+            }
+
+            playWinFanfare() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, t: 0, d: 0.14 },
+                    { f: 659.25, t: 0.14, d: 0.14 },
+                    { f: 783.99, t: 0.28, d: 0.14 },
+                    { f: 1046.50, t: 0.44, d: 0.42 }
+                ];
+                melody.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    gain.gain.setValueAtTime(0.24, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.008, now + n.t + n.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /**
+         * ============================================================================
+         * GAME CONSTANTS & DECK CONSTRUCTION (Standard 108-Card UNO Deck)
+         * ============================================================================
+         */
+        const COLORS = ['red', 'yellow', 'green', 'blue'];
+        const PLAYER_AVATARS = ['😎', '🦊', '🐼', '🦁'];
+
+        function createUnoDeck() {
+            const deck = [];
+            let uid = 1;
+
+            for (const color of COLORS) {
+                // One '0' per color (4 cards)
+                deck.push({ id: uid++, color, type: 'number', value: '0', points: 0 });
+
+                // Two of each '1' through '9' per color (72 cards)
+                for (let n = 1; n <= 9; n++) {
+                    deck.push({ id: uid++, color, type: 'number', value: String(n), points: n });
+                    deck.push({ id: uid++, color, type: 'number', value: String(n), points: n });
+                }
+
+                // Two each of Skip, Reverse, Draw Two per color (24 cards)
+                for (let i = 0; i < 2; i++) {
+                    deck.push({ id: uid++, color, type: 'skip', value: 'Skip', points: 20 });
+                    deck.push({ id: uid++, color, type: 'reverse', value: 'Reverse', points: 20 });
+                    deck.push({ id: uid++, color, type: 'draw2', value: '+2', points: 20 });
+                }
+            }
+
+            // Four Wild and Four Wild Draw Four cards (8 cards) -> Total = 108 cards
+            for (let i = 0; i < 4; i++) {
+                deck.push({ id: uid++, color: 'wild', type: 'wild', value: 'Wild', points: 50 });
+                deck.push({ id: uid++, color: 'wild', type: 'wild4', value: '+4', points: 50 });
+            }
+
+            return deck;
+        }
+
+        function shuffleDeck(cards) {
+            const arr = [...cards];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * ============================================================================
+         * GAME STATE (Pass-and-Play Human Multiplayer)
+         * ============================================================================
+         */
+        const state = {
+            playerCount: 2,
+            customNames: ['Player 1', 'Player 2', 'Player 3', 'Player 4'],
+            targetScore: 0, // 0 = single round, 250 = play to 250 pts
+            round: 1,
+            players: [], // { id, name, avatar, hand: [], score: 0, calledUno: false }
+            deck: [],
+            discardPile: [],
+            activeColor: 'red',
+            direction: 1, // 1 = Clockwise, -1 = Counter-Clockwise
+            currentTurn: 0,
+            hasDrawnThisTurn: false,
+            drawnCardId: null,
+            pendingWildCardIndex: null,
+            pendingPassEvent: '',
+            waitingForDevicePass: false,
+            turnTransitionTimer: null,
+            gameActive: false
+        };
+
+        /**
+         * ============================================================================
+         * DOM REFERENCES
+         * ============================================================================
+         */
+        const dom = {
+            roundCounter: document.getElementById('round-counter'),
+            scoreSummary: document.getElementById('score-summary'),
+            turnBanner: document.getElementById('turn-banner'),
+            seatTop: document.getElementById('seat-top'),
+            seatLeft: document.getElementById('seat-left'),
+            seatRight: document.getElementById('seat-right'),
+            directionRing: document.getElementById('direction-ring'),
+            directionLabel: document.getElementById('direction-label'),
+            activeColorBadge: document.getElementById('active-color-badge'),
+            activeColorName: document.getElementById('active-color-name'),
+            drawPileBtn: document.getElementById('draw-pile-btn'),
+            drawHintBadge: document.getElementById('draw-hint-badge'),
+            deckCount: document.getElementById('deck-count'),
+            discardPileSlot: document.getElementById('discard-pile-slot'),
+            calloutContainer: document.getElementById('callout-container'),
+            playerBadge: document.getElementById('player-badge'),
+            activePlayerAvatar: document.getElementById('active-player-avatar'),
+            activePlayerName: document.getElementById('active-player-name'),
+            playerUnoTag: document.getElementById('player-uno-tag'),
+            playerCardCount: document.getElementById('player-card-count'),
+            btnPassTurn: document.getElementById('btn-pass-turn'),
+            btnCallUno: document.getElementById('btn-call-uno'),
+            playerHandContainer: document.getElementById('player-hand-container'),
+            // Pass Device Overlay
+            modalPassDevice: document.getElementById('modal-pass-device'),
+            passEventBanner: document.getElementById('pass-event-banner'),
+            passNextAvatar: document.getElementById('pass-next-avatar'),
+            passNextName: document.getElementById('pass-next-name'),
+            btnRevealHand: document.getElementById('btn-reveal-hand'),
+            // Modals
+            modalSetup: document.getElementById('modal-setup'),
+            playerNameInputs: document.getElementById('player-name-inputs'),
+            modalColorPicker: document.getElementById('modal-color-picker'),
+            modalGameover: document.getElementById('modal-gameover'),
+            modalRules: document.getElementById('modal-rules'),
+            modalScoreboard: document.getElementById('modal-scoreboard')
+        };
+
+        /**
+         * ============================================================================
+         * SETUP SCREEN NAME INPUTS RENDERER
+         * ============================================================================
+         */
+        function renderSetupNameInputs() {
+            dom.playerNameInputs.innerHTML = '';
+            for (let i = 0; i < state.playerCount; i++) {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-white/5 border border-white/15 rounded-xl px-3 py-1.5';
+                row.innerHTML = `
+                    <span class="text-lg">${PLAYER_AVATARS[i]}</span>
+                    <input
+                        type="text"
+                        maxlength="16"
+                        data-player-idx="${i}"
+                        value="${state.customNames[i]}"
+                        placeholder="Player ${i + 1}"
+                        class="player-name-field w-full bg-transparent text-white text-sm font-semibold focus:outline-none placeholder-zinc-500"
+                    />
+                `;
+                dom.playerNameInputs.appendChild(row);
+            }
+
+            document.querySelectorAll('.player-name-field').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const idx = parseInt(e.target.dataset.playerIdx, 10);
+                    state.customNames[idx] = e.target.value;
+                });
+            });
+        }
+
+        /**
+         * ============================================================================
+         * CARD RENDERING HELPERS
+         * ============================================================================
+         */
+        function getCardSymbolHTML(card, isCorner = false) {
+            if (card.type === 'number') {
+                return `<span>${card.value}</span>`;
+            }
+            if (card.type === 'skip') {
+                return isCorner ? '⊘' : `<svg class="w-9 h-9 sm:w-11 sm:h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>`;
+            }
+            if (card.type === 'reverse') {
+                return isCorner ? '⇄' : `<svg class="w-9 h-9 sm:w-11 sm:h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5"/><path d="M12 5v10"/><path d="M17 14l-5 5-5-5"/><path d="M12 19V9"/></svg>`;
+            }
+            if (card.type === 'draw2') {
+                return isCorner ? '+2' : `<span class="tracking-tighter">+2</span>`;
+            }
+            if (card.type === 'wild') {
+                return isCorner ? 'W' : `<span class="text-white text-base sm:text-lg font-extrabold tracking-wide drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">WILD</span>`;
+            }
+            if (card.type === 'wild4') {
+                return isCorner ? '+4' : `<span class="text-white text-2xl sm:text-3xl font-extrabold drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">+4</span>`;
+            }
+            return card.value;
+        }
+
+        function createCardElement(card, options = {}) {
+            const { playable = false, disabled = false, angle = 0, offsetX = 0, offsetY = 0, zIndex = 1 } = options;
+
+            const el = document.createElement('div');
+            el.className = `uno-card ${playable ? 'player-card-playable' : ''} ${disabled ? 'player-card-disabled' : ''}`;
+            el.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${angle}deg)`;
+            el.style.zIndex = zIndex;
+
+            const colorBgClass = `bg-uno-${card.color}`;
+            const colorTextClass = `text-uno-${card.color}`;
+            const isWild = card.color === 'wild';
+
+            el.innerHTML = `
+                <div class="uno-card-inner ${colorBgClass}">
+                    <!-- Top-left corner glyph -->
+                    <div class="absolute top-1 left-1.5 font-uno font-bold text-white text-xs sm:text-sm leading-none corner-glyph-shadow">
+                        ${getCardSymbolHTML(card, true)}
+                    </div>
+
+                    <!-- Center white or rainbow oval -->
+                    <div class="uno-oval ${isWild ? 'wild-oval' : ''} flex items-center justify-center">
+                        <div class="transform rotate-[28deg] font-uno font-extrabold text-3xl sm:text-4xl ${isWild ? 'text-white' : colorTextClass} ${!isWild ? 'card-glyph-shadow' : ''} flex items-center justify-center">
+                            ${getCardSymbolHTML(card, false)}
+                        </div>
+                    </div>
+
+                    <!-- Bottom-right inverted corner glyph -->
+                    <div class="absolute bottom-1 right-1.5 font-uno font-bold text-white text-xs sm:text-sm leading-none transform rotate-180 corner-glyph-shadow">
+                        ${getCardSymbolHTML(card, true)}
+                    </div>
+                </div>
+            `;
+
+            return el;
+        }
+
+        /**
+         * ============================================================================
+         * RULE VALIDATION & DECK RECYCLING
+         * ============================================================================
+         */
+        function getTopDiscard() {
+            return state.discardPile[state.discardPile.length - 1];
+        }
+
+        function canPlayCard(card) {
+            const top = getTopDiscard();
+            if (!top) return true;
+
+            // Wild and Wild Draw Four can always be played
+            if (card.color === 'wild') return true;
+
+            // Match active color
+            if (card.color === state.activeColor) return true;
+
+            // Match value or action symbol
+            if (card.type === 'number' && top.type === 'number' && card.value === top.value) return true;
+            if (card.type !== 'number' && card.type === top.type) return true;
+
+            return false;
+        }
+
+        function drawFromDeck(count = 1) {
+            const drawn = [];
+            for (let i = 0; i < count; i++) {
+                if (state.deck.length === 0) {
+                    // Reshuffle discard pile except top card
+                    if (state.discardPile.length <= 1) break;
+                    const topCard = state.discardPile.pop();
+                    state.deck = shuffleDeck(state.discardPile);
+                    state.discardPile = [topCard];
+                    showCallout('♻️ Deck Reshuffled!');
+                }
+                if (state.deck.length > 0) {
+                    drawn.push(state.deck.pop());
+                }
+            }
+            return drawn;
+        }
+
+        /**
+         * ============================================================================
+         * GAME INITIALIZATION & ROUND SETUP
+         * ============================================================================
+         */
+        function initMatch() {
+            clearTimers();
+            state.round = 1;
+            state.players = [];
+
+            for (let i = 0; i < state.playerCount; i++) {
+                const trimmedName = (state.customNames[i] || '').trim();
+                state.players.push({
+                    id: i,
+                    name: trimmedName || `Player ${i + 1}`,
+                    avatar: PLAYER_AVATARS[i],
+                    hand: [],
+                    score: 0,
+                    calledUno: false
+                });
+            }
+
+            startRound();
+        }
+
+        function startRound() {
+            clearTimers();
+            state.deck = shuffleDeck(createUnoDeck());
+            state.discardPile = [];
+            state.direction = 1;
+            state.hasDrawnThisTurn = false;
+            state.drawnCardId = null;
+            state.pendingWildCardIndex = null;
+            state.pendingPassEvent = '';
+            state.waitingForDevicePass = false;
+            state.gameActive = true;
+
+            // Deal 7 cards to each player and sort their hands
+            for (let i = 0; i < state.players.length; i++) {
+                state.players[i].hand = drawFromDeck(7);
+                state.players[i].calledUno = false;
+                sortPlayerHand(i);
+            }
+
+            // Flip starting card (ensure it's not a Wild +4)
+            let firstCard = drawFromDeck(1)[0];
+            while (firstCard.type === 'wild4') {
+                state.deck.unshift(firstCard);
+                state.deck = shuffleDeck(state.deck);
+                firstCard = drawFromDeck(1)[0];
+            }
+
+            state.discardPile.push(firstCard);
+            state.activeColor = firstCard.color === 'wild'
+                ? COLORS[Math.floor(Math.random() * COLORS.length)]
+                : firstCard.color;
+
+            state.currentTurn = 0;
+            let openingEvent = '';
+
+            // Handle opening action card effects
+            if (firstCard.type === 'reverse') {
+                state.direction = -1;
+                openingEvent = '⇄ Opening Reverse! Play goes Counter-Clockwise.';
+            } else if (firstCard.type === 'skip') {
+                const skippedName = state.players[0].name;
+                state.currentTurn = getNextPlayerIndex(0, 1);
+                openingEvent = `⊘ Opening Skip! ${skippedName}'s first turn is skipped.`;
+            } else if (firstCard.type === 'draw2') {
+                const targetPlayer = state.players[0];
+                const penaltyCards = drawFromDeck(2);
+                targetPlayer.hand.push(...penaltyCards);
+                sortPlayerHand(0);
+                state.currentTurn = getNextPlayerIndex(0, 1);
+                openingEvent = `+2 Opening Draw Two! ${targetPlayer.name} draws 2 & skips.`;
+            }
+
+            renderAll();
+            promptPassDevice(state.currentTurn, openingEvent);
+        }
+
+        function sortPlayerHand(playerIndex) {
+            const colorOrder = { red: 1, blue: 2, green: 3, yellow: 4, wild: 5 };
+            state.players[playerIndex].hand.sort((a, b) => {
+                if (colorOrder[a.color] !== colorOrder[b.color]) {
+                    return colorOrder[a.color] - colorOrder[b.color];
+                }
+                return a.value.localeCompare(b.value);
+            });
+        }
+
+        function getNextPlayerIndex(fromIndex = state.currentTurn, steps = 1) {
+            const total = state.players.length;
+            return (fromIndex + steps * state.direction + total * 10) % total;
+        }
+
+        function clearTimers() {
+            if (state.turnTransitionTimer) {
+                clearTimeout(state.turnTransitionTimer);
+                state.turnTransitionTimer = null;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * PRIVACY PASS-DEVICE SCREEN MANAGEMENT
+         * ============================================================================
+         */
+        function promptPassDevice(nextPlayerIdx, eventMessage = '') {
+            if (!state.gameActive) return;
+            state.waitingForDevicePass = true;
+            const nextPlayer = state.players[nextPlayerIdx];
+
+            dom.passNextAvatar.textContent = nextPlayer.avatar;
+            dom.passNextName.textContent = nextPlayer.name;
+
+            if (eventMessage) {
+                dom.passEventBanner.textContent = eventMessage;
+                dom.passEventBanner.classList.remove('hidden');
+            } else {
+                dom.passEventBanner.classList.add('hidden');
+            }
+
+            dom.turnBanner.textContent = `Pass device to ${nextPlayer.name}`;
+            dom.turnBanner.className = 'px-3.5 py-1 rounded-full bg-emerald-950/85 border border-emerald-400/30 text-xs sm:text-sm font-semibold text-emerald-100 shadow-inner truncate max-w-[50vw] sm:max-w-md text-center transition-all';
+
+            dom.modalPassDevice.classList.remove('hidden');
+        }
+
+        function revealCurrentPlayerHand() {
+            if (!state.gameActive) return;
+            sound.playCardSlide();
+            state.waitingForDevicePass = false;
+            dom.modalPassDevice.classList.add('hidden');
+            renderAll();
+            updateTurnBanner();
+        }
+
+        /**
+         * ============================================================================
+         * CORE TURN & CARD PLAY LOGIC (Human Pass-and-Play)
+         * ============================================================================
+         */
+        function playCard(cardIndex, chosenWildColor = null) {
+            if (!state.gameActive || state.waitingForDevicePass) return;
+
+            const playerIndex = state.currentTurn;
+            const player = state.players[playerIndex];
+            const card = player.hand[cardIndex];
+            if (!card || !canPlayCard(card)) return;
+
+            // Open Wild color picker if color hasn't been chosen yet
+            if (card.color === 'wild' && !chosenWildColor) {
+                state.pendingWildCardIndex = cardIndex;
+                dom.modalColorPicker.classList.remove('hidden');
+                return;
+            }
+
+            // Remove card from current player's hand and place on discard pile
+            player.hand.splice(cardIndex, 1);
+            state.discardPile.push(card);
+            state.hasDrawnThisTurn = false;
+            state.drawnCardId = null;
+
+            // Sound feedback
+            if (card.type === 'number') {
+                sound.playCardSlide();
+            } else {
+                sound.playSpecial();
+            }
+
+            // Set active color
+            if (card.color === 'wild') {
+                state.activeColor = chosenWildColor || 'red';
+            } else {
+                state.activeColor = card.color;
+            }
+
+            // Check Round Win Condition immediately if hand is empty
+            if (player.hand.length === 0) {
+                renderAll();
+                handleRoundWin(player);
+                return;
+            }
+
+            // Check UNO! penalty if player played down to 1 card without pressing UNO!
+            let unoNotice = '';
+            if (player.hand.length === 1) {
+                if (player.calledUno) {
+                    unoNotice = `🚨 ${player.name} called UNO!`;
+                } else {
+                    const penaltyCards = drawFromDeck(2);
+                    player.hand.push(...penaltyCards);
+                    sortPlayerHand(playerIndex);
+                    sound.playPenalty();
+                    unoNotice = `😱 ${player.name} forgot to call UNO! (+2 penalty cards)`;
+                }
+            } else if (player.hand.length > 1) {
+                player.calledUno = false;
+            }
+
+            // Apply Action Card Effects & Determine Next Player
+            let advanceSteps = 1;
+            const totalPlayers = state.players.length;
+            let actionSummary = `${player.name} played ${card.color === 'wild' ? state.activeColor.toUpperCase() + ' ' : ''}${card.value}`;
+
+            if (card.type === 'reverse') {
+                state.direction *= -1;
+                if (totalPlayers === 2) {
+                    // In 2-player UNO, Reverse acts like Skip
+                    advanceSteps = 2;
+                    actionSummary = `⇄ ${player.name} played Reverse (acts as Skip in 2P)!`;
+                } else {
+                    actionSummary = `⇄ ${player.name} reversed play direction!`;
+                }
+            } else if (card.type === 'skip') {
+                const skippedPlayer = state.players[getNextPlayerIndex(playerIndex, 1)];
+                advanceSteps = 2;
+                actionSummary = `⊘ ${player.name} skipped ${skippedPlayer.name}!`;
+            } else if (card.type === 'draw2') {
+                const targetIdx = getNextPlayerIndex(playerIndex, 1);
+                const targetPlayer = state.players[targetIdx];
+                const drawn = drawFromDeck(2);
+                targetPlayer.hand.push(...drawn);
+                targetPlayer.calledUno = false;
+                sortPlayerHand(targetIdx);
+                advanceSteps = 2;
+                actionSummary = `+2 ${targetPlayer.name} draws 2 cards & is skipped!`;
+            } else if (card.type === 'wild4') {
+                const targetIdx = getNextPlayerIndex(playerIndex, 1);
+                const targetPlayer = state.players[targetIdx];
+                const drawn = drawFromDeck(4);
+                targetPlayer.hand.push(...drawn);
+                targetPlayer.calledUno = false;
+                sortPlayerHand(targetIdx);
+                advanceSteps = 2;
+                actionSummary = `🌈+4 Color is ${state.activeColor.toUpperCase()}! ${targetPlayer.name} draws 4 & is skipped!`;
+            } else if (card.type === 'wild') {
+                actionSummary = `🌈 ${player.name} changed color to ${state.activeColor.toUpperCase()}!`;
+            }
+
+            if (unoNotice) {
+                actionSummary = `${unoNotice} • ${actionSummary}`;
+            }
+
+            showCallout(actionSummary);
+
+            const nextTurnIdx = getNextPlayerIndex(playerIndex, advanceSteps);
+            state.currentTurn = nextTurnIdx;
+            renderAll();
+
+            // Brief pause so the player sees their played card land before the privacy screen appears
+            state.waitingForDevicePass = true;
+            state.turnTransitionTimer = setTimeout(() => {
+                if (!state.gameActive) return;
+                promptPassDevice(nextTurnIdx, actionSummary);
+            }, 850);
+        }
+
+        function handlePlayerCallUno() {
+            if (!state.gameActive || state.waitingForDevicePass) return;
+            const currentPlayer = state.players[state.currentTurn];
+
+            // Player can press UNO when holding 2 cards (right before playing down to 1) or 1 card
+            if (currentPlayer.hand.length <= 2 && !currentPlayer.calledUno) {
+                currentPlayer.calledUno = true;
+                sound.playUnoShout();
+                showCallout(`🚨 ${currentPlayer.name} SHOUTED UNO!`);
+                renderAll();
+            } else if (currentPlayer.calledUno) {
+                showCallout('✅ UNO already active!');
+            } else {
+                showCallout('ℹ️ Press UNO when down to 1 or 2 cards!');
+            }
+        }
+
+        function handlePlayerDraw() {
+            if (!state.gameActive || state.waitingForDevicePass) return;
+
+            const playerIdx = state.currentTurn;
+            const currentPlayer = state.players[playerIdx];
+
+            if (state.hasDrawnThisTurn) {
+                showCallout('You already drew a card! Play it or Pass.');
+                return;
+            }
+
+            const drawn = drawFromDeck(1);
+            if (drawn.length === 0) return;
+
+            const newCard = drawn[0];
+            currentPlayer.hand.push(newCard);
+            currentPlayer.calledUno = false;
+            state.hasDrawnThisTurn = true;
+            state.drawnCardId = newCard.id;
+            sound.playDraw();
+
+            // Check if the drawn card is playable
+            if (canPlayCard(newCard)) {
+                showCallout('✨ Drew a playable card! Play it or Pass.');
+                renderAll();
+                updateTurnBanner();
+            } else {
+                sortPlayerHand(playerIdx);
+                const passMsg = `${currentPlayer.name} drew a card and passed.`;
+                showCallout('No playable card drawn — passing turn.');
+                renderAll();
+
+                state.waitingForDevicePass = true;
+                state.turnTransitionTimer = setTimeout(() => {
+                    if (!state.gameActive) return;
+                    state.hasDrawnThisTurn = false;
+                    state.drawnCardId = null;
+                    const nextIdx = getNextPlayerIndex(playerIdx, 1);
+                    state.currentTurn = nextIdx;
+                    renderAll();
+                    promptPassDevice(nextIdx, passMsg);
+                }, 850);
+            }
+        }
+
+        function handlePlayerPassAfterDraw() {
+            if (!state.gameActive || state.waitingForDevicePass || !state.hasDrawnThisTurn) return;
+            const playerIdx = state.currentTurn;
+            const currentPlayer = state.players[playerIdx];
+            sortPlayerHand(playerIdx);
+            state.hasDrawnThisTurn = false;
+            state.drawnCardId = null;
+
+            const nextIdx = getNextPlayerIndex(playerIdx, 1);
+            state.currentTurn = nextIdx;
+            renderAll();
+            promptPassDevice(nextIdx, `${currentPlayer.name} kept their drawn card & passed.`);
+        }
+
+        /**
+         * ============================================================================
+         * ROUND & MATCH COMPLETION
+         * ============================================================================
+         */
+        function handleRoundWin(winner) {
+            state.gameActive = false;
+            state.waitingForDevicePass = false;
+            clearTimers();
+            dom.modalPassDevice.classList.add('hidden');
+            sound.playWinFanfare();
+
+            // Calculate points from all other players' hands
+            let roundPoints = 0;
+            for (const p of state.players) {
+                if (p.id !== winner.id) {
+                    for (const c of p.hand) {
+                        roundPoints += c.points;
+                    }
+                }
+            }
+            winner.score += roundPoints;
+
+            const matchOver = state.targetScore === 0 || winner.score >= state.targetScore;
+
+            const emojiEl = document.getElementById('gameover-emoji');
+            const titleEl = document.getElementById('gameover-title');
+            const subEl = document.getElementById('gameover-subtitle');
+            const scoresEl = document.getElementById('gameover-scores');
+            const nextBtn = document.getElementById('btn-next-round');
+
+            emojiEl.textContent = winner.avatar;
+            if (matchOver) {
+                titleEl.textContent = `${winner.name} Wins the Game!`;
+                subEl.textContent = state.targetScore > 0
+                    ? `${winner.name} reached ${winner.score} points (Goal: ${state.targetScore} pts)!`
+                    : `${winner.name} emptied their hand and scored +${roundPoints} pts!`;
+                nextBtn.textContent = 'Play Again 🔄';
+                nextBtn.onclick = () => {
+                    dom.modalGameover.classList.add('hidden');
+                    initMatch();
+                };
+            } else {
+                titleEl.textContent = `${winner.name} Won Round ${state.round}!`;
+                subEl.textContent = `+${roundPoints} points awarded! First to ${state.targetScore} pts wins.`;
+                nextBtn.textContent = `Next Round (Round ${state.round + 1}) ➡️`;
+                nextBtn.onclick = () => {
+                    dom.modalGameover.classList.add('hidden');
+                    state.round++;
+                    startRound();
+                };
+            }
+
+            // Sort players by score descending
+            const sortedPlayers = [...state.players].sort((a, b) => b.score - a.score);
+            scoresEl.innerHTML = sortedPlayers.map((p, idx) => `
+                <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl ${p.id === winner.id ? 'bg-yellow-400/20 border border-yellow-400/40' : 'bg-white/5'}">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-zinc-400 w-4">#${idx + 1}</span>
+                        <span class="text-base">${p.avatar}</span>
+                        <span class="font-bold text-sm ${p.id === winner.id ? 'text-yellow-300' : 'text-white'}">${p.name}</span>
+                        ${p.id === winner.id ? `<span class="text-[10px] bg-emerald-500/30 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">+${roundPoints}</span>` : ''}
+                    </div>
+                    <span class="font-uno font-bold text-base text-amber-300">${p.score} pts</span>
+                </div>
+            `).join('');
+
+            updateHeaderStats();
+            dom.modalGameover.classList.remove('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * UI RENDERING (Perspective rotates to whoever is currently holding the device)
+         * ============================================================================
+         */
+        function renderAll() {
+            updateHeaderStats();
+            renderCenterArea();
+            renderOpponentSeats();
+            renderActivePlayerArea();
+        }
+
+        function updateHeaderStats() {
+            dom.roundCounter.textContent = state.round;
+            if (state.players.length > 0) {
+                const leader = [...state.players].sort((a, b) => b.score - a.score)[0];
+                dom.scoreSummary.textContent = state.targetScore > 0
+                    ? `Leader: ${leader.name} (${leader.score}/${state.targetScore})`
+                    : `${state.players.length} Players`;
+            }
+        }
+
+        function updateTurnBanner() {
+            if (!state.gameActive) return;
+            const activePlayer = state.players[state.currentTurn];
+            dom.turnBanner.textContent = state.hasDrawnThisTurn
+                ? `${activePlayer.avatar} ${activePlayer.name} — Play drawn card or Pass`
+                : `⭐ ${activePlayer.avatar} ${activePlayer.name}'s Turn`;
+            dom.turnBanner.className = 'px-3.5 py-1 rounded-full bg-yellow-400 text-zinc-950 text-xs sm:text-sm font-extrabold shadow-lg truncate max-w-[52vw] sm:max-w-md text-center transition-all';
+        }
+
+        function renderCenterArea() {
+            dom.deckCount.textContent = state.deck.length;
+
+            const colorMap = {
+                red: { bg: 'bg-red-600 text-white', label: 'RED' },
+                blue: { bg: 'bg-blue-600 text-white', label: 'BLUE' },
+                green: { bg: 'bg-green-600 text-white', label: 'GREEN' },
+                yellow: { bg: 'bg-yellow-400 text-zinc-950', label: 'YELLOW' }
+            };
+            const cInfo = colorMap[state.activeColor] || colorMap.red;
+            dom.activeColorBadge.className = `flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold shadow transition-colors ${cInfo.bg}`;
+            dom.activeColorName.textContent = cInfo.label;
+
+            if (state.direction === 1) {
+                dom.directionLabel.innerHTML = '↻ CW';
+                dom.directionRing.classList.remove('spin-ccw');
+                dom.directionRing.classList.add('spin-cw');
+            } else {
+                dom.directionLabel.innerHTML = '↺ CCW';
+                dom.directionRing.classList.remove('spin-cw');
+                dom.directionRing.classList.add('spin-ccw');
+            }
+
+            // Discard Pile (render top 3 cards with slight natural rotation)
+            dom.discardPileSlot.innerHTML = '';
+            const recentDiscards = state.discardPile.slice(-3);
+            recentDiscards.forEach((card, idx) => {
+                const rot = idx === recentDiscards.length - 1 ? 0 : (idx % 2 === 0 ? -9 : 8);
+                const cardEl = createCardElement(card, {
+                    angle: rot,
+                    zIndex: idx + 1
+                });
+                cardEl.style.position = 'absolute';
+                dom.discardPileSlot.appendChild(cardEl);
+            });
+
+            // Highlight Draw Pile if active player has no playable cards
+            const activePlayer = state.players[state.currentTurn];
+            const canInteract = state.gameActive && !state.waitingForDevicePass;
+            const hasPlayable = activePlayer && activePlayer.hand.some(c => canPlayCard(c));
+
+            if (canInteract && !hasPlayable && !state.hasDrawnThisTurn) {
+                dom.drawHintBadge.classList.remove('hidden');
+                dom.drawPileBtn.classList.add('ring-4', 'ring-yellow-400', 'rounded-2xl');
+            } else {
+                dom.drawHintBadge.classList.add('hidden');
+                dom.drawPileBtn.classList.remove('ring-4', 'ring-yellow-400', 'rounded-2xl');
+            }
+        }
+
+        function renderOpponentSeats() {
+            dom.seatTop.innerHTML = '';
+            dom.seatLeft.innerHTML = '';
+            dom.seatRight.innerHTML = '';
+
+            if (state.players.length === 0) return;
+
+            // Arrange other players clockwise relative to the current active player at the bottom
+            const total = state.players.length;
+            const opponents = [];
+            for (let offset = 1; offset < total; offset++) {
+                opponents.push(state.players[(state.currentTurn + offset) % total]);
+            }
+
+            let seatAssignments = [];
+            if (opponents.length === 1) {
+                seatAssignments = [{ player: opponents[0], container: dom.seatTop, layout: 'horizontal' }];
+            } else if (opponents.length === 2) {
+                seatAssignments = [
+                    { player: opponents[0], container: dom.seatLeft, layout: 'vertical' },
+                    { player: opponents[1], container: dom.seatRight, layout: 'vertical' }
+                ];
+            } else if (opponents.length === 3) {
+                seatAssignments = [
+                    { player: opponents[0], container: dom.seatLeft, layout: 'vertical' },
+                    { player: opponents[1], container: dom.seatTop, layout: 'horizontal' },
+                    { player: opponents[2], container: dom.seatRight, layout: 'vertical' }
+                ];
+            }
+
+            for (const { player, container, layout } of seatAssignments) {
+                const cardCount = player.hand.length;
+                const visibleBacks = Math.min(cardCount, 7);
+
+                let cardsHtml = '';
+                for (let i = 0; i < visibleBacks; i++) {
+                    const offset = (i - (visibleBacks - 1) / 2) * (layout === 'horizontal' ? 16 : 10);
+                    const rot = (i - (visibleBacks - 1) / 2) * 4;
+                    cardsHtml += `
+                        <div class="uno-card-back absolute transition-transform duration-300"
+                             style="transform: translateX(${offset}px) rotate(${rot}deg); z-index: ${i + 1};">
+                            <div class="uno-card-back-inner">
+                                <div class="uno-card-back-oval">
+                                    <span class="font-uno font-bold text-yellow-300 text-[9px] sm:text-[11px] transform rotate-[28deg]">UNO</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 bg-black/55 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15 transition-all">
+                            <span class="text-sm">${player.avatar}</span>
+                            <span class="text-xs font-bold text-white">${player.name}</span>
+                            <span class="bg-white/15 text-emerald-300 text-[11px] font-extrabold px-1.5 py-0.2 rounded-full">${cardCount}</span>
+                            ${cardCount === 1 && player.calledUno ? `<span class="bg-red-600 text-yellow-300 font-uno text-[10px] px-1.5 rounded-full border border-yellow-300 animate-pulse">UNO!</span>` : ''}
+                        </div>
+                        <div class="relative h-[68px] sm:h-[80px] w-28 sm:w-36 flex items-center justify-center">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderActivePlayerArea() {
+            const activePlayer = state.players[state.currentTurn];
+            if (!activePlayer) return;
+
+            const canAct = state.gameActive && !state.waitingForDevicePass;
+            const hand = activePlayer.hand;
+
+            dom.activePlayerAvatar.textContent = activePlayer.avatar;
+            dom.activePlayerName.textContent = activePlayer.name;
+            dom.playerCardCount.textContent = hand.length;
+
+            if (canAct) {
+                dom.playerBadge.classList.add('active-seat-glow', 'border-yellow-400');
+            } else {
+                dom.playerBadge.classList.remove('active-seat-glow', 'border-yellow-400');
+            }
+
+            if (activePlayer.calledUno && hand.length <= 2) {
+                dom.playerUnoTag.classList.remove('hidden');
+            } else {
+                dom.playerUnoTag.classList.add('hidden');
+            }
+
+            if (canAct && hand.length <= 2 && !activePlayer.calledUno) {
+                dom.btnCallUno.classList.remove('opacity-50');
+                dom.btnCallUno.classList.add('uno-btn-urgent');
+            } else {
+                dom.btnCallUno.classList.remove('uno-btn-urgent');
+                dom.btnCallUno.classList.toggle('opacity-50', hand.length > 2 || activePlayer.calledUno);
+            }
+
+            if (canAct && state.hasDrawnThisTurn) {
+                dom.btnPassTurn.classList.remove('hidden');
+            } else {
+                dom.btnPassTurn.classList.add('hidden');
+            }
+
+            // Render Fanned Hand (hidden if waiting for privacy pass screen)
+            dom.playerHandContainer.innerHTML = '';
+            if (state.waitingForDevicePass) return;
+
+            const count = hand.length;
+            if (count === 0) return;
+
+            const containerWidth = Math.min(window.innerWidth - 24, 920);
+            const cardWidth = window.innerWidth >= 640 ? 96 : 82;
+            const maxSpread = containerWidth - cardWidth;
+            const step = count > 1 ? Math.min(54, maxSpread / (count - 1)) : 0;
+
+            hand.forEach((card, idx) => {
+                const playable = canAct && canPlayCard(card) && (!state.hasDrawnThisTurn || card.id === state.drawnCardId);
+                const disabled = canAct && !playable;
+
+                const normalizedPos = count > 1 ? (idx - (count - 1) / 2) : 0;
+                const offsetX = normalizedPos * step;
+                const angle = Math.max(-22, Math.min(22, normalizedPos * (count > 8 ? 2.2 : 3.2)));
+                const offsetY = Math.abs(normalizedPos) * (count > 8 ? 1.4 : 2.2) + (playable ? -10 : 0);
+
+                const cardEl = createCardElement(card, {
+                    playable,
+                    disabled,
+                    angle,
+                    offsetX,
+                    offsetY,
+                    zIndex: idx + 10
+                });
+
+                cardEl.style.position = 'absolute';
+                cardEl.style.bottom = '4px';
+
+                if (playable) {
+                    cardEl.addEventListener('click', () => {
+                        playCard(idx);
+                    });
+                }
+
+                dom.playerHandContainer.appendChild(cardEl);
+            });
+        }
+
+        function showCallout(message) {
+            const toast = document.createElement('div');
+            toast.className = 'callout-anim bg-zinc-950/90 text-yellow-200 border border-yellow-400/50 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-xl mb-1 text-center';
+            toast.textContent = message;
+            dom.calloutContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 2150);
+        }
+
+        /**
+         * ============================================================================
+         * EVENT LISTENERS & UI CONTROLS
+         * ============================================================================
+         */
+        // Setup Modal: Player Count Selection (2, 3, or 4 Players)
+        document.querySelectorAll('.player-count-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.playerCount = parseInt(btn.dataset.players, 10);
+                document.querySelectorAll('.player-count-btn').forEach(b => {
+                    b.className = 'player-count-btn py-2.5 px-2 rounded-2xl border-2 border-white/15 bg-white/5 hover:bg-white/10 font-bold text-sm transition flex flex-col items-center gap-0.5';
+                });
+                btn.className = 'player-count-btn py-2.5 px-2 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200 font-bold text-sm transition flex flex-col items-center gap-0.5 shadow-lg';
+                renderSetupNameInputs();
+            });
+        });
+
+        // Setup Modal: Target Score Selection
+        document.querySelectorAll('.score-opt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.targetScore = parseInt(btn.dataset.target, 10);
+                document.querySelectorAll('.score-opt-btn').forEach(b => {
+                    b.className = 'score-opt-btn py-2.5 px-3 rounded-2xl border-2 border-white/15 bg-white/5 hover:bg-white/10 font-bold text-xs sm:text-sm transition';
+                });
+                btn.className = 'score-opt-btn py-2.5 px-3 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200 font-bold text-xs sm:text-sm transition';
+            });
+        });
+
+        // Initialize default 2-player name inputs on load
+        renderSetupNameInputs();
+
+        // Start Game Button
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            sound.init();
+            sound.playSpecial();
+            dom.modalSetup.classList.add('hidden');
+            initMatch();
+        });
+
+        // Pass Device Reveal Button
+        dom.btnRevealHand.addEventListener('click', revealCurrentPlayerHand);
+
+        // Draw Pile Click
+        dom.drawPileBtn.addEventListener('click', handlePlayerDraw);
+
+        // Pass Turn Button Click
+        dom.btnPassTurn.addEventListener('click', handlePlayerPassAfterDraw);
+
+        // Call UNO! Button Click
+        dom.btnCallUno.addEventListener('click', handlePlayerCallUno);
+
+        // Wild Color Picker Choices
+        document.querySelectorAll('.color-choice-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const chosenColor = btn.dataset.color;
+                dom.modalColorPicker.classList.add('hidden');
+                if (state.pendingWildCardIndex !== null) {
+                    const idx = state.pendingWildCardIndex;
+                    state.pendingWildCardIndex = null;
+                    playCard(idx, chosenColor);
+                }
+            });
+        });
+
+        // Sound Mute Toggle
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const isMuted = sound.toggleMute();
+            document.getElementById('sound-icon').textContent = isMuted ? '🔇' : '🔊';
+        });
+
+        // Rules Modal Controls
+        document.getElementById('btn-rules').addEventListener('click', () => {
+            dom.modalRules.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-rules').addEventListener('click', () => {
+            dom.modalRules.classList.add('hidden');
+        });
+        document.getElementById('btn-got-it-rules').addEventListener('click', () => {
+            dom.modalRules.classList.add('hidden');
+        });
+
+        // Scoreboard Modal Controls
+        document.getElementById('btn-scoreboard').addEventListener('click', () => {
+            document.getElementById('sb-round').textContent = state.round;
+            document.getElementById('sb-goal').textContent = state.targetScore > 0 ? `${state.targetScore} pts` : 'Single Round';
+            const listEl = document.getElementById('scoreboard-list');
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+            listEl.innerHTML = sorted.map((p, i) => `
+                <div class="flex items-center justify-between bg-white/5 px-3 py-2 rounded-xl border border-white/10">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-zinc-400">#${i + 1}</span>
+                        <span>${p.avatar}</span>
+                        <span class="font-bold text-sm ${p.id === state.currentTurn ? 'text-yellow-300' : 'text-white'}">${p.name}</span>
+                    </div>
+                    <span class="font-uno font-bold text-amber-300">${p.score} pts</span>
+                </div>
+            `).join('');
+            dom.modalScoreboard.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-scoreboard').addEventListener('click', () => {
+            dom.modalScoreboard.classList.add('hidden');
+        });
+        document.getElementById('btn-close-sb-bottom').addEventListener('click', () => {
+            dom.modalScoreboard.classList.add('hidden');
+        });
+
+        // Re-open Setup Modal
+        document.getElementById('btn-new-setup').addEventListener('click', () => {
+            clearTimers();
+            state.gameActive = false;
+            state.waitingForDevicePass = false;
+            dom.modalPassDevice.classList.add('hidden');
+            dom.modalSetup.classList.remove('hidden');
+        });
+        document.getElementById('btn-gameover-setup').addEventListener('click', () => {
+            dom.modalGameover.classList.add('hidden');
+            dom.modalSetup.classList.remove('hidden');
+        });
+
+        // Responsive Hand Re-fanning on Resize
+        window.addEventListener('resize', () => {
+            if (state.players.length > 0 && !state.waitingForDevicePass) {
+                renderActivePlayerArea();
+            }
+        });
+    </script>
+</body>
+</html>
