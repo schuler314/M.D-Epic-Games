@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Arcade Frogger</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #090a10;
+            --cabinet-border: #25293a;
+            --accent-green: #4ade80;
+            --accent-yellow: #facc15;
+            --accent-red: #f87171;
+            --accent-cyan: #38bdf8;
+            --text-light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 50% 0%, #172038 0%, var(--bg-dark) 75%);
+            color: var(--text-light);
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        /* Arcade Cabinet Container */
+        .arcade-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 660px;
+            background: #111420;
+            border: 4px solid var(--cabinet-border);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.85),
+                inset 0 0 24px rgba(56, 189, 248, 0.12);
+        }
+
+        /* Top HUD Header */
+        .hud-top {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1e2336;
+            margin-bottom: 8px;
+            font-size: 11px;
+            gap: 6px;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .hud-label {
+            color: #94a3b8;
+            font-size: 9px;
+        }
+
+        .hud-val {
+            color: var(--accent-yellow);
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.4);
+        }
+
+        .hud-val.score {
+            color: var(--accent-green);
+            text-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
+        }
+
+        .hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: #1e2336;
+            border: 2px solid #334155;
+            color: var(--text-light);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent-cyan);
+            background: #28304a;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 3D Canvas Viewport */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 13 / 12;
+            background: #0c4a6e;
+            border: 3px solid #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+            cursor: grab;
+        }
+
+        .canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Floating 3D-to-2D Score Popups */
+        #floatingLayer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 4;
+        }
+
+        .float-popup {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* Game Overlays (Start, Game Over) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 10, 16, 0.86);
+            backdrop-filter: blur(3px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+            transition: opacity 0.25s ease;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .game-title {
+            font-size: clamp(22px, 5.5vw, 36px);
+            color: var(--accent-green);
+            text-shadow:
+                0 4px 0 #15803d,
+                0 0 22px rgba(74, 222, 128, 0.65);
+            margin-bottom: 14px;
+            letter-spacing: 2px;
+        }
+
+        .badge-3d {
+            display: inline-block;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            color: #090a10;
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            vertical-align: middle;
+            margin-left: 6px;
+            text-shadow: none;
+        }
+
+        .overlay-subtitle {
+            font-size: 10px;
+            line-height: 1.8;
+            color: #cbd5e1;
+            max-width: 410px;
+            margin-bottom: 22px;
+        }
+
+        .stats-box {
+            background: #161b2e;
+            border: 2px solid #2e3759;
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 22px;
+            width: 85%;
+            max-width: 310px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin: 8px 0;
+        }
+
+        .arcade-btn {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            border: none;
+            border-bottom: 4px solid #14532d;
+            color: #052e16;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 13px;
+            padding: 14px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(74, 222, 128, 0.35);
+            transition: transform 0.1s, filter 0.1s;
+        }
+
+        .arcade-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .arcade-btn:active {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+        }
+
+        /* Bottom HUD (Lives & Timer) */
+        .hud-bottom {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            gap: 12px;
+        }
+
+        .lives-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        .life-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background: var(--accent-green);
+            border-radius: 4px;
+            box-shadow: inset 0 -2px 0 #15803d;
+            position: relative;
+        }
+
+        .life-icon::before, .life-icon::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            width: 4px;
+            height: 4px;
+            background: #fef08a;
+            border-radius: 50%;
+        }
+        .life-icon::before { left: 2px; }
+        .life-icon::after { right: 2px; }
+
+        .timer-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 300px;
+        }
+
+        .timer-label {
+            font-size: 10px;
+            color: var(--accent-yellow);
+        }
+
+        .timer-bar-bg {
+            flex: 1;
+            height: 14px;
+            background: #1e2336;
+            border: 2px solid #334155;
+            border-radius: 6px;
+            overflow: hidden;
+            padding: 1px;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--accent-green);
+            border-radius: 3px;
+            transition: width 0.1s linear, background-color 0.2s;
+        }
+
+        /* On-Screen D-Pad Controls */
+        .controls-area {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 58px);
+            grid-template-rows: repeat(2, 52px);
+            gap: 8px;
+        }
+
+        .dpad-btn {
+            background: linear-gradient(180deg, #272e45 0%, #181d2e 100%);
+            border: 2px solid #3b466b;
+            border-bottom: 4px solid #0f121d;
+            border-radius: 12px;
+            color: #e2e8f0;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .dpad-btn:active, .dpad-btn.pressed {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+            background: #334155;
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .dpad-up { grid-column: 2; grid-row: 1; }
+        .dpad-left { grid-column: 1; grid-row: 2; }
+        .dpad-down { grid-column: 2; grid-row: 2; }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+
+        .controls-hint {
+            margin-top: 9px;
+            font-size: 8px;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .arcade-wrapper {
+                padding: 8px;
+                border-width: 3px;
+            }
+            .hud-top {
+                font-size: 9px;
+            }
+            .dpad {
+                grid-template-columns: repeat(3, 54px);
+                grid-template-rows: repeat(2, 48px);
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="arcade-wrapper">
+    <!-- Top HUD -->
+    <div class="hud-top">
+        <div class="hud-item">
+            <span class="hud-label">1UP SCORE</span>
+            <span class="hud-val score" id="scoreVal">00000</span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">HIGH SCORE</span>
+            <span class="hud-val" id="highScoreVal">00000</span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">LEVEL</span>
+            <span class="hud-val" id="levelVal">1</span>
+        </div>
+        <div class="hud-actions">
+            <button class="icon-btn" id="camBtn" title="Switch Camera View" aria-label="Switch Camera">
+                <span id="camLabel">🎥 CHASE</span>
+            </button>
+            <button class="icon-btn" id="muteBtn" title="Toggle Sound" aria-label="Toggle Sound">
+                <span id="muteIcon">🔊</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main 3D Canvas Container -->
+    <div class="canvas-container" id="canvasContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="floatingLayer"></div>
+
+        <!-- Start Screen Overlay -->
+        <div class="overlay" id="startOverlay">
+            <h1 class="game-title">FROGGER<span class="badge-3d">3D</span></h1>
+            <p class="overlay-subtitle">
+                HOP ACROSS THE 3D HIGHWAY &amp; RAGING RIVER TO FILL ALL 5 LILY PAD BAYS!<br><br>
+                WATCH OUT FOR DIVING TURTLES &amp; CATCH BUZZING FLIES (+200)!
+            </p>
+            <button class="arcade-btn" id="startBtn">INSERT COIN / START</button>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div class="overlay hidden" id="gameOverOverlay">
+            <h2 class="game-title" style="color: var(--accent-red); text-shadow: 0 4px 0 #7f1d1d;">GAME OVER</h2>
+            <div class="stats-box">
+                <div class="stat-row">
+                    <span>FINAL SCORE</span>
+                    <span style="color: var(--accent-green);" id="finalScore">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>HIGH SCORE</span>
+                    <span style="color: var(--accent-yellow);" id="finalHighScore">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>LEVEL REACHED</span>
+                    <span style="color: var(--accent-cyan);" id="finalLevel">1</span>
+                </div>
+            </div>
+            <button class="arcade-btn" id="playAgainBtn">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <!-- Bottom HUD: Lives & Timer -->
+    <div class="hud-bottom">
+        <div class="lives-container">
+            <span>LIVES:</span>
+            <div id="livesIcons" style="display:flex; gap:5px;"></div>
+        </div>
+        <div class="timer-wrapper">
+            <span class="timer-label">TIME</span>
+            <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timerBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- D-Pad Controls -->
+    <div class="controls-area">
+        <div class="dpad">
+            <button class="dpad-btn dpad-up" data-dir="UP" aria-label="Move Up">▲</button>
+            <button class="dpad-btn dpad-left" data-dir="LEFT" aria-label="Move Left">◀</button>
+            <button class="dpad-btn dpad-down" data-dir="DOWN" aria-label="Move Down">▼</button>
+            <button class="dpad-btn dpad-right" data-dir="RIGHT" aria-label="Move Right">▶</button>
+        </div>
+        <div class="controls-hint">ARROWS / WASD / SWIPE OR D-PAD TO HOP • DRAG MOUSE TO ORBIT CAMERA</div>
+    </div>
+</div>
+
+<script>
+/**
+ * 3D ARCADE FROGGER (Three.js Edition)
+ * Complete single-file 3D game with procedural low-poly/voxel meshes,
+ * real-time directional shadows, dynamic camera tracking, 3D particle bursts,
+ * and Web Audio API retro sound effects.
+ */
+
+// ==========================================
+// 1. WEB AUDIO API RETRO SOUND ENGINE
+// ==========================================
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+                this.ctx = new AudioContext();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+    }
+
+    playTone(freq, type, duration, startTimeOffset = 0, slideTo = null, gainVal = 0.14) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + startTimeOffset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    playHop() {
+        this.playTone(260, 'square', 0.08, 0, 540, 0.11);
+    }
+
+    playSplash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const bufferSize = this.ctx.sampleRate * 0.35;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(180, this.ctx.currentTime + 0.35);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+
+        this.playTone(320, 'sine', 0.25, 0.05, 90, 0.14);
+    }
+
+    playSquish() {
+        this.playTone(170, 'sawtooth', 0.12, 0, 55, 0.18);
+        this.playTone(110, 'square', 0.22, 0.08, 40, 0.18);
+    }
+
+    playBonus() {
+        this.playTone(587.33, 'square', 0.08, 0, null, 0.13);
+        this.playTone(880, 'square', 0.14, 0.08, null, 0.13);
+    }
+
+    playGoal() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => {
+            this.playTone(n, 'square', 0.11, idx * 0.075, null, 0.14);
+        });
+    }
+
+    playLevelUp() {
+        const melody = [
+            { f: 523.25, t: 0, d: 0.1 },
+            { f: 659.25, t: 0.1, d: 0.1 },
+            { f: 783.99, t: 0.2, d: 0.1 },
+            { f: 1046.50, t: 0.3, d: 0.2 },
+            { f: 783.99, t: 0.5, d: 0.1 },
+            { f: 1046.50, t: 0.62, d: 0.35 }
+        ];
+        melody.forEach(m => this.playTone(m.f, 'square', m.d, m.t, null, 0.15));
+    }
+
+    playGameOver() {
+        const notes = [392.00, 369.99, 349.23, 329.63, 261.63];
+        notes.forEach((n, idx) => {
+            this.playTone(n, 'sawtooth', 0.18, idx * 0.16, n * 0.92, 0.15);
+        });
+    }
+}
+
+// ==========================================
+// 2. GRID & 3D WORLD CONSTANTS
+// ==========================================
+// 13 columns x 14 rows; 1 grid cell = 1.0 world unit
+const COLS = 13;
+const ROWS = 14;
+const TILE = 1.0;
+const HALF_COLS = (COLS - 1) / 2; // 6.0 -> X spans [-6, +6]
+const MAX_TIME = 30;
+const GOAL_COLS = [1, 4, 6, 8, 11];
+
+// Helper: Convert grid (col, row) to Three.js world (x, z)
+// Row 13 (Start) -> z = +6.5, Row 0 (Top Hedge) -> z = -6.5
+function colToX(col) {
+    return col - HALF_COLS;
+}
+function rowToZ(row) {
+    return row - 6.5;
+}
+
+// ==========================================
+// 3. 3D PROCEDURAL MODEL FACTORY
+// ==========================================
+class ModelFactory {
+    static createFrogMesh() {
+        const root = new THREE.Group();
+
+        const greenMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.45 });
+        const darkGreenMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 });
+        const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.6 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+        const pupilMat = new THREE.MeshStandardMaterial({ color: 0x090a10, roughness: 0.1 });
+
+        // Torso
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.26, 0.58), greenMat);
+        body.position.set(0, 0.2, 0.02);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        root.add(body);
+
+        // Dorsal Stripe
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.42), bellyMat);
+        stripe.position.set(0, 0.34, 0.04);
+        root.add(stripe);
+
+        // Head
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.32), greenMat);
+        head.position.set(0, 0.26, -0.24);
+        head.castShadow = true;
+        root.add(head);
+
+        // Eyes
+        [-0.16, 0.16].forEach(ex => {
+            const eyeSocket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), whiteMat);
+            eyeSocket.position.set(ex, 0.4, -0.26);
+            eyeSocket.castShadow = true;
+            root.add(eyeSocket);
+
+            const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.05), pupilMat);
+            pupil.position.set(ex, 0.41, -0.32);
+            root.add(pupil);
+        });
+
+        // Front Arms
+        const frontLegs = [];
+        [-0.31, 0.31].forEach(ax => {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.14), darkGreenMat);
+            arm.position.set(ax, 0.13, -0.18);
+            arm.castShadow = true;
+            root.add(arm);
+            frontLegs.push(arm);
+        });
+
+        // Articulated Hind Legs (pivot at hip to stretch backward during hops)
+        const hindLegs = [];
+        [-0.32, 0.32].forEach(lx => {
+            const legGroup = new THREE.Group();
+            legGroup.position.set(lx, 0.14, 0.18);
+
+            const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.26), darkGreenMat);
+            thigh.position.set(0, 0, 0.06);
+            thigh.castShadow = true;
+            legGroup.add(thigh);
+
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.22), greenMat);
+            foot.position.set(0, -0.09, 0.14);
+            foot.castShadow = true;
+            legGroup.add(foot);
+
+            root.add(legGroup);
+            hindLegs.push(legGroup);
+        });
+
+        root.userData = { body, head, frontLegs, hindLegs };
+        return root;
+    }
+
+    static createVehicleMesh(type, widthUnits, speed) {
+        const group = new THREE.Group();
+        const w = widthUnits * 0.92;
+        const facingRight = speed > 0;
+
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.4 });
+        const lightMat = new THREE.MeshStandardMaterial({
+            color: 0xfef08a,
+            emissive: 0xfef08a,
+            emissiveIntensity: 0.8
+        });
+        const tailMat = new THREE.MeshStandardMaterial({
+            color: 0xef4444,
+            emissive: 0xdc2626,
+            emissiveIntensity: 0.6
+        });
+
+        if (type === 'sedan') {
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35 });
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, 0.68), bodyMat);
+            chassis.position.y = 0.24;
+            chassis.castShadow = true;
+            chassis.receiveShadow = true;
+            group.add(chassis);
+
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 0.24, 0.58), bodyMat);
+            cabin.position.set(facingRight ? -0.05 : 0.05, 0.48, 0);
+            cabin.castShadow = true;
+            group.add(cabin);
+
+            const windshield = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.18, 0.52), glassMat);
+            windshield.position.set(facingRight ? -0.05 : 0.05, 0.47, 0);
+            group.add(windshield);
+        } else if (type === 'truck') {
+            const cargoMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+            const cabMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+
+            const cargoW = w * 0.66;
+            const cabW = w * 0.3;
+            const cargoX = facingRight ? -w * 0.16 : w * 0.16;
+            const cabX = facingRight ? w * 0.34 : -w * 0.34;
+
+            const cargo = new THREE.Mesh(new THREE.BoxGeometry(cargoW, 0.56, 0.72), cargoMat);
+            cargo.position.set(cargoX, 0.38, 0);
+            cargo.castShadow = true;
+            cargo.receiveShadow = true;
+            group.add(cargo);
+
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(cabW, 0.44, 0.68), cabMat);
+            cab.position.set(cabX, 0.32, 0);
+            cab.castShadow = true;
+            group.add(cab);
+
+            const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.6), glassMat);
+            windshield.position.set(cabX + (facingRight ? cabW * 0.45 : -cabW * 0.45), 0.4, 0);
+            group.add(windshield);
+        } else if (type === 'coupe') {
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.3 });
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, 0.68), bodyMat);
+            chassis.position.y = 0.23;
+            chassis.castShadow = true;
+            group.add(chassis);
+
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.22, 0.56), glassMat);
+            cabin.position.set(facingRight ? -0.06 : 0.06, 0.45, 0);
+            cabin.castShadow = true;
+            group.add(cabin);
+        } else if (type === 'sports') {
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25, metalness: 0.2 });
+            const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, 0.7), bodyMat);
+            chassis.position.y = 0.2;
+            chassis.castShadow = true;
+            group.add(chassis);
+
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.02, 0.16), stripeMat);
+            stripe.position.y = 0.325;
+            group.add(stripe);
+
+            const cockpit = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, 0.18, 0.54), glassMat);
+            cockpit.position.set(facingRight ? -0.04 : 0.04, 0.39, 0);
+            group.add(cockpit);
+
+            // Rear Spoiler
+            const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.68), bodyMat);
+            spoiler.position.set(facingRight ? -w * 0.42 : w * 0.42, 0.38, 0);
+            group.add(spoiler);
+        } else if (type === 'bus') {
+            const busMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 });
+            const roofMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.5 });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(w, 0.58, 0.74), busMat);
+            body.position.y = 0.39;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, 0.06, 0.66), roofMat);
+            roof.position.y = 0.7;
+            group.add(roof);
+
+            const windowBand = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.2, 0.76), glassMat);
+            windowBand.position.y = 0.48;
+            group.add(windowBand);
+        }
+
+        // Wheels
+        const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.78, 12);
+        wheelGeo.rotateX(Math.PI / 2);
+        const axleOffsets = type === 'bus'
+            ? [-w * 0.36, 0, w * 0.36]
+            : [-w * 0.3, w * 0.3];
+
+        axleOffsets.forEach(ax => {
+            const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+            wheel.position.set(ax, 0.14, 0);
+            wheel.castShadow = true;
+            group.add(wheel);
+        });
+
+        // Headlights & Taillights
+        const frontX = facingRight ? w * 0.5 + 0.01 : -w * 0.5 - 0.01;
+        const backX = -frontX;
+        [-0.22, 0.22].forEach(lz => {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.12), lightMat);
+            hl.position.set(frontX, 0.22, lz);
+            group.add(hl);
+
+            const tl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.12), tailMat);
+            tl.position.set(backX, 0.22, lz);
+            group.add(tl);
+        });
+
+        return group;
+    }
+
+    static createLogMesh(widthUnits) {
+        const group = new THREE.Group();
+        const len = widthUnits * 0.94;
+
+        const barkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+        const topBarkMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+        const woodEndMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 });
+
+        // Slightly flattened cylinder for stable footing & nice low-poly look
+        const logGeo = new THREE.CylinderGeometry(0.34, 0.34, len, 10);
+        logGeo.rotateZ(Math.PI / 2);
+        logGeo.scale(1, 0.65, 1.15);
+
+        const logMesh = new THREE.Mesh(logGeo, barkMat);
+        logMesh.position.y = 0.04;
+        logMesh.castShadow = true;
+        logMesh.receiveShadow = true;
+        group.add(logMesh);
+
+        // Flat top walkway plank highlight
+        const topStrip = new THREE.Mesh(new THREE.BoxGeometry(len - 0.12, 0.08, 0.56), topBarkMat);
+        topStrip.position.y = 0.22;
+        topStrip.receiveShadow = true;
+        group.add(topStrip);
+
+        // Light wood end caps
+        const capGeo = new THREE.CylinderGeometry(0.26, 0.26, len + 0.02, 10);
+        capGeo.rotateZ(Math.PI / 2);
+        capGeo.scale(1, 0.65, 1.15);
+        const capMesh = new THREE.Mesh(capGeo, woodEndMat);
+        capMesh.position.y = 0.04;
+        group.add(capMesh);
+
+        return group;
+    }
+
+    static createTurtleClusterMesh(widthUnits, count) {
+        const group = new THREE.Group();
+        const step = widthUnits / count;
+        const flippers = [];
+        const shellMaterials = [];
+
+        for (let i = 0; i < count; i++) {
+            const tGroup = new THREE.Group();
+            const offsetX = -widthUnits / 2 + step * (i + 0.5);
+            tGroup.position.set(offsetX, 0.06, 0);
+
+            const shellMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5 });
+            shellMaterials.push(shellMat);
+
+            // Shell Dome
+            const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.2, 8), shellMat);
+            shell.position.y = 0.14;
+            shell.castShadow = true;
+            shell.receiveShadow = true;
+            tGroup.add(shell);
+
+            const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.08, 8), rimMat);
+            rim.position.y = 0.06;
+            tGroup.add(rim);
+
+            // Head (facing left, -X)
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.16), skinMat);
+            head.position.set(-0.4, 0.08, 0);
+            head.castShadow = true;
+            tGroup.add(head);
+
+            // 4 Flippers
+            [
+                [-0.18, -0.34], [0.18, -0.34],
+                [-0.18, 0.34], [0.18, 0.34]
+            ].forEach(([fx, fz]) => {
+                const fl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.18), skinMat);
+                fl.position.set(fx, 0.04, fz);
+                tGroup.add(fl);
+                flippers.push(fl);
+            });
+
+            group.add(tGroup);
+        }
+
+        group.userData = { flippers, shellMaterials };
+        return group;
+    }
+
+    static createFlyMesh() {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xca8a04,
+            emissiveIntensity: 0.5
+        });
+        const wingMat = new THREE.MeshStandardMaterial({
+            color: 0xe0f2fe,
+            transparent: true,
+            opacity: 0.85
+        });
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.3), bodyMat);
+        body.castShadow = true;
+        group.add(body);
+
+        const leftWing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.16), wingMat);
+        leftWing.position.set(-0.2, 0.1, 0);
+        group.add(leftWing);
+
+        const rightWing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.16), wingMat);
+        rightWing.position.set(0.2, 0.1, 0);
+        group.add(rightWing);
+
+        [-0.07, 0.07].forEach(ex => {
+            const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), eyeMat);
+            eye.position.set(ex, 0.05, 0.16);
+            group.add(eye);
+        });
+
+        group.userData = { leftWing, rightWing };
+        return group;
+    }
+}
+
+// ==========================================
+// 4. MAIN 3D FROGGER GAME ENGINE
+// ==========================================
+class Frogger3DGame {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.container = document.getElementById('canvasContainer');
+        this.floatingLayer = document.getElementById('floatingLayer');
+        this.sound = new SoundEngine();
+
+        // HUD Elements
+        this.scoreEl = document.getElementById('scoreVal');
+        this.highScoreEl = document.getElementById('highScoreVal');
+        this.levelEl = document.getElementById('levelVal');
+        this.livesEl = document.getElementById('livesIcons');
+        this.timerBar = document.getElementById('timerBar');
+        this.startOverlay = document.getElementById('startOverlay');
+        this.gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        // Game State
+        this.state = 'START';
+        this.score = 0;
+        this.highScore = parseInt(localStorage.getItem('frogger_3d_high_score') || '0', 10);
+        this.level = 1;
+        this.lives = 3;
+        this.timeLeft = MAX_TIME;
+        this.highestRowReached = 13;
+
+        // Frog Logical & Visual State (col: 0..12, row: 0..13)
+        this.frog = {
+            x: colToX(6),
+            z: rowToZ(13),
+            startX: colToX(6),
+            startZ: rowToZ(13),
+            targetX: colToX(6),
+            targetZ: rowToZ(13),
+            y: 0,
+            dir: 'UP',
+            targetRotY: 0,
+            hopping: false,
+            hopTimer: 0,
+            hopDuration: 0.12,
+            deadTimer: 0,
+            deathType: null
+        };
+
+        // Camera Modes: 'CHASE' (angled third-person) or 'TOP' (classic arcade isometric overhead)
+        this.cameraMode = 'CHASE';
+        this.camYawOffset = 0;
+        this.camPitchOffset = 0;
+        this.camLookCurrent = new THREE.Vector3(0, 0, 2);
+
+        // Entities
+        this.vehicles = [];
+        this.riverObjects = [];
+        this.goals = [];
+        this.bonusFly = null;
+        this.flySpawnTimer = 3.5;
+        this.particles = [];
+        this.floatingPopups = [];
+        this.waterTiles = [];
+
+        this.animTime = 0;
+        this.screenShake = 0;
+        this.lastTimestamp = 0;
+
+        this.initThree();
+        this.buildEnvironment();
+        this.bindEvents();
+        this.updateHUD();
+        this.initLevelEntities();
+
+        requestAnimationFrame((ts) => this.loop(ts));
+    }
+
+    initThree() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0c192c);
+        this.scene.fog = new THREE.FogExp2(0x0c192c, 0.022);
+
+        const rect = this.container.getBoundingClientRect();
+        this.camera = new THREE.PerspectiveCamera(45, rect.width / rect.height, 0.1, 100);
+        this.camera.position.set(0, 10.5, 13.5);
+        this.camera.lookAt(0, 0, 2);
+
+        this.renderer = new THREE.WebGLRenderer({
+            canvas: this.canvas,
+            antialias: true,
+            powerPreference: 'high-performance'
+        });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(rect.width, rect.height, false);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        // Lighting Setup: Hemisphere + Warm Sunlight Directional with Shadows
+        const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 0.65);
+        hemiLight.position.set(0, 20, 0);
+        this.scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+        dirLight.position.set(8, 16, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 42;
+        const d = 11;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        dirLight.shadow.bias = -0.0005;
+        this.scene.add(dirLight);
+
+        // Player Frog Mesh
+        this.frogMesh = ModelFactory.createFrogMesh();
+        this.frogMesh.position.set(this.frog.x, 0, this.frog.z);
+        this.scene.add(this.frogMesh);
+
+        // Dynamic Entity Container
+        this.dynamicGroup = new THREE.Group();
+        this.scene.add(this.dynamicGroup);
+
+        // Responsive Resize
+        window.addEventListener('resize', () => {
+            const r = this.container.getBoundingClientRect();
+            this.camera.aspect = r.width / r.height;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(r.width, r.height, false);
+        });
+    }
+
+    buildEnvironment() {
+        const worldGroup = new THREE.Group();
+        const width = COLS + 4; // Extend slightly beyond play edges for scenic framing
+
+        // Materials
+        const grassMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 });
+        const darkGrassMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+        const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9 });
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 });
+        const lineYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+        const lineWhiteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 });
+        const waterMat = new THREE.MeshStandardMaterial({
+            color: 0x0284c7,
+            roughness: 0.2,
+            metalness: 0.15
+        });
+        const lilyMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 });
+
+        // 1. Start Safe Grass Strip (Row 13) & Median Strip (Row 7)
+        [13, 7].forEach(row => {
+            const z = rowToZ(row);
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(width, 0.4, 1.0), grassMat);
+            strip.position.set(0, -0.2, z);
+            strip.receiveShadow = true;
+            worldGroup.add(strip);
+
+            // Subtle Curb Border
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(width, 0.42, 0.08), curbMat);
+            curb.position.set(0, -0.2, z - 0.48);
+            curb.receiveShadow = true;
+            worldGroup.add(curb);
+
+            // Decorative Flowers / Grass Tufts along safe strips
+            for (let c = -7; c <= 7; c += 2) {
+                if (row === 13 && Math.abs(c) <= 1) continue; // Keep spawn clear
+                const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.18), darkGrassMat);
+                tuft.position.set(c + 0.3, 0.02, z + 0.25);
+                worldGroup.add(tuft);
+            }
+        });
+
+        // 2. Highway Asphalt (Rows 8 to 12)
+        const roadZ = (rowToZ(8) + rowToZ(12)) / 2;
+        const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.32, 5.0), roadMat);
+        roadMesh.position.set(0, -0.24, roadZ);
+        roadMesh.receiveShadow = true;
+        worldGroup.add(roadMesh);
+
+        // Yellow Highway Shoulder Lines
+        [rowToZ(8) - 0.46, rowToZ(12) + 0.46].forEach(lz => {
+            const shoulder = new THREE.Mesh(new THREE.BoxGeometry(width, 0.02, 0.07), lineYellowMat);
+            shoulder.position.set(0, -0.075, lz);
+            worldGroup.add(shoulder);
+        });
+
+        // Dashed White Lane Dividers
+        for (let r = 9; r <= 12; r++) {
+            const lz = rowToZ(r) - 0.5;
+            for (let x = -7.5; x <= 7.5; x += 1.2) {
+                const dash = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.06), lineWhiteMat);
+                dash.position.set(x, -0.075, lz);
+                worldGroup.add(dash);
+            }
+        }
+
+        // 3. River Water Bed (Rows 1 to 6)
+        const riverZ = (rowToZ(1) + rowToZ(6)) / 2;
+        const riverMesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.3, 6.0), waterMat);
+        riverMesh.position.set(0, -0.28, riverZ);
+        riverMesh.receiveShadow = true;
+        worldGroup.add(riverMesh);
+
+        // Animated 3D Water Wave Strips
+        const rippleMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.45
+        });
+        for (let r = 2; r <= 6; r++) {
+            const rz = rowToZ(r);
+            for (let i = 0; i < 6; i++) {
+                const ripple = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.12), rippleMat);
+                ripple.position.set(-6 + i * 2.4, -0.12, rz);
+                ripple.userData = { speed: r % 2 === 0 ? 0.65 : -0.65 };
+                worldGroup.add(ripple);
+                this.waterTiles.push(ripple);
+            }
+        }
+
+        // 4. Top Foliage Bank (Row 0) & 5 Lily-Pad Goal Alcoves (Row 1)
+        const topBank = new THREE.Mesh(new THREE.BoxGeometry(width, 0.9, 1.2), hedgeMat);
+        topBank.position.set(0, 0.15, rowToZ(0) - 0.1);
+        topBank.castShadow = true;
+        topBank.receiveShadow = true;
+        worldGroup.add(topBank);
+
+        // Build Divider Hedges between Goal Bays in Row 1 + Lily Pads inside Bays
+        for (let c = -2; c <= COLS + 1; c++) {
+            const x = colToX(c);
+            const z = rowToZ(1);
+            if (GOAL_COLS.includes(c)) {
+                // Circular 3D Lily Pad inside Goal Bay
+                const padGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.08, 14);
+                const pad = new THREE.Mesh(padGeo, lilyMat);
+                pad.position.set(x, -0.08, z);
+                pad.receiveShadow = true;
+                worldGroup.add(pad);
+            } else {
+                // Dense Hedge Block Divider
+                const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.72, 1.0), darkGrassMat);
+                hedge.position.set(x, 0.14, z);
+                hedge.castShadow = true;
+                hedge.receiveShadow = true;
+                worldGroup.add(hedge);
+
+                const bushTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.24, 0.75), hedgeMat);
+                bushTop.position.set(x, 0.56, z);
+                bushTop.castShadow = true;
+                worldGroup.add(bushTop);
+            }
+        }
+
+        // 5. Decorative Low-Poly Side Trees on Far Left & Right Banks
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+        [-7.5, 7.5].forEach(tx => {
+            [13, 7, 0].forEach(tr => {
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.6, 0.24), trunkMat);
+                trunk.position.y = 0.3;
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                const crown1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.85), leafMat);
+                crown1.position.y = 0.75;
+                crown1.castShadow = true;
+                tree.add(crown1);
+
+                const crown2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), darkGrassMat);
+                crown2.position.y = 1.15;
+                crown2.castShadow = true;
+                tree.add(crown2);
+
+                tree.position.set(tx, 0, rowToZ(tr));
+                worldGroup.add(tree);
+            });
+        });
+
+        this.scene.add(worldGroup);
+    }
+
+    bindEvents() {
+        // Keyboard Input
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+
+            if ((this.state === 'START' || this.state === 'GAMEOVER') && (e.key === 'Enter' || e.key === ' ')) {
+                this.startNewGame();
+                return;
+            }
+
+            const keyMap = {
+                'ArrowUp': 'UP', 'w': 'UP', 'W': 'UP',
+                'ArrowDown': 'DOWN', 's': 'DOWN', 'S': 'DOWN',
+                'ArrowLeft': 'LEFT', 'a': 'LEFT', 'A': 'LEFT',
+                'ArrowRight': 'RIGHT', 'd': 'RIGHT', 'D': 'RIGHT'
+            };
+
+            if (keyMap[e.key]) {
+                this.moveFrog(keyMap[e.key]);
+            }
+        });
+
+        // D-Pad Controls
+        document.querySelectorAll('.dpad-btn').forEach(btn => {
+            const dir = btn.getAttribute('data-dir');
+            const trigger = (e) => {
+                e.preventDefault();
+                btn.classList.add('pressed');
+                this.moveFrog(dir);
+            };
+            const release = () => btn.classList.remove('pressed');
+
+            btn.addEventListener('touchstart', trigger, { passive: false });
+            btn.addEventListener('mousedown', trigger);
+            btn.addEventListener('touchend', release);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        });
+
+        // Touch Swipe & Mouse Camera Orbit on Canvas
+        let pointerStartX = 0;
+        let pointerStartY = 0;
+        let isDraggingMouse = false;
+
+        this.canvas.addEventListener('mousedown', (e) => {
+            isDraggingMouse = true;
+            pointerStartX = e.clientX;
+            pointerStartY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingMouse) return;
+            const dx = e.clientX - pointerStartX;
+            const dy = e.clientY - pointerStartY;
+            pointerStartX = e.clientX;
+            pointerStartY = e.clientY;
+            this.camYawOffset = Math.max(-0.55, Math.min(0.55, this.camYawOffset + dx * 0.005));
+            this.camPitchOffset = Math.max(-2.5, Math.min(3.5, this.camPitchOffset + dy * 0.015));
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingMouse = false;
+        });
+
+        this.canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                pointerStartX = e.touches[0].clientX;
+                pointerStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        this.canvas.addEventListener('touchend', (e) => {
+            if (e.changedTouches.length > 0) {
+                const dx = e.changedTouches[0].clientX - pointerStartX;
+                const dy = e.changedTouches[0].clientY - pointerStartY;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) {
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        this.moveFrog(dx > 0 ? 'RIGHT' : 'LEFT');
+                    } else {
+                        this.moveFrog(dy > 0 ? 'DOWN' : 'UP');
+                    }
+                }
+            }
+        }, { passive: true });
+
+        // UI Buttons
+        document.getElementById('startBtn').addEventListener('click', () => this.startNewGame());
+        document.getElementById('playAgainBtn').addEventListener('click', () => this.startNewGame());
+
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            const isMuted = this.sound.toggleMute();
+            document.getElementById('muteIcon').textContent = isMuted ? '🔇' : '🔊';
+        });
+
+        document.getElementById('camBtn').addEventListener('click', () => {
+            this.cameraMode = this.cameraMode === 'CHASE' ? 'TOP' : 'CHASE';
+            this.camYawOffset = 0;
+            this.camPitchOffset = 0;
+            document.getElementById('camLabel').textContent = this.cameraMode === 'CHASE' ? '🎥 CHASE' : '🎥 TOP';
+        });
+    }
+
+    startNewGame() {
+        this.sound.init();
+        this.score = 0;
+        this.level = 1;
+        this.lives = 3;
+        this.startOverlay.classList.add('hidden');
+        this.gameOverOverlay.classList.add('hidden');
+        this.initLevelEntities();
+        this.resetFrog();
+        this.state = 'PLAYING';
+        this.updateHUD();
+        this.sound.playHop();
+    }
+
+    clearDynamicEntities() {
+        while (this.dynamicGroup.children.length > 0) {
+            this.dynamicGroup.remove(this.dynamicGroup.children[0]);
+        }
+        this.vehicles = [];
+        this.riverObjects = [];
+        this.goals = [];
+        this.bonusFly = null;
+        this.particles = [];
+    }
+
+    initLevelEntities() {
+        this.clearDynamicEntities();
+        const speedMult = 1 + (this.level - 1) * 0.16;
+
+        // 1. 5 Goal Bays
+        this.goals = GOAL_COLS.map(col => {
+            const savedFrogMesh = ModelFactory.createFrogMesh();
+            savedFrogMesh.position.set(colToX(col), 0.02, rowToZ(1));
+            savedFrogMesh.rotation.y = Math.PI; // Facing player
+            savedFrogMesh.visible = false;
+            this.dynamicGroup.add(savedFrogMesh);
+
+            return {
+                col,
+                x: colToX(col),
+                z: rowToZ(1),
+                filled: false,
+                mesh: savedFrogMesh
+            };
+        });
+
+        this.flySpawnTimer = 3.0;
+
+        // 2. 5 Highway Traffic Lanes (Rows 8 to 12) - speeds in world units/sec
+        const laneConfigs = [
+            { row: 12, dir: -1, speed: 1.55 * speedMult, width: 1.1, type: 'sedan', positions: [1, 5.5, 10] },
+            { row: 11, dir: 1, speed: 1.25 * speedMult, width: 1.45, type: 'truck', positions: [0, 4.5, 9] },
+            { row: 10, dir: -1, speed: 2.15 * speedMult, width: 1.1, type: 'coupe', positions: [2, 7, 11.5] },
+            { row: 9, dir: 1, speed: 3.65 * speedMult, width: 1.1, type: 'sports', positions: [1, 8] },
+            { row: 8, dir: -1, speed: 1.8 * speedMult, width: 2.15, type: 'bus', positions: [0, 5.5, 11] }
+        ];
+
+        laneConfigs.forEach(cfg => {
+            cfg.positions.forEach(posCol => {
+                const signedSpeed = cfg.speed * cfg.dir;
+                const mesh = ModelFactory.createVehicleMesh(cfg.type, cfg.width, signedSpeed);
+                const x = colToX(posCol);
+                const z = rowToZ(cfg.row);
+                mesh.position.set(x, -0.08, z);
+                this.dynamicGroup.add(mesh);
+
+                this.vehicles.push({
+                    x,
+                    z,
+                    row: cfg.row,
+                    width: cfg.width,
+                    speed: signedSpeed,
+                    type: cfg.type,
+                    mesh
+                });
+            });
+        });
+
+        // 3. 5 River Lanes (Rows 2 to 6)
+        const riverConfigs = [
+            { row: 6, dir: -1, speed: 1.7 * speedMult, width: 2.7, type: 'turtle', count: 3, positions: [0, 4.5, 9], canDive: true, phaseOffset: 0 },
+            { row: 5, dir: 1, speed: 1.45 * speedMult, width: 2.8, type: 'log', positions: [1, 6, 11] },
+            { row: 4, dir: 1, speed: 2.35 * speedMult, width: 4.2, type: 'log', positions: [0, 7] },
+            { row: 3, dir: -1, speed: 2.05 * speedMult, width: 1.9, type: 'turtle', count: 2, positions: [1, 5, 9.5], canDive: true, phaseOffset: 2.4 },
+            { row: 2, dir: 1, speed: 1.95 * speedMult, width: 3.1, type: 'log', positions: [0.5, 5.5, 10.5] }
+        ];
+
+        riverConfigs.forEach(cfg => {
+            cfg.positions.forEach((posCol, idx) => {
+                const signedSpeed = cfg.speed * cfg.dir;
+                const mesh = cfg.type === 'log'
+                    ? ModelFactory.createLogMesh(cfg.width)
+                    : ModelFactory.createTurtleClusterMesh(cfg.width, cfg.count);
+
+                const x = colToX(posCol);
+                const z = rowToZ(cfg.row);
+                mesh.position.set(x, -0.14, z);
+                this.dynamicGroup.add(mesh);
+
+                this.riverObjects.push({
+                    x,
+                    z,
+                    row: cfg.row,
+                    width: cfg.width,
+                    speed: signedSpeed,
+                    type: cfg.type,
+                    canDive: !!cfg.canDive,
+                    diveCycle: (cfg.phaseOffset || 0) + idx * 1.9,
+                    diveState: 'SURFACE',
+                    mesh
+                });
+            });
+        });
+    }
+
+    resetFrog() {
+        const startX = colToX(6);
+        const startZ = rowToZ(13);
+        this.frog.x = startX;
+        this.frog.z = startZ;
+        this.frog.y = 0;
+        this.frog.startX = startX;
+        this.frog.startZ = startZ;
+        this.frog.targetX = startX;
+        this.frog.targetZ = startZ;
+        this.frog.dir = 'UP';
+        this.frog.targetRotY = 0;
+        this.frog.hopping = false;
+        this.frog.hopTimer = 0;
+        this.frog.deathType = null;
+
+        this.frogMesh.visible = true;
+        this.frogMesh.scale.set(1, 1, 1);
+        this.frogMesh.rotation.set(0, 0, 0);
+        this.frogMesh.position.set(startX, 0, startZ);
+
+        this.timeLeft = MAX_TIME;
+        this.highestRowReached = 13;
+    }
+
+    addScore(points, worldPos = null, color = '#facc15') {
+        this.score += points;
+        if (this.score > this.highScore) {
+            this.highScore = this.score;
+            localStorage.setItem('frogger_3d_high_score', String(this.highScore));
+        }
+        if (worldPos) {
+            this.spawnFloatingPopup(worldPos, `+${points}`, color);
+        }
+        this.updateHUD();
+    }
+
+    spawnFloatingPopup(worldPos, text, color) {
+        const el = document.createElement('div');
+        el.className = 'float-popup';
+        el.textContent = text;
+        el.style.color = color;
+        this.floatingLayer.appendChild(el);
+
+        this.floatingPopups.push({
+            el,
+            pos: worldPos.clone(),
+            life: 1.0
+        });
+    }
+
+    updateHUD() {
+        this.scoreEl.textContent = String(this.score).padStart(5, '0');
+        this.highScoreEl.textContent = String(this.highScore).padStart(5, '0');
+        this.levelEl.textContent = this.level;
+
+        this.livesEl.innerHTML = '';
+        for (let i = 0; i < this.lives; i++) {
+            const icon = document.createElement('span');
+            icon.className = 'life-icon';
+            this.livesEl.appendChild(icon);
+        }
+
+        const pct = Math.max(0, (this.timeLeft / MAX_TIME) * 100);
+        this.timerBar.style.width = `${pct}%`;
+        if (pct > 50) {
+            this.timerBar.style.backgroundColor = '#4ade80';
+        } else if (pct > 25) {
+            this.timerBar.style.backgroundColor = '#facc15';
+        } else {
+            this.timerBar.style.backgroundColor = '#f87171';
+        }
+    }
+
+    moveFrog(dir) {
+        if (this.state !== 'PLAYING' || this.frog.hopping) return;
+
+        let dx = 0;
+        let dz = 0;
+        if (dir === 'UP') dz = -TILE;
+        if (dir === 'DOWN') dz = TILE;
+        if (dir === 'LEFT') dx = -TILE;
+        if (dir === 'RIGHT') dx = TILE;
+
+        const nextX = this.frog.x + dx;
+        const nextZ = this.frog.z + dz;
+
+        const minX = colToX(0) - 0.35;
+        const maxX = colToX(COLS - 1) + 0.35;
+        const maxZ = rowToZ(13);
+        const minZ = rowToZ(1);
+
+        if (nextX < minX || nextX > maxX || nextZ > maxZ || nextZ < minZ) {
+            return;
+        }
+
+        const rotMap = {
+            'UP': 0,
+            'LEFT': Math.PI / 2,
+            'DOWN': Math.PI,
+            'RIGHT': -Math.PI / 2
+        };
+
+        this.frog.dir = dir;
+        this.frog.targetRotY = rotMap[dir];
+        this.frog.startX = this.frog.x;
+        this.frog.startZ = this.frog.z;
+        this.frog.targetX = nextX;
+        this.frog.targetZ = nextZ;
+        this.frog.hopping = true;
+        this.frog.hopTimer = 0;
+
+        this.sound.playHop();
+        this.spawnParticles3D(new THREE.Vector3(this.frog.x, 0.1, this.frog.z), 0x86efac, 6, 2.2);
+    }
+
+    spawnParticles3D(origin, colorHex, count = 18, speed = 4.5) {
+        const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+        const mat = new THREE.MeshStandardMaterial({
+            color: colorHex,
+            emissive: colorHex,
+            emissiveIntensity: 0.3
+        });
+
+        for (let i = 0; i < count; i++) {
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.copy(origin);
+            this.dynamicGroup.add(mesh);
+
+            const angle = Math.random() * Math.PI * 2;
+            const horiz = speed * (0.3 + Math.random() * 0.8);
+            const vy = speed * (0.6 + Math.random() * 0.9);
+
+            this.particles.push({
+                mesh,
+                vx: Math.cos(angle) * horiz,
+                vy,
+                vz: Math.sin(angle) * horiz,
+                life: 0.45 + Math.random() * 0.25,
+                maxLife: 0.7
+            });
+        }
+    }
+
+    killFrog(type) {
+        if (this.state !== 'PLAYING') return;
+        this.state = 'DYING';
+        this.frog.hopping = false;
+        this.frog.deathType = type;
+        this.frog.deadTimer = 0.85;
+        this.screenShake = 0.3;
+
+        const pos = new THREE.Vector3(this.frog.x, 0.2, this.frog.z);
+        if (type === 'SPLASH') {
+            this.sound.playSplash();
+            this.frogMesh.visible = false;
+            this.spawnParticles3D(pos, 0x38bdf8, 24, 4.8);
+            this.spawnParticles3D(pos, 0xffffff, 12, 3.5);
+        } else {
+            this.sound.playSquish();
+            // Flatten frog mesh on highway squish
+            this.frogMesh.scale.set(1.4, 0.15, 1.4);
+            this.spawnParticles3D(pos, 0xf87171, 20, 4.6);
+            this.spawnParticles3D(pos, 0xfacc15, 10, 3.2);
+        }
+    }
+
+    update(dt) {
+        this.animTime += dt;
+        if (this.screenShake > 0) {
+            this.screenShake = Math.max(0, this.screenShake - dt);
+        }
+
+        // Animate water ripples
+        this.waterTiles.forEach(w => {
+            w.position.x += w.userData.speed * dt;
+            if (w.position.x > 7.5) w.position.x = -7.5;
+            if (w.position.x < -7.5) w.position.x = 7.5;
+        });
+
+        // Update 3D Particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life -= dt;
+            p.vy -= 14 * dt; // Gravity
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y += p.vy * dt;
+            p.mesh.position.z += p.vz * dt;
+            const s = Math.max(0.01, p.life / p.maxLife);
+            p.mesh.scale.set(s, s, s);
+
+            if (p.life <= 0) {
+                this.dynamicGroup.remove(p.mesh);
+                this.particles.splice(i, 1);
+            }
+        }
+
+        // Update Floating Score Popups (Project 3D -> 2D Screen)
+        const rect = this.container.getBoundingClientRect();
+        for (let i = this.floatingPopups.length - 1; i >= 0; i--) {
+            const fp = this.floatingPopups[i];
+            fp.life -= dt;
+            fp.pos.y += 1.4 * dt;
+
+            const projected = fp.pos.clone().project(this.camera);
+            const sx = (projected.x * 0.5 + 0.5) * rect.width;
+            const sy = (-projected.y * 0.5 + 0.5) * rect.height;
+
+            fp.el.style.left = `${sx}px`;
+            fp.el.style.top = `${sy}px`;
+            fp.el.style.opacity = String(Math.max(0, fp.life));
+
+            if (fp.life <= 0) {
+                fp.el.remove();
+                this.floatingPopups.splice(i, 1);
+            }
+        }
+
+        // Update Vehicles
+        const boundLimit = HALF_COLS + 3.2;
+        this.vehicles.forEach(v => {
+            v.x += v.speed * dt;
+            if (v.speed > 0 && v.x - v.width / 2 > boundLimit) {
+                v.x = -boundLimit - v.width / 2;
+            } else if (v.speed < 0 && v.x + v.width / 2 < -boundLimit) {
+                v.x = boundLimit + v.width / 2;
+            }
+            v.mesh.position.x = v.x;
+        });
+
+        // Update River Objects (Logs & Diving Turtles)
+        this.riverObjects.forEach(obj => {
+            obj.x += obj.speed * dt;
+            if (obj.speed > 0 && obj.x - obj.width / 2 > boundLimit) {
+                obj.x = -boundLimit - obj.width / 2;
+            } else if (obj.speed < 0 && obj.x + obj.width / 2 < -boundLimit) {
+                obj.x = boundLimit + obj.width / 2;
+            }
+            obj.mesh.position.x = obj.x;
+
+            if (obj.type === 'turtle') {
+                // Animate turtle flippers
+                const flap = Math.sin(this.animTime * 9) * 0.35;
+                obj.mesh.userData.flippers.forEach((fl, idx) => {
+                    fl.rotation.y = (idx % 2 === 0 ? 1 : -1) * flap;
+                });
+
+                if (obj.canDive) {
+                    obj.diveCycle = (obj.diveCycle + dt) % 6.5;
+                    if (obj.diveCycle < 3.8) {
+                        obj.diveState = 'SURFACE';
+                        obj.mesh.position.y = -0.14;
+                        obj.mesh.userData.shellMaterials.forEach(m => m.color.setHex(0xdc2626));
+                    } else if (obj.diveCycle < 5.2) {
+                        obj.diveState = 'WARNING';
+                        const flash = Math.floor(this.animTime * 12) % 2 === 0;
+                        obj.mesh.position.y = -0.19;
+                        obj.mesh.userData.shellMaterials.forEach(m => m.color.setHex(flash ? 0xfacc15 : 0xdc2626));
+                    } else {
+                        obj.diveState = 'SUBMERGED';
+                        obj.mesh.position.y = -0.52; // Sink below water surface
+                    }
+                }
+            }
+        });
+
+        // Bonus Fly Spawning
+        if (this.state === 'PLAYING') {
+            if (this.bonusFly) {
+                this.bonusFly.timer -= dt;
+                // Buzzing animation
+                const flap = Math.sin(this.animTime * 45) * 0.45;
+                this.bonusFly.mesh.userData.leftWing.rotation.z = flap;
+                this.bonusFly.mesh.userData.rightWing.rotation.z = -flap;
+                this.bonusFly.mesh.position.y = 0.35 + Math.sin(this.animTime * 6) * 0.08;
+                this.bonusFly.mesh.rotation.y += 2.5 * dt;
+
+                if (this.bonusFly.timer <= 0) {
+                    this.dynamicGroup.remove(this.bonusFly.mesh);
+                    this.bonusFly = null;
+                    this.flySpawnTimer = 5 + Math.random() * 4;
+                }
+            } else {
+                this.flySpawnTimer -= dt;
+                if (this.flySpawnTimer <= 0) {
+                    const openGoals = this.goals.filter(g => !g.filled);
+                    if (openGoals.length > 0) {
+                        const chosen = openGoals[Math.floor(Math.random() * openGoals.length)];
+                        const flyMesh = ModelFactory.createFlyMesh();
+                        flyMesh.position.set(chosen.x, 0.35, chosen.z);
+                        this.dynamicGroup.add(flyMesh);
+                        this.bonusFly = {
+                            goalCol: chosen.col,
+                            mesh: flyMesh,
+                            timer: 7.5
+                        };
+                    }
+                    this.flySpawnTimer = 6 + Math.random() * 4;
+                }
+            }
+        }
+
+        // Dying State
+        if (this.state === 'DYING') {
+            this.frog.deadTimer -= dt;
+            if (this.frog.deadTimer <= 0) {
+                this.lives--;
+                this.updateHUD();
+                if (this.lives <= 0) {
+                    this.triggerGameOver();
+                } else {
+                    this.resetFrog();
+                    this.state = 'PLAYING';
+                }
+            }
+            this.updateCamera(dt);
+            return;
+        }
+
+        if (this.state !== 'PLAYING') {
+            this.updateCamera(dt);
+            return;
+        }
+
+        // Countdown Timer
+        this.timeLeft -= dt;
+        this.updateHUD();
+        if (this.timeLeft <= 0) {
+            this.killFrog('SQUISH');
+            this.updateCamera(dt);
+            return;
+        }
+
+        // Frog Parabolic Hop Animation
+        if (this.frog.hopping) {
+            this.frog.hopTimer += dt;
+            const t = Math.min(1, this.frog.hopTimer / this.frog.hopDuration);
+            this.frog.x = this.frog.startX + (this.frog.targetX - this.frog.startX) * t;
+            this.frog.z = this.frog.startZ + (this.frog.targetZ - this.frog.startZ) * t;
+            this.frog.y = Math.sin(t * Math.PI) * 0.55;
+
+            // Stretch hind legs mid-jump
+            const legKick = Math.sin(t * Math.PI) * 0.7;
+            this.frogMesh.userData.hindLegs.forEach(leg => {
+                leg.rotation.x = legKick;
+            });
+
+            if (t >= 1) {
+                this.frog.hopping = false;
+                this.frog.x = this.frog.targetX;
+                this.frog.z = this.frog.targetZ;
+                this.frog.y = 0;
+                this.frogMesh.userData.hindLegs.forEach(leg => {
+                    leg.rotation.x = 0;
+                });
+
+                const currentRow = Math.round(this.frog.z + 6.5);
+                if (currentRow < this.highestRowReached && currentRow >= 2) {
+                    this.highestRowReached = currentRow;
+                    this.addScore(10);
+                }
+            }
+        } else {
+            // Subtle idle breathing pulse
+            this.frog.y = Math.abs(Math.sin(this.animTime * 4)) * 0.03;
+        }
+
+        // Smooth Frog Rotation & Position Sync
+        let rotDiff = this.frog.targetRotY - this.frogMesh.rotation.y;
+        while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+        while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+        this.frogMesh.rotation.y += rotDiff * Math.min(1, dt * 22);
+        this.frogMesh.position.set(this.frog.x, this.frog.y, this.frog.z);
+
+        // Zone & Collision Checks
+        const frogRow = Math.round(this.frog.z + 6.5);
+
+        // 1. Goal Bay Row (Row 1)
+        if (frogRow === 1 && !this.frog.hopping) {
+            let landedGoal = null;
+            for (const goal of this.goals) {
+                if (Math.abs(this.frog.x - goal.x) < 0.55) {
+                    landedGoal = goal;
+                    break;
+                }
+            }
+
+            if (landedGoal && !landedGoal.filled) {
+                landedGoal.filled = true;
+                landedGoal.mesh.visible = true;
+                this.sound.playGoal();
+
+                const timeBonus = Math.floor(this.timeLeft) * 10;
+                let totalEarned = 100 + timeBonus;
+
+                if (this.bonusFly && this.bonusFly.goalCol === landedGoal.col) {
+                    totalEarned += 200;
+                    this.dynamicGroup.remove(this.bonusFly.mesh);
+                    this.bonusFly = null;
+                    this.sound.playBonus();
+                }
+
+                const popupPos = new THREE.Vector3(landedGoal.x, 0.8, landedGoal.z);
+                this.addScore(totalEarned, popupPos, '#4ade80');
+                this.spawnParticles3D(popupPos, 0xfacc15, 24, 4.5);
+
+                if (this.goals.every(g => g.filled)) {
+                    this.level++;
+                    this.addScore(500, new THREE.Vector3(0, 1.2, 0), '#38bdf8');
+                    this.sound.playLevelUp();
+                    this.initLevelEntities();
+                }
+                this.resetFrog();
+            } else {
+                this.killFrog('SQUISH');
+            }
+            this.updateCamera(dt);
+            return;
+        }
+
+        // 2. River Zone (Rows 2 to 6)
+        if (frogRow >= 2 && frogRow <= 6 && !this.frog.hopping) {
+            let supportingObj = null;
+            for (const obj of this.riverObjects) {
+                if (obj.row === frogRow) {
+                    if (obj.canDive && obj.diveState === 'SUBMERGED') continue;
+                    const halfW = obj.width / 2 - 0.1;
+                    if (this.frog.x >= obj.x - halfW && this.frog.x <= obj.x + halfW) {
+                        supportingObj = obj;
+                        break;
+                    }
+                }
+            }
+
+            if (supportingObj) {
+                this.frog.x += supportingObj.speed * dt;
+                this.frog.targetX = this.frog.x;
+                this.frogMesh.position.x = this.frog.x;
+                this.frogMesh.position.y = 0.12; // Stand neatly on top of log/turtle
+
+                const edgeLimit = HALF_COLS + 0.45;
+                if (this.frog.x < -edgeLimit || this.frog.x > edgeLimit) {
+                    this.killFrog('SPLASH');
+                }
+            } else {
+                this.killFrog('SPLASH');
+            }
+            this.updateCamera(dt);
+            return;
+        }
+
+        // 3. Highway Traffic Zone (Rows 8 to 12)
+        if (frogRow >= 8 && frogRow <= 12) {
+            const frogHalf = 0.28;
+            for (const v of this.vehicles) {
+                if (v.row === frogRow) {
+                    const vHalf = v.width / 2 - 0.08;
+                    if (Math.abs(this.frog.x - v.x) < frogHalf + vHalf) {
+                        this.killFrog('SQUISH');
+                        this.updateCamera(dt);
+                        return;
+                    }
+                }
+            }
+        }
+
+        this.updateCamera(dt);
+    }
+
+    updateCamera(dt) {
+        const desiredPos = new THREE.Vector3();
+        const desiredLook = new THREE.Vector3();
+
+        if (this.cameraMode === 'CHASE') {
+            // Smoothly follow frog's X (subtle) and Z (forward/back) progress
+            const trackX = this.frog.x * 0.35 + Math.sin(this.camYawOffset) * 6;
+            const trackZ = Math.max(-1.5, Math.min(5.5, this.frog.z * 0.55));
+            desiredPos.set(
+                trackX,
+                9.6 + this.camPitchOffset,
+                trackZ + 9.2
+            );
+            desiredLook.set(this.frog.x * 0.25, 0, trackZ - 2.2);
+        } else {
+            // High-angle Arcade Top-Down Isometric View
+            desiredPos.set(
+                Math.sin(this.camYawOffset) * 5,
+                16.2 + this.camPitchOffset,
+                6.2
+            );
+            desiredLook.set(0, 0, 0.2);
+        }
+
+        // Screen Shake
+        if (this.screenShake > 0) {
+            const mag = this.screenShake * 0.65;
+            desiredPos.x += (Math.random() - 0.5) * mag;
+            desiredPos.y += (Math.random() - 0.5) * mag;
+        }
+
+        const lerpFactor = Math.min(1, dt * 7);
+        this.camera.position.lerp(desiredPos, lerpFactor);
+        this.camLookCurrent.lerp(desiredLook, lerpFactor);
+        this.camera.lookAt(this.camLookCurrent);
+    }
+
+    triggerGameOver() {
+        this.state = 'GAMEOVER';
+        this.sound.playGameOver();
+        document.getElementById('finalScore').textContent = this.score;
+        document.getElementById('finalHighScore').textContent = this.highScore;
+        document.getElementById('finalLevel').textContent = this.level;
+        this.gameOverOverlay.classList.remove('hidden');
+    }
+
+    loop(timestamp) {
+        if (!this.lastTimestamp) this.lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - this.lastTimestamp) / 1000);
+        this.lastTimestamp = timestamp;
+
+        this.update(dt);
+        this.renderer.render(this.scene, this.camera);
+
+        requestAnimationFrame((ts) => this.loop(ts));
+    }
+}
+
+window.onload = () => {
+    new Frogger3DGame();
+};
+</script>
+</body>
+</html>
