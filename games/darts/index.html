@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Classic Pub Darts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --wood-dark: #2c1810;
+            --wood-med: #4a2c18;
+            --gold: #d4af37;
+            --gold-bright: #f3e5ab;
+            --chalkboard: #1b2421;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #140c08;
+            background-image: 
+                radial-gradient(circle at 50% 35%, rgba(255, 200, 120, 0.14) 0%, rgba(20, 12, 8, 0.96) 75%),
+                repeating-linear-gradient(90deg, rgba(44, 24, 16, 0.4) 0px, rgba(44, 24, 16, 0.4) 40px, rgba(30, 16, 10, 0.4) 40px, rgba(30, 16, 10, 0.4) 80px);
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-pub {
+            font-family: 'Cinzel', serif;
+        }
+
+        .chalkboard-panel {
+            background-color: var(--chalkboard);
+            border: 3px solid #5c3a21;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8), 0 8px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-brass {
+            background: linear-gradient(180deg, #e6c25b 0%, #b88a28 100%);
+            color: #1f1209;
+            border: 1px solid #f7e29c;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-brass:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .btn-brass:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-wood {
+            background: linear-gradient(180deg, #52321e 0%, #362012 100%);
+            color: #f3e5ab;
+            border: 1px solid #784b2a;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-wood:hover {
+            background: linear-gradient(180deg, #633d25 0%, #422716 100%);
+        }
+        .btn-wood.active {
+            background: linear-gradient(180deg, #d4af37 0%, #9e7b1c 100%);
+            color: #1a0f07;
+            border-color: #fff3c4;
+            font-weight: 800;
+        }
+
+        @keyframes popCallout {
+            0% { transform: translate(-50%, -30%) scale(0.4); opacity: 0; }
+            20% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+            35% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            80% { transform: translate(-50%, -60%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -80%) scale(0.9); opacity: 0; }
+        }
+
+        .callout-animate {
+            animation: popCallout 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Custom subtle scrollbar for cricket table if needed on tiny screens */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-thumb { background: #5c3a21; border-radius: 4px; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between">
+
+    <!-- TOP HEADER / HUD -->
+    <header class="w-full px-3 py-2 sm:px-6 sm:py-3 flex items-center justify-between bg-black/50 border-b border-amber-900/50 backdrop-blur-sm z-20">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center shadow-md border border-amber-200/50">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-stone-900" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8.009 8.009 0 0 1-8 8zm0-14a6 6 0 1 0 6 6 6.007 6.007 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4.005 4.005 0 0 1-4 4zm0-6a2 2 0 1 0 2 2 2 2 0 0 0-2-2z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-pub text-base sm:text-xl font-black tracking-wider text-amber-300 leading-none">THE CROWN & BULL</h1>
+                <div class="flex items-center gap-2 text-[11px] sm:text-xs text-amber-100/75 mt-0.5">
+                    <span id="hudModeBadge" class="font-bold text-amber-400">501 DOUBLE OUT</span>
+                    <span>•</span>
+                    <span id="hudRoundText">ROUND 1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Turn / Darts Indicator -->
+        <div class="hidden md:flex items-center gap-3 bg-stone-950/80 px-4 py-1.5 rounded-full border border-amber-800/50">
+            <span id="hudTurnBanner" class="text-xs font-bold uppercase tracking-wider text-amber-200">Player 1's Turn</span>
+            <div id="desktopDartsIcons" class="flex items-center gap-1.5">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btnSoundToggle" title="Toggle Sound" class="btn-wood p-2 sm:px-3 sm:py-2 rounded-lg flex items-center justify-center">
+                <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+            <button id="btnRestart" class="btn-wood px-2.5 py-2 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden sm:inline">Restart</span>
+            </button>
+            <button id="btnOpenSettings" class="btn-brass px-2.5 py-2 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                <span>Mode</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN ARENA (BOARD + SCOREBOARD) -->
+    <main class="flex-1 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-2 sm:gap-4 p-2 sm:p-4 overflow-hidden relative">
+        
+        <!-- LEFT / TOP: DARTBOARD CANVAS CONTAINER -->
+        <div id="canvasContainer" class="relative flex-1 w-full h-full min-h-[270px] flex items-center justify-center">
+            <canvas id="dartCanvas" class="w-full h-full block cursor-crosshair rounded-2xl"></canvas>
+
+            <!-- Floating Hit Callout -->
+            <div id="calloutContainer" class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30"></div>
+
+            <!-- Throw Instruction Pill (Bottom of Canvas) -->
+            <div id="throwHintPill" class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/75 border border-amber-500/40 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs text-amber-100/90 backdrop-blur-sm whitespace-nowrap shadow-lg transition-opacity duration-300">
+                Drag anywhere to aim & pull back, release to throw!
+            </div>
+        </div>
+
+        <!-- RIGHT / BOTTOM: CHALKBOARD SCOREBOARD & CONTROLS -->
+        <aside class="w-full lg:w-[360px] xl:w-[390px] shrink-0 chalkboard-panel rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2.5 z-10">
+            
+            <!-- Mobile Turn Banner + Darts Left -->
+            <div class="flex md:hidden items-center justify-between border-b border-emerald-900/60 pb-2">
+                <span id="mobileTurnBanner" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Player 1's Turn</span>
+                <div id="mobileDartsIcons" class="flex items-center gap-1.5"></div>
+            </div>
+
+            <!-- Player Score Cards (01 & High Score Mode) -->
+            <div id="standardScoreView" class="grid grid-cols-2 gap-2.5">
+                <!-- Player 1 Card -->
+                <div id="p1Card" class="rounded-xl p-2.5 sm:p-3 bg-emerald-950/50 border-2 border-amber-400 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span id="p1NameLabel" class="text-xs sm:text-sm font-bold text-amber-200 truncate">Player 1</span>
+                        <span id="p1ActiveDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    </div>
+                    <div id="p1ScoreVal" class="text-2xl sm:text-4xl font-black text-white tracking-tight mt-0.5">501</div>
+                    <div id="p1SubVal" class="text-[11px] text-emerald-300/80 mt-0.5">Avg: 0.0</div>
+                </div>
+
+                <!-- Player 2 / CPU Card -->
+                <div id="p2Card" class="rounded-xl p-2.5 sm:p-3 bg-stone-900/60 border-2 border-transparent opacity-75 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span id="p2NameLabel" class="text-xs sm:text-sm font-bold text-stone-300 truncate">CPU (Regular)</span>
+                        <span id="p2ActiveDot" class="w-2 h-2 rounded-full bg-amber-400 hidden"></span>
+                    </div>
+                    <div id="p2ScoreVal" class="text-2xl sm:text-4xl font-black text-white tracking-tight mt-0.5">501</div>
+                    <div id="p2SubVal" class="text-[11px] text-stone-400 mt-0.5">Avg: 0.0</div>
+                </div>
+            </div>
+
+            <!-- Cricket Scoreboard View -->
+            <div id="cricketScoreView" class="hidden flex-col">
+                <div class="grid grid-cols-3 text-center text-xs font-bold pb-1.5 border-b border-emerald-800/60">
+                    <div id="crkP1Header" class="text-amber-300 truncate px-1">Player 1</div>
+                    <div class="text-emerald-400/80 uppercase tracking-wider">Target</div>
+                    <div id="crkP2Header" class="text-stone-300 truncate px-1">CPU</div>
+                </div>
+                <div id="cricketRows" class="divide-y divide-emerald-900/40 text-xs sm:text-sm">
+                    <!-- Rows 20, 19, 18, 17, 16, 15, Bull generated by JS -->
+                </div>
+                <div class="grid grid-cols-3 text-center font-black text-base sm:text-lg pt-1.5 mt-1 border-t border-emerald-700/70 bg-black/25 rounded-lg py-1">
+                    <div id="crkP1Points" class="text-amber-300">0</div>
+                    <div class="text-[11px] uppercase tracking-widest text-emerald-400 self-center">PTS</div>
+                    <div id="crkP2Points" class="text-stone-200">0</div>
+                </div>
+            </div>
+
+            <!-- Current Turn Darts Log & Checkout Hint -->
+            <div class="bg-black/40 rounded-xl p-2.5 border border-emerald-900/50">
+                <div class="flex items-center justify-between text-[11px] text-emerald-200/75 mb-1.5">
+                    <span class="font-semibold uppercase tracking-wider">Current Visit</span>
+                    <span id="visitTotalBadge" class="font-bold text-amber-300">Turn Total: 0</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div id="dartSlot0" class="h-8 rounded-lg bg-stone-900/90 border border-stone-700/70 flex items-center justify-center text-xs font-bold text-stone-400">-</div>
+                    <div id="dartSlot1" class="h-8 rounded-lg bg-stone-900/90 border border-stone-700/70 flex items-center justify-center text-xs font-bold text-stone-400">-</div>
+                    <div id="dartSlot2" class="h-8 rounded-lg bg-stone-900/90 border border-stone-700/70 flex items-center justify-center text-xs font-bold text-stone-400">-</div>
+                </div>
+
+                <!-- Checkout Suggestion Box -->
+                <div id="checkoutBox" class="hidden mt-2 pt-2 border-t border-emerald-900/50 flex items-center justify-between text-xs">
+                    <span class="text-emerald-300 font-semibold">Checkout:</span>
+                    <span id="checkoutHintText" class="font-extrabold text-amber-300 tracking-wide">T20 • T20 • BULL</span>
+                </div>
+            </div>
+
+            <!-- Next Turn / Collect Darts Button (visible when turn completes or for instant skip) -->
+            <button id="btnNextTurn" class="hidden w-full btn-brass py-2.5 rounded-xl font-extrabold text-sm uppercase tracking-wider shadow-lg">
+                Collect Darts & Next Turn
+            </button>
+        </aside>
+    </main>
+
+    <!-- NEW GAME / SETTINGS MODAL -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="chalkboard-panel w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-2xl border-2 border-amber-600/70">
+            <div class="text-center mb-5">
+                <h2 class="font-pub text-2xl sm:text-3xl font-black text-amber-300 tracking-wide">MATCH SETUP</h2>
+                <p class="text-xs text-emerald-200/75 mt-1">Choose your pub rules & opponent</p>
+            </div>
+
+            <!-- Game Mode Selection -->
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-amber-200/90 mb-2">Game Mode</label>
+                <div class="grid grid-cols-2 gap-2" id="modeSelectorGroup">
+                    <button type="button" data-mode="501" class="btn-wood active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold">501</button>
+                    <button type="button" data-mode="301" class="btn-wood py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold">301</button>
+                    <button type="button" data-mode="cricket" class="btn-wood py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold">Cricket</button>
+                    <button type="button" data-mode="highscore" class="btn-wood py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold">High Score (10 Rds)</button>
+                </div>
+            </div>
+
+            <!-- Double Out Option (for 501 / 301) -->
+            <div id="doubleOutRow" class="mb-4 flex items-center justify-between bg-black/35 p-3 rounded-xl border border-emerald-900/60">
+                <div>
+                    <div class="text-xs sm:text-sm font-bold text-white">Double Out Finish</div>
+                    <div class="text-[11px] text-emerald-300/75">Must finish exact 0 on a Double or Bullseye</div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="chkDoubleOut" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-stone-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+            </div>
+
+            <!-- Opponent / Player Mode -->
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-amber-200/90 mb-2">Players</label>
+                <div class="grid grid-cols-3 gap-2" id="opponentSelectorGroup">
+                    <button type="button" data-opp="solo" class="btn-wood py-2 px-2 rounded-xl text-xs font-bold">Solo Practice</button>
+                    <button type="button" data-opp="cpu" class="btn-wood active py-2 px-2 rounded-xl text-xs font-bold">vs. CPU</button>
+                    <button type="button" data-opp="2p" class="btn-wood py-2 px-2 rounded-xl text-xs font-bold">2 Players</button>
+                </div>
+            </div>
+
+            <!-- CPU Difficulty (Visible only when vs. CPU) -->
+            <div id="cpuDiffRow" class="mb-5">
+                <label class="block text-xs font-bold uppercase tracking-wider text-amber-200/90 mb-2">CPU Skill Level</label>
+                <div class="grid grid-cols-3 gap-2" id="cpuDiffGroup">
+                    <button type="button" data-diff="casual" class="btn-wood py-2 px-2 rounded-xl text-xs font-bold">Casual</button>
+                    <button type="button" data-diff="regular" class="btn-wood active py-2 px-2 rounded-xl text-xs font-bold">Pub Regular</button>
+                    <button type="button" data-diff="pro" class="btn-wood py-2 px-2 rounded-xl text-xs font-bold">Pro</button>
+                </div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button id="btnCancelSettings" class="hidden flex-1 btn-wood py-3 rounded-xl text-sm font-bold">Resume</button>
+                <button id="btnStartMatch" class="flex-1 btn-brass py-3 rounded-xl text-sm sm:text-base font-black uppercase tracking-wider">Start Match</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VICTORY / GAME OVER MODAL -->
+    <div id="victoryModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="chalkboard-panel w-full max-w-sm rounded-2xl p-6 text-center border-2 border-amber-400 shadow-2xl">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center shadow-lg">
+                <svg class="w-9 h-9 text-stone-950" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                </svg>
+            </div>
+            <h2 id="victoryTitle" class="font-pub text-2xl sm:text-3xl font-black text-amber-300">GAME SHOT!</h2>
+            <p id="victorySubtitle" class="text-sm text-emerald-100 mt-1 font-semibold">Player 1 wins the match!</p>
+            
+            <div id="victoryStats" class="my-4 bg-black/40 rounded-xl p-3 text-xs text-emerald-200/90 space-y-1 border border-emerald-800/60">
+                <!-- Populated by JS -->
+            </div>
+
+            <div class="flex gap-2.5 mt-4">
+                <button id="btnVictoryChangeMode" class="flex-1 btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold">Change Mode</button>
+                <button id="btnPlayAgain" class="flex-1 btn-brass py-2.5 rounded-xl text-xs sm:text-sm font-black uppercase">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * SYNTHESIZED WEB AUDIO ENGINE (No external audio files required)
+         * ============================================================================
+         */
+        class PubAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Swoosh sound when dart is thrown
+            playThrow() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.18;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(600, now);
+                filter.frequency.exponentialRampToValueAtTime(1800, now + 0.14);
+                filter.Q.value = 1.8;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.22, now + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // Crisp sisal/cork thud when hitting the board
+            playCorkThud(intensity = 1) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Low punch oscillator
+                const osc = this.ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(145, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.55 * intensity, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+
+                // Short crisp bristle transient
+                const bufLen = this.ctx.sampleRate * 0.04;
+                const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+                const ch = buf.getChannelData(0);
+                for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.3));
+                const nSrc = this.ctx.createBufferSource();
+                nSrc.buffer = buf;
+                const nGain = this.ctx.createGain();
+                nGain.gain.setValueAtTime(0.25 * intensity, now);
+                nSrc.connect(nGain);
+                nGain.connect(this.ctx.destination);
+                nSrc.start(now);
+            }
+
+            // Metallic wire clink / bounce-out
+            playWireClink() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const freqs = [1950, 3120, 4480];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now);
+                    osc.frequency.exponentialRampToValueAtTime(f * 0.92, now + 0.16);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.14 / (idx + 1), now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.17);
+                });
+            }
+
+            // Rewarding chime for Triples & Bullseyes
+            playSpecialChime(isBullseye = false) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = isBullseye ? [587.33, 880, 1174.66] : [523.25, 783.99];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.055);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.001, now + i * 0.055);
+                    gain.gain.linearRampToValueAtTime(0.18, now + i * 0.055 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.45);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.055);
+                    osc.stop(now + i * 0.055 + 0.46);
+                });
+            }
+
+            // Bust / Miss buzzer
+            playBust() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 500;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+
+            // Victory Fanfare
+            playVictoryFanfare() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, t: 0.00, d: 0.14 },
+                    { f: 659.25, t: 0.14, d: 0.14 },
+                    { f: 783.99, t: 0.28, d: 0.14 },
+                    { f: 1046.50, t: 0.44, d: 0.55 }
+                ];
+                melody.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.001, now + n.t);
+                    gain.gain.linearRampToValueAtTime(0.24, now + n.t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            }
+        }
+
+        const audio = new PubAudioEngine();
+
+        /**
+         * ============================================================================
+         * DARTBOARD GEOMETRY & SCORING CONSTANTS
+         * ============================================================================
+         */
+        // Clockwise order starting at 12 o'clock (20)
+        const BOARD_NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+        // Normalized radii relative to scoring outer edge (1.0 = outside of double ring)
+        const RADII = {
+            INNER_BULL: 0.038,   // 50 pts (Double Bull)
+            OUTER_BULL: 0.095,   // 25 pts (Single Bull)
+            TRIPLE_INNER: 0.575, // Inner edge of Triple ring
+            TRIPLE_OUTER: 0.635, // Outer edge of Triple ring
+            DOUBLE_INNER: 0.935, // Inner edge of Double ring
+            DOUBLE_OUTER: 1.000, // Outer edge of Double ring
+            BOARD_EDGE: 1.240    // Outer edge of black sisal surround
+        };
+
+        const CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 25];
+
+        // Common Checkout Hints for 01 games
+        const CHECKOUT_TABLE = {
+            170: "T20 • T20 • BULL", 167: "T20 • T19 • BULL", 164: "T20 • T18 • BULL",
+            161: "T20 • T17 • BULL", 160: "T20 • T20 • D20",  158: "T20 • T20 • D19",
+            157: "T20 • T19 • D20",  156: "T20 • T20 • D18",  155: "T20 • T19 • D19",
+            154: "T20 • T18 • D20",  153: "T20 • T19 • D18",  152: "T20 • T20 • D16",
+            151: "T20 • T17 • D20",  150: "T20 • T18 • D18",  148: "T20 • T16 • D20",
+            144: "T20 • T20 • D12",  141: "T20 • T19 • D12",  140: "T20 • T20 • D10",
+            136: "T20 • T20 • D8",   132: "T20 • T16 • D12",  130: "T20 • T18 • D8",
+            121: "T20 • T11 • D14",  120: "T20 • 20 • D20",   116: "T20 • 16 • D20",
+            110: "T20 • 10 • D20",   107: "T19 • 10 • D20",   104: "T18 • 10 • D20",
+            101: "T17 • 10 • D20",   100: "T20 • D20",        98: "T20 • D19",
+            96: "T20 • D18",         92: "T20 • D16",         90: "T18 • D18",
+            86: "T18 • D16",         84: "T20 • D12",         82: "BULL • D16",
+            80: "T20 • D10",         76: "T20 • D8",          72: "T16 • D12",
+            70: "T18 • D8",          68: "T20 • D4",          64: "T16 • D8",
+            60: "20 • D20",          56: "16 • D20",          52: "20 • D16",
+            50: "BULL (or 10 • D20)",48: "16 • D16",          44: "12 • D16",
+            40: "D20",               36: "D18",               32: "D16",
+            30: "D15",               28: "D14",               24: "D12",
+            20: "D10",               16: "D8",                12: "D6",
+            10: "D5",                8: "D4",                 6: "D3",
+            4: "D2",                 2: "D1"
+        };
+
+        /**
+         * ============================================================================
+         * GAME STATE & CONFIGURATION
+         * ============================================================================
+         */
+        const state = {
+            config: {
+                mode: '501',         // '501', '301', 'cricket', 'highscore'
+                doubleOut: true,
+                opponent: 'cpu',     // 'solo', 'cpu', '2p'
+                cpuDiff: 'regular'   // 'casual', 'regular', 'pro'
+            },
+            matchActive: false,
+            round: 1,
+            maxRounds: 10,           // Used for High Score mode
+            activePlayer: 0,         // 0 or 1
+            dartsRemaining: 3,
+            turnStartScore: 501,
+            turnStartCricket: null,
+            turnThrows: [],          // Array of throw result objects in current visit
+            stuckDarts: [],          // Darts currently stuck in the board [{nx, ny, color, angle, wobble, hit}]
+            flyingDart: null,        // Active projectile animation state
+            players: [],
+            turnTransitionTimer: null,
+            cpuTimer: null
+        };
+
+        // Canvas & Aiming Mechanics State
+        const boardView = {
+            canvas: null,
+            ctx: null,
+            width: 0,
+            height: 0,
+            cx: 0,
+            cy: 0,
+            scoringRadius: 100, // Pixel radius corresponding to 1.0 (outer double edge)
+            // Interactive Aiming State
+            isAiming: false,
+            aimNX: 0,           // Normalized board X of aim reticle
+            aimNY: 0,           // Normalized board Y of aim reticle
+            dragStartX: 0,
+            dragStartY: 0,
+            dragCurrentX: 0,
+            dragCurrentY: 0,
+            power: 0.78,        // 0.0 to 1.0 (sweet spot ~ 0.78)
+            swayPhase: 0,
+            lastTime: 0
+        };
+
+        /**
+         * ============================================================================
+         * SCORE EVALUATION FROM NORMALIZED BOARD COORDINATES (nx, ny)
+         * ============================================================================
+         */
+        function evaluateHit(nx, ny) {
+            const dist = Math.hypot(nx, ny);
+
+            // Slight chance of wire deflection if landing dead-center on a wire boundary
+            const wireBoundaries = [
+                RADII.INNER_BULL,
+                RADII.OUTER_BULL,
+                RADII.TRIPLE_INNER,
+                RADII.TRIPLE_OUTER,
+                RADII.DOUBLE_INNER,
+                RADII.DOUBLE_OUTER
+            ];
+            for (const b of wireBoundaries) {
+                if (Math.abs(dist - b) < 0.0022 && Math.random() < 0.22) {
+                    return {
+                        points: 0,
+                        baseNumber: 0,
+                        multiplier: 0,
+                        label: 'BOUNCE OUT',
+                        isDouble: false,
+                        isTriple: false,
+                        isBull: false,
+                        bounced: true
+                    };
+                }
+            }
+
+            // Inner Bullseye (50)
+            if (dist <= RADII.INNER_BULL) {
+                return {
+                    points: 50,
+                    baseNumber: 25,
+                    multiplier: 2,
+                    label: 'BULL',
+                    isDouble: true,
+                    isTriple: false,
+                    isBull: true,
+                    bounced: false
+                };
+            }
+
+            // Outer Bull (25)
+            if (dist <= RADII.OUTER_BULL) {
+                return {
+                    points: 25,
+                    baseNumber: 25,
+                    multiplier: 1,
+                    label: '25',
+                    isDouble: false,
+                    isTriple: false,
+                    isBull: true,
+                    bounced: false
+                };
+            }
+
+            // Outside Double Ring = Miss / Out of bounds
+            if (dist > RADII.DOUBLE_OUTER) {
+                return {
+                    points: 0,
+                    baseNumber: 0,
+                    multiplier: 0,
+                    label: 'MISS',
+                    isDouble: false,
+                    isTriple: false,
+                    isBull: false,
+                    bounced: false
+                };
+            }
+
+            // Calculate angle starting at 12 o'clock (0 rad at top, clockwise positive)
+            let angle = Math.atan2(nx, -ny); // -ny because canvas Y goes down
+            if (angle < 0) angle += Math.PI * 2;
+
+            // Each wedge is 18 degrees (PI/10 radians), centered on its number
+            const wedgeAngle = (Math.PI * 2) / 20;
+            const shiftedAngle = (angle + wedgeAngle / 2) % (Math.PI * 2);
+            const sectorIndex = Math.floor(shiftedAngle / wedgeAngle);
+            const baseNumber = BOARD_NUMBERS[sectorIndex];
+
+            if (dist >= RADII.TRIPLE_INNER && dist <= RADII.TRIPLE_OUTER) {
+                return {
+                    points: baseNumber * 3,
+                    baseNumber,
+                    multiplier: 3,
+                    label: `T${baseNumber}`,
+                    isDouble: false,
+                    isTriple: true,
+                    isBull: false,
+                    bounced: false
+                };
+            }
+
+            if (dist >= RADII.DOUBLE_INNER && dist <= RADII.DOUBLE_OUTER) {
+                return {
+                    points: baseNumber * 2,
+                    baseNumber,
+                    multiplier: 2,
+                    label: `D${baseNumber}`,
+                    isDouble: true,
+                    isTriple: false,
+                    isBull: false,
+                    bounced: false
+                };
+            }
+
+            return {
+                points: baseNumber,
+                baseNumber,
+                multiplier: 1,
+                label: `${baseNumber}`,
+                isDouble: false,
+                isTriple: false,
+                isBull: false,
+                bounced: false
+            };
+        }
+
+        /**
+         * ============================================================================
+         * MATCH INITIALIZATION & RULES ENGINE
+         * ============================================================================
+         */
+        function startNewMatch() {
+            clearTimeout(state.turnTransitionTimer);
+            clearTimeout(state.cpuTimer);
+
+            const { mode, doubleOut, opponent, cpuDiff } = state.config;
+            const startScore = mode === '501' ? 501 : (mode === '301' ? 301 : 0);
+
+            const createPlayer = (name, isCPU) => ({
+                name,
+                isCPU,
+                score: startScore,
+                totalPointsScored: 0,
+                dartsThrown: 0,
+                cricketMarks: { 20: 0, 19: 0, 18: 0, 17: 0, 16: 0, 15: 0, 25: 0 }
+            });
+
+            state.players = [createPlayer('Player 1', false)];
+            if (opponent === 'cpu') {
+                const diffName = cpuDiff === 'casual' ? 'Casual' : (cpuDiff === 'regular' ? 'Regular' : 'Pro');
+                state.players.push(createPlayer(`CPU (${diffName})`, true));
+            } else if (opponent === '2p') {
+                state.players.push(createPlayer('Player 2', false));
+            }
+
+            state.matchActive = true;
+            state.round = 1;
+            state.activePlayer = 0;
+            state.dartsRemaining = 3;
+            state.turnThrows = [];
+            state.stuckDarts = [];
+            state.flyingDart = null;
+            state.turnStartScore = startScore;
+            state.turnStartCricket = JSON.parse(JSON.stringify(state.players[0].cricketMarks));
+
+            document.getElementById('settingsModal').classList.add('hidden');
+            document.getElementById('victoryModal').classList.add('hidden');
+            document.getElementById('btnNextTurn').classList.add('hidden');
+
+            updateHUD();
+        }
+
+        function processDartImpact(nx, ny, dartColor) {
+            const hit = evaluateHit(nx, ny);
+            const player = state.players[state.activePlayer];
+            player.dartsThrown++;
+            state.dartsRemaining--;
+
+            // Handle Bounce Out
+            if (hit.bounced) {
+                audio.playWireClink();
+                showCallout('WIRE BOUNCE!', 'text-rose-400');
+                state.turnThrows.push(hit);
+                updateHUD();
+                checkTurnCompletion();
+                return;
+            }
+
+            // Stick dart into the board
+            state.stuckDarts.push({
+                nx,
+                ny,
+                color: dartColor,
+                angle: (Math.random() - 0.5) * 0.45 + (nx * 0.35),
+                wobbleTime: 1.0, // Triggers wobble decay in render loop
+                hit
+            });
+
+            // Audio & Callouts for notable hits
+            if (hit.points === 50) {
+                audio.playCorkThud(1.1);
+                audio.playSpecialChime(true);
+                showCallout('BULLSEYE! 50', 'text-amber-300');
+            } else if (hit.points === 25) {
+                audio.playCorkThud(1.0);
+                showCallout('OUTER BULL 25', 'text-emerald-300');
+            } else if (hit.isTriple) {
+                audio.playCorkThud(1.05);
+                audio.playSpecialChime(false);
+                showCallout(`TRIPLE ${hit.baseNumber}!`, 'text-amber-300');
+            } else if (hit.isDouble) {
+                audio.playCorkThud(1.0);
+                showCallout(`DOUBLE ${hit.baseNumber}`, 'text-emerald-300');
+            } else if (hit.points === 0) {
+                audio.playCorkThud(0.7);
+                showCallout('MISS', 'text-stone-400');
+            } else {
+                audio.playCorkThud(0.95);
+            }
+
+            state.turnThrows.push(hit);
+
+            // Apply Mode-Specific Scoring Rules
+            const mode = state.config.mode;
+
+            if (mode === '501' || mode === '301') {
+                const newScore = player.score - hit.points;
+                const mustDouble = state.config.doubleOut;
+
+                // Check Bust Conditions
+                const isBust = newScore < 0 || (mustDouble && newScore === 1) || (mustDouble && newScore === 0 && !hit.isDouble);
+
+                if (isBust) {
+                    audio.playBust();
+                    showCallout('BUST!', 'text-rose-500');
+                    player.score = state.turnStartScore;
+                    state.dartsRemaining = 0; // End turn immediately on bust
+                    updateHUD();
+                    scheduleNextTurn(1400);
+                    return;
+                }
+
+                player.score = newScore;
+                player.totalPointsScored += hit.points;
+
+                // Check Checkout Victory!
+                if (newScore === 0) {
+                    updateHUD();
+                    triggerVictory(player);
+                    return;
+                }
+            } else if (mode === 'highscore') {
+                player.score += hit.points;
+                player.totalPointsScored += hit.points;
+            } else if (mode === 'cricket') {
+                applyCricketHit(player, hit);
+                if (checkCricketVictory(player)) {
+                    updateHUD();
+                    triggerVictory(player);
+                    return;
+                }
+            }
+
+            updateHUD();
+            checkTurnCompletion();
+        }
+
+        function applyCricketHit(player, hit) {
+            if (!CRICKET_TARGETS.includes(hit.baseNumber)) return;
+            const target = hit.baseNumber;
+            const opponent = state.players.length > 1 ? state.players[1 - state.activePlayer] : null;
+            const oppClosed = opponent ? opponent.cricketMarks[target] >= 3 : true;
+
+            let marksToAdd = hit.multiplier;
+            const currentMarks = player.cricketMarks[target];
+
+            if (currentMarks < 3) {
+                const neededToClose = 3 - currentMarks;
+                if (marksToAdd <= neededToClose) {
+                    player.cricketMarks[target] += marksToAdd;
+                } else {
+                    player.cricketMarks[target] = 3;
+                    const extraMarks = marksToAdd - neededToClose;
+                    if (!oppClosed || !opponent) {
+                        player.score += extraMarks * target;
+                    }
+                }
+            } else {
+                // Already closed by active player -> score points if opponent hasn't closed it (or in solo)
+                if (!oppClosed || !opponent) {
+                    player.score += marksToAdd * target;
+                }
+            }
+        }
+
+        function checkCricketVictory(player) {
+            const allClosed = CRICKET_TARGETS.every(t => player.cricketMarks[t] >= 3);
+            if (!allClosed) return false;
+            if (state.players.length === 1) return true;
+            const opponent = state.players[1 - state.activePlayer];
+            return player.score >= opponent.score;
+        }
+
+        function checkTurnCompletion() {
+            if (!state.matchActive) return;
+
+            if (state.dartsRemaining <= 0) {
+                // Check High Score end of match condition
+                if (state.config.mode === 'highscore') {
+                    const isLastPlayer = state.activePlayer === state.players.length - 1;
+                    if (isLastPlayer && state.round >= state.maxRounds) {
+                        let winner = state.players[0];
+                        if (state.players.length > 1 && state.players[1].score > state.players[0].score) {
+                            winner = state.players[1];
+                        } else if (state.players.length > 1 && state.players[1].score === state.players[0].score) {
+                            winner = null; // Tie
+                        }
+                        triggerVictory(winner);
+                        return;
+                    }
+                }
+
+                // Show manual button for quick skip, plus auto-advance after 1.35s so user can admire grouping
+                const nextBtn = document.getElementById('btnNextTurn');
+                nextBtn.classList.remove('hidden');
+                scheduleNextTurn(1450);
+            } else {
+                // If CPU still has darts left, queue next CPU throw
+                const activeP = state.players[state.activePlayer];
+                if (activeP && activeP.isCPU) {
+                    state.cpuTimer = setTimeout(() => executeCPUThrow(), 900);
+                }
+            }
+        }
+
+        function scheduleNextTurn(delayMs) {
+            clearTimeout(state.turnTransitionTimer);
+            state.turnTransitionTimer = setTimeout(() => {
+                advanceToNextTurn();
+            }, delayMs);
+        }
+
+        function advanceToNextTurn() {
+            if (!state.matchActive) return;
+            clearTimeout(state.turnTransitionTimer);
+            clearTimeout(state.cpuTimer);
+            document.getElementById('btnNextTurn').classList.add('hidden');
+
+            // Switch player & increment round when wrapping back to Player 1
+            if (state.players.length > 1) {
+                state.activePlayer = 1 - state.activePlayer;
+                if (state.activePlayer === 0) {
+                    state.round++;
+                }
+            } else {
+                state.round++;
+            }
+
+            const activeP = state.players[state.activePlayer];
+            state.dartsRemaining = 3;
+            state.turnThrows = [];
+            state.stuckDarts = [];
+            state.turnStartScore = activeP.score;
+            state.turnStartCricket = JSON.parse(JSON.stringify(activeP.cricketMarks));
+
+            updateHUD();
+
+            if (activeP.isCPU) {
+                state.cpuTimer = setTimeout(() => executeCPUThrow(), 850);
+            }
+        }
+
+        function triggerVictory(winner) {
+            state.matchActive = false;
+            clearTimeout(state.turnTransitionTimer);
+            clearTimeout(state.cpuTimer);
+            audio.playVictoryFanfare();
+
+            const titleEl = document.getElementById('victoryTitle');
+            const subEl = document.getElementById('victorySubtitle');
+            const statsEl = document.getElementById('victoryStats');
+
+            if (!winner) {
+                titleEl.textContent = 'DRAW MATCH!';
+                subEl.textContent = 'Both players tied on points!';
+            } else {
+                titleEl.textContent = state.config.mode === 'highscore' ? 'FINAL SCORE!' : 'GAME SHOT!';
+                subEl.textContent = `${winner.name} wins the match!`;
+            }
+
+            statsEl.innerHTML = state.players.map(p => {
+                const avg = p.dartsThrown > 0 ? ((p.totalPointsScored / p.dartsThrown) * 3).toFixed(1) : '0.0';
+                const extra = state.config.mode === 'highscore' || state.config.mode === 'cricket'
+                    ? `Score: <strong class="text-amber-300">${p.score}</strong>`
+                    : `Remaining: <strong class="text-amber-300">${p.score}</strong>`;
+                return `<div class="flex justify-between py-0.5">
+                    <span class="font-bold text-white">${p.name}</span>
+                    <span>${extra} • 3-Dart Avg: <strong>${avg}</strong></span>
+                </div>`;
+            }).join('');
+
+            document.getElementById('victoryModal').classList.remove('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * SMART AI OPPONENT (Casual, Pub Regular, Pro)
+         * ============================================================================
+         */
+        function getPolarCoordsForTarget(number, ringType) {
+            if (number === 25) {
+                return { nx: 0, ny: ringType === 'double' ? 0 : 0.062 };
+            }
+            const idx = BOARD_NUMBERS.indexOf(number);
+            const angle = idx * ((Math.PI * 2) / 20); // 0 = top (20), clockwise
+            let r = 0.78; // Fat single bed
+            if (ringType === 'triple') r = (RADII.TRIPLE_INNER + RADII.TRIPLE_OUTER) / 2;
+            if (ringType === 'double') r = (RADII.DOUBLE_INNER + RADII.DOUBLE_OUTER) / 2;
+            return {
+                nx: Math.sin(angle) * r,
+                ny: -Math.cos(angle) * r
+            };
+        }
+
+        function chooseCPUTarget() {
+            const cpu = state.players[state.activePlayer];
+            const mode = state.config.mode;
+
+            if (mode === 'highscore') {
+                return getPolarCoordsForTarget(20, 'triple');
+            }
+
+            if (mode === 'cricket') {
+                const human = state.players[0];
+                // Find highest unclosed target for CPU
+                for (const t of CRICKET_TARGETS) {
+                    if (cpu.cricketMarks[t] < 3) {
+                        return getPolarCoordsForTarget(t, t === 25 ? 'double' : 'triple');
+                    }
+                }
+                // All closed: point on any target human hasn't closed if behind or tied
+                for (const t of CRICKET_TARGETS) {
+                    if (human.cricketMarks[t] < 3) {
+                        return getPolarCoordsForTarget(t, t === 25 ? 'double' : 'triple');
+                    }
+                }
+                return getPolarCoordsForTarget(20, 'triple');
+            }
+
+            // 501 or 301 Logic
+            const rem = cpu.score;
+            const dbl = state.config.doubleOut;
+
+            if (dbl) {
+                if (rem === 50) return getPolarCoordsForTarget(25, 'double');
+                if (rem <= 40 && rem % 2 === 0) return getPolarCoordsForTarget(rem / 2, 'double');
+                if (rem <= 40 && rem % 2 === 1) return getPolarCoordsForTarget(1, 'single');
+                if (rem <= 60) return getPolarCoordsForTarget(rem - 40, 'single');
+                if (rem === 170) return getPolarCoordsForTarget(20, 'triple');
+            } else {
+                if (rem === 50) return getPolarCoordsForTarget(25, 'double');
+                if (rem === 25) return getPolarCoordsForTarget(25, 'single');
+                if (rem <= 20) return getPolarCoordsForTarget(rem, 'single');
+                if (rem <= 40 && rem % 2 === 0) return getPolarCoordsForTarget(rem / 2, 'double');
+                if (rem <= 60 && rem % 3 === 0) return getPolarCoordsForTarget(rem / 3, 'triple');
+            }
+
+            return getPolarCoordsForTarget(20, 'triple');
+        }
+
+        function executeCPUThrow() {
+            if (!state.matchActive || state.flyingDart) return;
+            const cpu = state.players[state.activePlayer];
+            if (!cpu || !cpu.isCPU || state.dartsRemaining <= 0) return;
+
+            const target = chooseCPUTarget();
+            const spreadMap = {
+                casual: 0.24,
+                regular: 0.125,
+                pro: 0.048
+            };
+            const sigma = spreadMap[state.config.cpuDiff] || 0.13;
+
+            // Gaussian-like dispersion
+            const randNorm = () => ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2;
+            const finalNX = target.nx + randNorm() * sigma * 1.45;
+            const finalNY = target.ny + randNorm() * sigma * 1.45;
+
+            launchDartAnimation(finalNX, finalNY, '#38bdf8');
+        }
+
+        /**
+         * ============================================================================
+         * THROW LAUNCH & 3D PERSPECTIVE FLIGHT ANIMATION
+         * ============================================================================
+         */
+        function launchDartAnimation(targetNX, targetNY, color = '#f59e0b') {
+            if (state.flyingDart || !state.matchActive) return;
+
+            audio.playThrow();
+            document.getElementById('throwHintPill').style.opacity = '0';
+
+            state.flyingDart = {
+                startNX: targetNX * 0.25,
+                startNY: 1.55, // Starts from bottom foreground
+                targetNX,
+                targetNY,
+                progress: 0,
+                duration: 0.34, // Seconds
+                color
+            };
+        }
+
+        /**
+         * ============================================================================
+         * CANVAS RENDERING (PUB BACKDROP, SISAL BOARD, WIRES, DARTS, AIM RETICLE)
+         * ============================================================================
+         */
+        function resizeCanvas() {
+            const container = document.getElementById('canvasContainer');
+            const canvas = boardView.canvas;
+            if (!container || !canvas) return;
+
+            const rect = container.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            boardView.width = rect.width;
+            boardView.height = rect.height;
+
+            boardView.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            boardView.cx = rect.width / 2;
+            boardView.cy = rect.height / 2;
+            const minDim = Math.min(rect.width, rect.height);
+            // Leave comfortable margin around the black surround + number ring
+            boardView.scoringRadius = (minDim * 0.46) / RADII.BOARD_EDGE;
+        }
+
+        function drawDartboard(ctx, cx, cy, R) {
+            ctx.save();
+
+            // 1. Pub Cabinet / Backboard Shadow
+            ctx.beginPath();
+            ctx.arc(cx, cy + 8, R * (RADII.BOARD_EDGE + 0.03), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.fill();
+
+            // 2. Classic Black Sisal Surround + Brass Outer Rim
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * RADII.BOARD_EDGE, 0, Math.PI * 2);
+            const surroundGrad = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * RADII.BOARD_EDGE);
+            surroundGrad.addColorStop(0, '#1c1917');
+            surroundGrad.addColorStop(1, '#0c0a09');
+            ctx.fillStyle = surroundGrad;
+            ctx.fill();
+
+            ctx.lineWidth = Math.max(2, R * 0.015);
+            ctx.strokeStyle = '#b45309';
+            ctx.stroke();
+
+            // 3. Twenty Pie Wedges (Single, Triple, Double Beds)
+            const wedgeAngle = (Math.PI * 2) / 20;
+            const startOffset = -Math.PI / 2 - wedgeAngle / 2; // Center 20 at top (-PI/2)
+
+            const colorCream = '#f3e7ce';
+            const colorBlack = '#18181b';
+            const colorRed = '#dc2626';
+            const colorGreen = '#15803d';
+
+            for (let i = 0; i < 20; i++) {
+                const a0 = startOffset + i * wedgeAngle;
+                const a1 = a0 + wedgeAngle;
+                const isEven = i % 2 === 0; // Index 0 is 20 (Black + Red)
+
+                const singleFill = isEven ? colorBlack : colorCream;
+                const ringFill = isEven ? colorRed : colorGreen;
+
+                // Outer Double Ring
+                drawRingSector(ctx, cx, cy, R * RADII.DOUBLE_INNER, R * RADII.DOUBLE_OUTER, a0, a1, ringFill);
+                // Outer Single Bed
+                drawRingSector(ctx, cx, cy, R * RADII.TRIPLE_OUTER, R * RADII.DOUBLE_INNER, a0, a1, singleFill);
+                // Triple Ring
+                drawRingSector(ctx, cx, cy, R * RADII.TRIPLE_INNER, R * RADII.TRIPLE_OUTER, a0, a1, ringFill);
+                // Inner Single Bed
+                drawRingSector(ctx, cx, cy, R * RADII.OUTER_BULL, R * RADII.TRIPLE_INNER, a0, a1, singleFill);
+            }
+
+            // 4. Outer Bull (25 - Green) & Inner Bullseye (50 - Red)
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * RADII.OUTER_BULL, 0, Math.PI * 2);
+            ctx.fillStyle = colorGreen;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * RADII.INNER_BULL, 0, Math.PI * 2);
+            ctx.fillStyle = colorRed;
+            ctx.fill();
+
+            // 5. Realistic Steel Wire Spider (Dividers & Rings)
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = Math.max(1, R * 0.0055);
+            ctx.shadowColor = 'rgba(0,0,0,0.6)';
+            ctx.shadowBlur = 2;
+
+            // Radial wires
+            for (let i = 0; i < 20; i++) {
+                const a = startOffset + i * wedgeAngle;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * R * RADII.OUTER_BULL, cy + Math.sin(a) * R * RADII.OUTER_BULL);
+                ctx.lineTo(cx + Math.cos(a) * R * RADII.DOUBLE_OUTER, cy + Math.sin(a) * R * RADII.DOUBLE_OUTER);
+                ctx.stroke();
+            }
+
+            // Concentric wire rings
+            [RADII.INNER_BULL, RADII.OUTER_BULL, RADII.TRIPLE_INNER, RADII.TRIPLE_OUTER, RADII.DOUBLE_INNER, RADII.DOUBLE_OUTER].forEach(rad => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, R * rad, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.shadowBlur = 0;
+
+            // 6. Wire Number Ring & Crisp White/Silver Numbers
+            const numRadius = R * 1.12;
+            const fontSize = Math.max(12, Math.round(R * 0.105));
+            ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i < 20; i++) {
+                const centerAngle = -Math.PI / 2 + i * wedgeAngle;
+                const nx = cx + Math.cos(centerAngle) * numRadius;
+                const ny = cy + Math.sin(centerAngle) * numRadius;
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                ctx.shadowBlur = 4;
+                ctx.fillText(BOARD_NUMBERS[i].toString(), nx, ny);
+            }
+            ctx.shadowBlur = 0;
+
+            // Subtle overhead pub spotlight sheen
+            const sheen = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.3, R * 0.05, cx, cy, R * RADII.BOARD_EDGE);
+            sheen.addColorStop(0, 'rgba(255, 248, 220, 0.11)');
+            sheen.addColorStop(1, 'rgba(0, 0, 0, 0.18)');
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * RADII.BOARD_EDGE, 0, Math.PI * 2);
+            ctx.fillStyle = sheen;
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawRingSector(ctx, cx, cy, rInner, rOuter, a0, a1, fillStyle) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, rOuter, a0, a1);
+            ctx.arc(cx, cy, rInner, a1, a0, true);
+            ctx.closePath();
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+        }
+
+        function drawStuckDart(ctx, dart, cx, cy, R) {
+            const x = cx + dart.nx * R;
+            const y = cy + dart.ny * R;
+            const scale = R / 210;
+
+            // Wobble offset when recently landed
+            const wobbleOffset = dart.wobbleTime > 0
+                ? Math.sin(dart.wobbleTime * 38) * dart.wobbleTime * 0.18
+                : 0;
+            const tilt = dart.angle + wobbleOffset;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Drop shadow cast onto dartboard sisal
+            ctx.save();
+            ctx.rotate(tilt + 0.35);
+            ctx.beginPath();
+            ctx.ellipse(0, 14 * scale, 3 * scale, 18 * scale, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.fill();
+            ctx.restore();
+
+            // Dart Barrel & Flight viewed at perspective angle
+            ctx.rotate(tilt);
+
+            // Steel Point entering sisal
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.2 * scale, 0, Math.PI * 2);
+            ctx.fillStyle = '#09090b';
+            ctx.fill();
+
+            // Knurled Tungsten Barrel
+            const barrelGrad = ctx.createLinearGradient(-3 * scale, 0, 3 * scale, 0);
+            barrelGrad.addColorStop(0, '#71717a');
+            barrelGrad.addColorStop(0.5, '#f4f4f5');
+            barrelGrad.addColorStop(1, '#3f3f46');
+            ctx.fillStyle = barrelGrad;
+            ctx.beginPath();
+            ctx.roundRect(-2.6 * scale, 2 * scale, 5.2 * scale, 18 * scale, 2 * scale);
+            ctx.fill();
+
+            // Shaft
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(-1.5 * scale, 19 * scale, 3 * scale, 12 * scale);
+
+            // Colored Flight (4-vane cross appearance)
+            ctx.fillStyle = dart.color;
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 1;
+
+            // Horizontal wings
+            ctx.beginPath();
+            ctx.moveTo(0, 26 * scale);
+            ctx.lineTo(-11 * scale, 35 * scale);
+            ctx.lineTo(-8 * scale, 43 * scale);
+            ctx.lineTo(0, 39 * scale);
+            ctx.lineTo(8 * scale, 43 * scale);
+            ctx.lineTo(11 * scale, 35 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Vertical vane highlight
+            ctx.beginPath();
+            ctx.moveTo(0, 25 * scale);
+            ctx.lineTo(0, 42 * scale);
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = 1.6 * scale;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawFlyingDart(ctx, fDart, cx, cy, R) {
+            // Ease-out flight curve with slight parabolic arc
+            const t = fDart.progress;
+            const ease = 1 - Math.pow(1 - t, 2.2);
+
+            const curNX = fDart.startNX + (fDart.targetNX - fDart.startNX) * ease;
+            const arcLift = Math.sin(t * Math.PI) * 0.24; // Arcs slightly upward mid-flight
+            const curNY = fDart.startNY + (fDart.targetNY - fDart.startNY) * ease - arcLift;
+
+            const x = cx + curNX * R;
+            const y = cy + curNY * R;
+
+            // Perspective scaling: huge near camera (t=0), shrinks to board scale (t=1)
+            const perspectiveScale = (R / 210) * (2.6 - 1.6 * ease);
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(perspectiveScale, perspectiveScale);
+
+            // Flight fins
+            ctx.fillStyle = fDart.color;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(-14, 14);
+            ctx.lineTo(0, 8);
+            ctx.lineTo(14, 14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Barrel center
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#e4e4e7';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawAimingOverlay(ctx, cx, cy, R) {
+            if (!boardView.isAiming) return;
+
+            const ax = cx + boardView.aimNX * R;
+            const ay = cy + boardView.aimNY * R;
+
+            ctx.save();
+
+            // Aiming Reticle Ring
+            const pulse = 1 + Math.sin(performance.now() * 0.012) * 0.08;
+            ctx.beginPath();
+            ctx.arc(ax, ay, 14 * pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Crosshair ticks
+            ctx.beginPath();
+            ctx.moveTo(ax - 20, ay); ctx.lineTo(ax - 8, ay);
+            ctx.moveTo(ax + 8, ay);  ctx.lineTo(ax + 20, ay);
+            ctx.moveTo(ax, ay - 20); ctx.lineTo(ax, ay - 8);
+            ctx.moveTo(ax, ay + 8);  ctx.lineTo(ax, ay + 20);
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.9)';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // Center dot
+            ctx.beginPath();
+            ctx.arc(ax, ay, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+
+            // Power / Pullback Gauge Arc around Reticle
+            const power = boardView.power;
+            const startAng = Math.PI * 0.75;
+            const endAng = startAng + (Math.PI * 1.5) * power;
+
+            // Color shifts from cyan (low) -> bright emerald/gold (sweet spot 0.65-0.88) -> red (overpower)
+            let gaugeColor = '#38bdf8';
+            if (power >= 0.62 && power <= 0.88) gaugeColor = '#4ade80';
+            else if (power > 0.88) gaugeColor = '#f87171';
+
+            ctx.beginPath();
+            ctx.arc(ax, ay, 23, startAng, endAng);
+            ctx.strokeStyle = gaugeColor;
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function renderLoop(timestamp) {
+            if (!boardView.lastTime) boardView.lastTime = timestamp;
+            const dt = Math.min((timestamp - boardView.lastTime) / 1000, 0.05);
+            boardView.lastTime = timestamp;
+
+            const { ctx, width, height, cx, cy, scoringRadius } = boardView;
+            ctx.clearRect(0, 0, width, height);
+
+            // Subtle natural hand sway while aiming
+            if (boardView.isAiming) {
+                boardView.swayPhase += dt * 3.4;
+                boardView.aimNX += Math.cos(boardView.swayPhase) * 0.0014;
+                boardView.aimNY += Math.sin(boardView.swayPhase * 1.3) * 0.0014;
+            }
+
+            // Update stuck dart wobble decay
+            for (const d of state.stuckDarts) {
+                if (d.wobbleTime > 0) {
+                    d.wobbleTime = Math.max(0, d.wobbleTime - dt * 1.8);
+                }
+            }
+
+            // Update flying dart projectile
+            if (state.flyingDart) {
+                state.flyingDart.progress += dt / state.flyingDart.duration;
+                if (state.flyingDart.progress >= 1) {
+                    const finished = state.flyingDart;
+                    state.flyingDart = null;
+                    processDartImpact(finished.targetNX, finished.targetNY, finished.color);
+                }
+            }
+
+            // Draw Board, Stuck Darts, Active Projectile, and Aim Reticle
+            drawDartboard(ctx, cx, cy, scoringRadius);
+
+            for (const d of state.stuckDarts) {
+                drawStuckDart(ctx, d, cx, cy, scoringRadius);
+            }
+
+            if (state.flyingDart) {
+                drawFlyingDart(ctx, state.flyingDart, cx, cy, scoringRadius);
+            }
+
+            drawAimingOverlay(ctx, cx, cy, scoringRadius);
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        /**
+         * ============================================================================
+         * POINTER / TOUCH THROWING MECHANICS
+         * ============================================================================
+         */
+        function canHumanThrow() {
+            if (!state.matchActive || state.flyingDart || state.dartsRemaining <= 0) return false;
+            const activeP = state.players[state.activePlayer];
+            return activeP && !activeP.isCPU;
+        }
+
+        function getCanvasRelativePos(clientX, clientY) {
+            const rect = boardView.canvas.getBoundingClientRect();
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function handlePointerDown(clientX, clientY) {
+            if (!canHumanThrow()) return;
+            audio.init();
+
+            const pos = getCanvasRelativePos(clientX, clientY);
+            boardView.isAiming = true;
+            boardView.dragStartX = pos.x;
+            boardView.dragStartY = pos.y;
+            boardView.dragCurrentX = pos.x;
+            boardView.dragCurrentY = pos.y;
+
+            // Place aim reticle directly where user pressed (clamped to board surround)
+            const rawNX = (pos.x - boardView.cx) / boardView.scoringRadius;
+            const rawNY = (pos.y - boardView.cy) / boardView.scoringRadius;
+            boardView.aimNX = Math.max(-1.15, Math.min(1.15, rawNX));
+            boardView.aimNY = Math.max(-1.15, Math.min(1.15, rawNY));
+            boardView.power = 0.75; // Default optimal throw power on quick tap/drag
+        }
+
+        function handlePointerMove(clientX, clientY) {
+            if (!boardView.isAiming) return;
+            const pos = getCanvasRelativePos(clientX, clientY);
+            const dx = pos.x - boardView.dragCurrentX;
+            const dy = pos.y - boardView.dragCurrentY;
+
+            // Fine-tune aim smoothly as user moves finger/mouse
+            boardView.aimNX += (dx / boardView.scoringRadius) * 0.85;
+            boardView.aimNY += (dy / boardView.scoringRadius) * 0.85;
+            boardView.aimNX = Math.max(-1.2, Math.min(1.2, boardView.aimNX));
+            boardView.aimNY = Math.max(-1.2, Math.min(1.2, boardView.aimNY));
+
+            boardView.dragCurrentX = pos.x;
+            boardView.dragCurrentY = pos.y;
+
+            // Adjust power gauge subtly based on vertical pull relative to start
+            const totalPullY = pos.y - boardView.dragStartY;
+            boardView.power = Math.max(0.35, Math.min(1.0, 0.75 + (totalPullY / 260) * 0.25));
+        }
+
+        function handlePointerUp() {
+            if (!boardView.isAiming) return;
+            boardView.isAiming = false;
+
+            if (!canHumanThrow()) return;
+
+            // Power deviation affects vertical elevation slightly (under-power drops slightly, over-power rises)
+            const powerErrorY = (0.75 - boardView.power) * 0.22;
+            // Realistic slight human release jitter
+            const jitterX = (Math.random() - 0.5) * 0.036;
+            const jitterY = (Math.random() - 0.5) * 0.036;
+
+            const finalNX = boardView.aimNX + jitterX;
+            const finalNY = boardView.aimNY + powerErrorY + jitterY;
+
+            const dartColor = state.activePlayer === 0 ? '#f59e0b' : '#38bdf8';
+            launchDartAnimation(finalNX, finalNY, dartColor);
+        }
+
+        /**
+         * ============================================================================
+         * HUD, SCOREBOARD & CALLOUT UPDATES
+         * ============================================================================
+         */
+        function showCallout(text, colorClass = 'text-amber-300') {
+            const container = document.getElementById('calloutContainer');
+            const el = document.createElement('div');
+            el.className = `font-pub font-black text-2xl sm:text-4xl tracking-wider drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] whitespace-nowrap callout-animate ${colorClass}`;
+            el.textContent = text;
+            container.innerHTML = '';
+            container.appendChild(el);
+        }
+
+        function renderDartIcons(containerId, remaining) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                const active = i < remaining;
+                html += `<svg class="w-4 h-4 sm:w-5 sm:h-5 transition-all ${active ? 'text-amber-400 scale-100' : 'text-stone-700 scale-90'}" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.71 3.29a1 1 0 0 0-1.42 0l-4.58 4.59-2.83-.71a1 1 0 0 0-.95.26L7.5 10.86l2.12 2.12-6.33 6.33a1 1 0 0 0 1.42 1.42l6.33-6.33 2.12 2.12 3.43-3.43a1 1 0 0 0 .26-.95l-.71-2.83 4.59-4.58a1 1 0 0 0-.02-1.44z"/>
+                </svg>`;
+            }
+            el.innerHTML = html;
+        }
+
+        function renderCricketMarksSVG(marks) {
+            if (marks <= 0) return '<span class="text-stone-600">•</span>';
+            if (marks === 1) {
+                return `<svg class="w-5 h-5 mx-auto text-amber-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><line x1="6" y1="18" x2="18" y2="6"/></svg>`;
+            }
+            if (marks === 2) {
+                return `<svg class="w-5 h-5 mx-auto text-amber-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><line x1="6" y1="18" x2="18" y2="6"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+            }
+            // 3+ (Closed: X inside Circle)
+            return `<svg class="w-5 h-5 mx-auto text-emerald-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none"><circle cx="12" cy="12" r="9"/><line x1="8" y1="16" x2="16" y2="8"/><line x1="8" y1="8" x2="16" y2="16"/></svg>`;
+        }
+
+        function updateHUD() {
+            const { mode, doubleOut } = state.config;
+            const modeLabel = mode === '501'
+                ? (doubleOut ? '501 DOUBLE OUT' : '501 STRAIGHT OUT')
+                : mode === '301'
+                    ? (doubleOut ? '301 DOUBLE OUT' : '301 STRAIGHT OUT')
+                    : mode === 'cricket'
+                        ? 'CRICKET'
+                        : 'HIGH SCORE';
+
+            document.getElementById('hudModeBadge').textContent = modeLabel;
+            document.getElementById('hudRoundText').textContent = mode === 'highscore'
+                ? `ROUND ${state.round} / ${state.maxRounds}`
+                : `ROUND ${state.round}`;
+
+            const activeP = state.players[state.activePlayer];
+            const turnText = activeP ? `${activeP.name}'s Turn` : '';
+            document.getElementById('hudTurnBanner').textContent = turnText;
+            document.getElementById('mobileTurnBanner').textContent = turnText;
+
+            renderDartIcons('desktopDartsIcons', state.dartsRemaining);
+            renderDartIcons('mobileDartsIcons', state.dartsRemaining);
+
+            // Toggle Standard vs Cricket Scoreboard
+            const stdView = document.getElementById('standardScoreView');
+            const crkView = document.getElementById('cricketScoreView');
+
+            if (mode === 'cricket') {
+                stdView.classList.add('hidden');
+                crkView.classList.remove('hidden');
+                crkView.classList.add('flex');
+
+                const p1 = state.players[0];
+                const p2 = state.players[1] || null;
+                document.getElementById('crkP1Header').textContent = p1.name;
+                document.getElementById('crkP2Header').textContent = p2 ? p2.name : 'Solo';
+                document.getElementById('crkP1Points').textContent = p1.score;
+                document.getElementById('crkP2Points').textContent = p2 ? p2.score : '-';
+
+                const rowsEl = document.getElementById('cricketRows');
+                rowsEl.innerHTML = CRICKET_TARGETS.map(t => {
+                    const label = t === 25 ? 'BULL' : t;
+                    const m1 = renderCricketMarksSVG(p1.cricketMarks[t]);
+                    const m2 = p2 ? renderCricketMarksSVG(p2.cricketMarks[t]) : '<span class="text-stone-600">-</span>';
+                    return `<div class="grid grid-cols-3 items-center text-center py-1">
+                        <div>${m1}</div>
+                        <div class="font-extrabold text-amber-200">${label}</div>
+                        <div>${m2}</div>
+                    </div>`;
+                }).join('');
+            } else {
+                crkView.classList.add('hidden');
+                crkView.classList.remove('flex');
+                stdView.classList.remove('hidden');
+
+                const p1 = state.players[0];
+                const p2 = state.players[1] || null;
+
+                // Update P1 Card
+                const p1Card = document.getElementById('p1Card');
+                document.getElementById('p1NameLabel').textContent = p1.name;
+                document.getElementById('p1ScoreVal').textContent = p1.score;
+                const p1Avg = p1.dartsThrown > 0 ? ((p1.totalPointsScored / p1.dartsThrown) * 3).toFixed(1) : '0.0';
+                document.getElementById('p1SubVal').textContent = `3-Dart Avg: ${p1Avg}`;
+
+                if (state.activePlayer === 0) {
+                    p1Card.className = 'rounded-xl p-2.5 sm:p-3 bg-emerald-950/60 border-2 border-amber-400 transition-all';
+                    document.getElementById('p1ActiveDot').classList.remove('hidden');
+                } else {
+                    p1Card.className = 'rounded-xl p-2.5 sm:p-3 bg-stone-900/60 border-2 border-transparent opacity-75 transition-all';
+                    document.getElementById('p1ActiveDot').classList.add('hidden');
+                }
+
+                // Update P2 Card (or hide in solo)
+                const p2Card = document.getElementById('p2Card');
+                if (!p2) {
+                    stdView.className = 'grid grid-cols-1 gap-2.5';
+                    p2Card.classList.add('hidden');
+                } else {
+                    stdView.className = 'grid grid-cols-2 gap-2.5';
+                    p2Card.classList.remove('hidden');
+                    document.getElementById('p2NameLabel').textContent = p2.name;
+                    document.getElementById('p2ScoreVal').textContent = p2.score;
+                    const p2Avg = p2.dartsThrown > 0 ? ((p2.totalPointsScored / p2.dartsThrown) * 3).toFixed(1) : '0.0';
+                    document.getElementById('p2SubVal').textContent = `3-Dart Avg: ${p2Avg}`;
+
+                    if (state.activePlayer === 1) {
+                        p2Card.className = 'rounded-xl p-2.5 sm:p-3 bg-emerald-950/60 border-2 border-amber-400 transition-all';
+                        document.getElementById('p2ActiveDot').classList.remove('hidden');
+                    } else {
+                        p2Card.className = 'rounded-xl p-2.5 sm:p-3 bg-stone-900/60 border-2 border-transparent opacity-75 transition-all';
+                        document.getElementById('p2ActiveDot').classList.add('hidden');
+                    }
+                }
+            }
+
+            // Current Visit 3-Dart Slots
+            let visitSum = 0;
+            for (let i = 0; i < 3; i++) {
+                const slot = document.getElementById(`dartSlot${i}`);
+                const t = state.turnThrows[i];
+                if (t) {
+                    visitSum += t.points;
+                    slot.textContent = t.label;
+                    slot.className = `h-8 rounded-lg border flex items-center justify-center text-xs font-extrabold ${
+                        t.bounced || t.points === 0
+                            ? 'bg-rose-950/50 border-rose-800/70 text-rose-300'
+                            : t.isTriple || t.points === 50
+                                ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                                : 'bg-emerald-950/70 border-emerald-700 text-emerald-200'
+                    }`;
+                } else {
+                    slot.textContent = '-';
+                    slot.className = 'h-8 rounded-lg bg-stone-900/90 border border-stone-700/70 flex items-center justify-center text-xs font-bold text-stone-500';
+                }
+            }
+            document.getElementById('visitTotalBadge').textContent = `Turn Total: ${visitSum}`;
+
+            // Checkout Hint for 501 / 301
+            const checkoutBox = document.getElementById('checkoutBox');
+            if ((mode === '501' || mode === '301') && activeP && activeP.score <= 170 && activeP.score >= 2) {
+                let hint = CHECKOUT_TABLE[activeP.score];
+                if (!hint && !state.config.doubleOut && activeP.score <= 20) {
+                    hint = `${activeP.score}`;
+                }
+                if (hint) {
+                    checkoutBox.classList.remove('hidden');
+                    document.getElementById('checkoutHintText').textContent = hint;
+                } else {
+                    checkoutBox.classList.add('hidden');
+                }
+            } else {
+                checkoutBox.classList.add('hidden');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * UI EVENT LISTENERS & INITIALIZATION
+         * ============================================================================
+         */
+        function setupUIListeners() {
+            // Mode selection buttons
+            document.querySelectorAll('#modeSelectorGroup button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#modeSelectorGroup button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.config.mode = btn.dataset.mode;
+
+                    const dblRow = document.getElementById('doubleOutRow');
+                    if (state.config.mode === '501' || state.config.mode === '301') {
+                        dblRow.classList.remove('hidden');
+                    } else {
+                        dblRow.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Opponent selection buttons
+            document.querySelectorAll('#opponentSelectorGroup button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#opponentSelectorGroup button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.config.opponent = btn.dataset.opp;
+
+                    const cpuRow = document.getElementById('cpuDiffRow');
+                    if (state.config.opponent === 'cpu') {
+                        cpuRow.classList.remove('hidden');
+                    } else {
+                        cpuRow.classList.add('hidden');
+                    }
+                });
+            });
+
+            // CPU Difficulty buttons
+            document.querySelectorAll('#cpuDiffGroup button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#cpuDiffGroup button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.config.cpuDiff = btn.dataset.diff;
+                });
+            });
+
+            document.getElementById('chkDoubleOut').addEventListener('change', (e) => {
+                state.config.doubleOut = e.target.checked;
+            });
+
+            document.getElementById('btnStartMatch').addEventListener('click', () => {
+                audio.init();
+                startNewMatch();
+            });
+
+            document.getElementById('btnCancelSettings').addEventListener('click', () => {
+                document.getElementById('settingsModal').classList.add('hidden');
+            });
+
+            document.getElementById('btnOpenSettings').addEventListener('click', () => {
+                if (state.matchActive) {
+                    document.getElementById('btnCancelSettings').classList.remove('hidden');
+                }
+                document.getElementById('settingsModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnRestart').addEventListener('click', () => {
+                startNewMatch();
+            });
+
+            document.getElementById('btnPlayAgain').addEventListener('click', () => {
+                startNewMatch();
+            });
+
+            document.getElementById('btnVictoryChangeMode').addEventListener('click', () => {
+                document.getElementById('victoryModal').classList.add('hidden');
+                document.getElementById('btnCancelSettings').classList.add('hidden');
+                document.getElementById('settingsModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnNextTurn').addEventListener('click', () => {
+                advanceToNextTurn();
+            });
+
+            document.getElementById('btnSoundToggle').addEventListener('click', () => {
+                const muted = audio.toggleMute();
+                document.getElementById('iconSoundOn').classList.toggle('hidden', muted);
+                document.getElementById('iconSoundOff').classList.toggle('hidden', !muted);
+            });
+
+            // Canvas Mouse & Touch Events
+            const canvas = boardView.canvas;
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 0) handlePointerDown(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                handlePointerMove(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', () => {
+                handlePointerUp();
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    e.preventDefault();
+                    handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchmove', (e) => {
+                if (boardView.isAiming && e.touches.length > 0) {
+                    e.preventDefault();
+                    handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchend', () => {
+                handlePointerUp();
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        window.onload = function () {
+            boardView.canvas = document.getElementById('dartCanvas');
+            boardView.ctx = boardView.canvas.getContext('2d');
+
+            resizeCanvas();
+            setupUIListeners();
+
+            // Pre-initialize background state so board looks alive behind setup modal
+            state.players = [
+                { name: 'Player 1', isCPU: false, score: 501, totalPointsScored: 0, dartsThrown: 0, cricketMarks: { 20:0,19:0,18:0,17:0,16:0,15:0,25:0 } },
+                { name: 'CPU (Regular)', isCPU: true, score: 501, totalPointsScored: 0, dartsThrown: 0, cricketMarks: { 20:0,19:0,18:0,17:0,16:0,15:0,25:0 } }
+            ];
+            updateHUD();
+
+            requestAnimationFrame(renderLoop);
+        };
+    </script>
+</body>
+</html>
