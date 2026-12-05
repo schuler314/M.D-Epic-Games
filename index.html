@@ -44,8 +44,8 @@
 
         /* QR code image sizing inside containers */
         #qrcode-mini img, #qrcode-mini canvas {
-            width: 28px !important;
-            height: 28px !important;
+            width: 22px !important;
+            height: 22px !important;
             display: block;
         }
         #qrcode-large img, #qrcode-large canvas {
@@ -98,7 +98,7 @@
         }
 
         /* ----------------------------------------------------------------- */
-        /* VIEW MODES (Applied by Toggle Buttons - Forces Layout Style)      */
+        /* VIEW MODES (Applied by View Modal - Forces Layout Style)          */
         /* ----------------------------------------------------------------- */
         #device-container {
             transition: max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -177,41 +177,47 @@
     <!-- HUB VIEW -->
     <div id="hub-view" class="relative w-full min-h-screen">
         
-        <!-- Top-Left QR Code Share Pill -->
-        <button onclick="openQrModal()" title="Share Site QR Code"
-                class="fixed top-4 left-4 sm:left-6 z-[100] flex items-center gap-2 bg-black/60 hover:bg-black/80 p-1.5 pr-3 sm:pr-4 rounded-full backdrop-blur-md border border-white/20 hover:border-cyan-400 shadow-xl transition-all group cursor-pointer">
-            <div id="qrcode-mini" class="bg-white p-1 rounded-full overflow-hidden shrink-0 group-hover:scale-105 transition-transform"></div>
-            <span class="text-white text-xs sm:text-sm font-bold tracking-wide">Share QR</span>
-        </button>
+        <!-- Clean, Non-Overlapping Top Utility Bar -->
+        <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 flex items-center justify-between gap-3">
+            <!-- Left: Share QR Trigger Pill -->
+            <button onclick="openQrModal()" title="Share Site QR Code"
+                    class="h-10 sm:h-11 inline-flex items-center gap-2.5 bg-white/10 hover:bg-white/15 pl-2 pr-3.5 sm:pr-4 rounded-full backdrop-blur-md border border-white/15 hover:border-cyan-400/70 shadow-lg transition-all group cursor-pointer">
+                <span id="qrcode-mini" class="bg-white p-1 rounded-full overflow-hidden shrink-0 group-hover:scale-105 transition-transform"></span>
+                <span class="text-white text-xs sm:text-sm font-bold tracking-wide">Share</span>
+            </button>
 
-        <!-- Device View Switcher UI -->
-        <div class="fixed top-4 right-4 sm:right-6 z-[100] flex gap-1 sm:gap-2 bg-black/60 p-1.5 rounded-full backdrop-blur-md border border-white/20 shadow-xl">
-            <button id="btn-desktop" onclick="switchView('desktop')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-white text-xs sm:text-sm font-bold bg-white/20 transition-colors">🖥️ Desktop</button>
-            <button id="btn-pad" onclick="switchView('pad')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-white/60 text-xs sm:text-sm font-bold hover:bg-white/10 transition-colors"><span class="inline-block -rotate-90">📱</span> Tablet</button>
-            <button id="btn-phone" onclick="switchView('phone')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-white/60 text-xs sm:text-sm font-bold hover:bg-white/10 transition-colors">📱 Phone</button>
-        </div>
+            <!-- Right: Active View Mode Trigger Pill -->
+            <button onclick="openViewModal()" title="Change Display Layout"
+                    class="h-10 sm:h-11 inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 px-3.5 sm:px-4 rounded-full backdrop-blur-md border border-white/15 hover:border-pink-400/70 shadow-lg transition-all cursor-pointer">
+                <span id="current-view-icon" class="text-sm sm:text-base leading-none">🖥️</span>
+                <span id="current-view-label" class="text-white text-xs sm:text-sm font-bold tracking-wide">Desktop</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-white/60" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </header>
 
         <!-- Scalable Device Container -->
         <div id="device-container" class="view-desktop">
-            <!-- Navigation / Header -->
-            <nav class="p-6 text-center pt-24 md:pt-28">
-                <h1 class="text-[clamp(2.2rem,8vw,4.5rem)] font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 title-glow mb-2 leading-tight">
+            <!-- Hero Branding -->
+            <nav class="px-6 text-center pt-6 pb-2 sm:pt-10 sm:pb-4">
+                <h1 class="text-[clamp(2.2rem,8vw,4.5rem)] font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 title-glow mb-1.5 leading-tight">
                     M.D Epic Games
                 </h1>
-                <p class="text-[clamp(1rem,4vw,1.5rem)] text-cyan-100 font-semibold tracking-wide">
+                <p class="text-[clamp(1rem,4vw,1.4rem)] text-cyan-100/90 font-semibold tracking-wide">
                     The Ultimate Gaming Hub! 🎮✨
                 </p>
             </nav>
 
             <!-- Main Content -->
-            <main class="w-full px-4 sm:px-6 py-12 max-w-7xl mx-auto">
+            <main class="w-full px-4 sm:px-6 py-6 sm:py-8 max-w-7xl mx-auto">
                 
                 <!-- Search and Filter -->
-                <div class="flex justify-center mb-12">
+                <div class="flex justify-center mb-8 sm:mb-10">
                     <div class="relative w-full max-w-md">
                         <input type="text" id="searchInput" placeholder="Search for a game..." 
-                               class="w-full px-6 py-4 rounded-full bg-white/10 border-2 border-white/20 text-white placeholder-white/50 focus:outline-none focus:border-pink-500 focus:bg-white/20 transition-all text-lg font-semibold shadow-lg">
-                        <span class="absolute right-6 top-4 text-2xl">🔍</span>
+                               class="w-full px-6 py-3.5 sm:py-4 rounded-full bg-white/10 border-2 border-white/15 text-white placeholder-white/50 focus:outline-none focus:border-pink-500 focus:bg-white/15 transition-all text-base sm:text-lg font-semibold shadow-lg">
+                        <span class="absolute right-6 top-3.5 sm:top-4 text-xl sm:text-2xl pointer-events-none">🔍</span>
                     </div>
                 </div>
 
@@ -229,10 +235,69 @@
         </div> <!-- End Device Container -->
     </div> <!-- End Hub View -->
 
+    <!-- VIEW MODE MODAL -->
+    <div id="view-modal" onclick="if(event.target === this) closeViewModal()" class="hidden fixed inset-0 z-[150] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-slate-900/95 border-2 border-purple-400/40 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-[0_0_50px_rgba(168,85,247,0.3)] relative">
+            <button onclick="closeViewModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-pink-600 text-white font-bold flex items-center justify-center transition-colors cursor-pointer" title="Close">
+                ✕
+            </button>
+            <div class="text-center mb-6">
+                <h2 class="text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 mb-1">
+                    Display Layout
+                </h2>
+                <p class="text-white/70 text-sm font-semibold">
+                    Choose how game cards are arranged
+                </p>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Desktop Option -->
+                <button id="option-desktop" onclick="selectViewAndClose('desktop')"
+                        class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-white/10 bg-white/5 hover:bg-white/10 text-left transition-all cursor-pointer">
+                    <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-2xl shrink-0 shadow-md">🖥️</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-white text-base">Desktop</div>
+                        <div class="text-xs text-white/60 font-semibold">Multi-column grid with vertical cards</div>
+                    </div>
+                    <span id="badge-desktop" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 border border-cyan-400/40">Active</span>
+                </button>
+
+                <!-- Tablet Option -->
+                <button id="option-pad" onclick="selectViewAndClose('pad')"
+                        class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-white/10 bg-white/5 hover:bg-white/10 text-left transition-all cursor-pointer">
+                    <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-2xl shrink-0 shadow-md">
+                        <span class="inline-block -rotate-90">📱</span>
+                    </span>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-white text-base">Tablet</div>
+                        <div class="text-xs text-white/60 font-semibold">2-column compact horizontal cards</div>
+                    </div>
+                    <span id="badge-pad" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 border border-cyan-400/40">Active</span>
+                </button>
+
+                <!-- Phone Option -->
+                <button id="option-phone" onclick="selectViewAndClose('phone')"
+                        class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border-2 border-white/10 bg-white/5 hover:bg-white/10 text-left transition-all cursor-pointer">
+                    <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center text-2xl shrink-0 shadow-md">📱</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-white text-base">Phone</div>
+                        <div class="text-xs text-white/60 font-semibold">Single-column mobile card list</div>
+                    </div>
+                    <span id="badge-phone" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 border border-cyan-400/40">Active</span>
+                </button>
+            </div>
+
+            <button onclick="initView(); closeViewModal();"
+                    class="mt-5 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-cyan-200 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+                Auto-Detect My Screen ✨
+            </button>
+        </div>
+    </div>
+
     <!-- QR SHARE MODAL -->
     <div id="qr-modal" onclick="if(event.target === this) closeQrModal()" class="hidden fixed inset-0 z-[150] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-slate-900/95 border-2 border-cyan-400/50 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-[0_0_50px_rgba(0,210,255,0.3)] relative">
-            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-pink-600 text-white font-bold flex items-center justify-center transition-colors" title="Close">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-pink-600 text-white font-bold flex items-center justify-center transition-colors cursor-pointer" title="Close">
                 ✕
             </button>
             <h2 class="text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500 mb-2">
@@ -325,30 +390,56 @@
             });
         }
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeQrModal();
-        });
+        // --- View Switcher & Modal Logic ---
+        const viewMeta = {
+            desktop: { icon: '🖥️', label: 'Desktop' },
+            pad: { icon: '<span class="inline-block -rotate-90">📱</span>', label: 'Tablet' },
+            phone: { icon: '📱', label: 'Phone' }
+        };
 
-        // --- View Switcher Logic ---
         function switchView(view) {
             const container = document.getElementById('device-container');
-            const btns = {
-                desktop: document.getElementById('btn-desktop'),
-                pad: document.getElementById('btn-pad'),
-                phone: document.getElementById('btn-phone')
-            };
-
             container.className = `view-${view}`;
 
-            Object.keys(btns).forEach(key => {
-                const btnClassBase = "px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-bold transition-colors ";
-                if(key === view) {
-                    btns[key].className = btnClassBase + "text-white bg-white/20";
+            // Update top-right pill indicator
+            document.getElementById('current-view-icon').innerHTML = viewMeta[view].icon;
+            document.getElementById('current-view-label').innerText = viewMeta[view].label;
+
+            // Update active state inside View Mode Modal
+            ['desktop', 'pad', 'phone'].forEach(key => {
+                const opt = document.getElementById(`option-${key}`);
+                const badge = document.getElementById(`badge-${key}`);
+                if (key === view) {
+                    opt.classList.add('border-cyan-400', 'bg-cyan-400/10');
+                    opt.classList.remove('border-white/10', 'bg-white/5');
+                    badge.classList.remove('hidden');
                 } else {
-                    btns[key].className = btnClassBase + "text-white/60 hover:bg-white/10";
+                    opt.classList.remove('border-cyan-400', 'bg-cyan-400/10');
+                    opt.classList.add('border-white/10', 'bg-white/5');
+                    badge.classList.add('hidden');
                 }
             });
         }
+
+        function openViewModal() {
+            document.getElementById('view-modal').classList.remove('hidden');
+        }
+
+        function closeViewModal() {
+            document.getElementById('view-modal').classList.add('hidden');
+        }
+
+        function selectViewAndClose(view) {
+            switchView(view);
+            closeViewModal();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeQrModal();
+                closeViewModal();
+            }
+        });
 
         // --- Auto Detect Optimal View on Load ---
         function initView() {
