@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WARLORD // Arcade Card Battle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #07090f;
+            --bg-felt: #0d1322;
+            --bg-panel: #131b2e;
+            --accent-p1: #00e5ff;
+            --accent-p1-glow: rgba(0, 229, 255, 0.35);
+            --accent-p2: #ff2a5f;
+            --accent-p2-glow: rgba(255, 42, 95, 0.35);
+            --accent-gold: #ffb800;
+            --accent-gold-glow: rgba(255, 184, 0, 0.45);
+            --card-w: clamp(82px, 14vw, 134px);
+            --card-h: clamp(118px, 20vw, 192px);
+        }
+
+        @media (max-height: 540px) and (orientation: landscape) {
+            :root {
+                --card-w: clamp(68px, 11vw, 96px);
+                --card-h: clamp(96px, 16vw, 136px);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-void);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-display {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Tactical Arena Grid Background */
+        .arena-bg {
+            background: 
+                radial-gradient(circle at 50% 45%, rgba(22, 34, 62, 0.85) 0%, rgba(7, 9, 15, 0.98) 80%),
+                linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        /* 3D Card Architecture */
+        .card-slot {
+            width: var(--card-w);
+            height: var(--card-h);
+            perspective: 1100px;
+            position: relative;
+        }
+
+        .playing-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+            border-radius: 12px;
+        }
+
+        .playing-card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+        }
+
+        /* Card Back Design */
+        .card-back {
+            background: linear-gradient(135deg, #16213e 0%, #0a0f1d 100%);
+            border: 2px solid #2a3b63;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-back::before {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border-radius: 7px;
+            border: 1px dashed rgba(0, 229, 255, 0.35);
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(0, 229, 255, 0.05) 0px,
+                rgba(0, 229, 255, 0.05) 4px,
+                transparent 4px,
+                transparent 10px
+            );
+        }
+
+        .card-back.p2-back {
+            border-color: #5c2238;
+        }
+        .card-back.p2-back::before {
+            border-color: rgba(255, 42, 95, 0.35);
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 42, 95, 0.06) 0px,
+                rgba(255, 42, 95, 0.06) 4px,
+                transparent 4px,
+                transparent 10px
+            );
+        }
+
+        /* Card Front Design - High Contrast & Readable from 3 Feet Away */
+        .card-front {
+            transform: rotateY(180deg);
+            background: linear-gradient(165deg, #ffffff 0%, #eef2f7 100%);
+            border: 2px solid #cbd5e1;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(5px, 1vw, 9px);
+        }
+
+        .card-front.suit-red {
+            color: #e11d48;
+        }
+
+        .card-front.suit-black {
+            color: #0f172a;
+        }
+
+        /* Tactical Power Highlight on Face Cards / Aces */
+        .card-front.has-power {
+            box-shadow: inset 0 0 0 2px var(--accent-gold), 0 8px 20px rgba(0,0,0,0.5);
+        }
+
+        /* Winning & Losing Card States */
+        .card-winner {
+            animation: winnerPulse 0.85s ease-out forwards;
+            z-index: 20;
+        }
+
+        @keyframes winnerPulse {
+            0% { transform: rotateY(180deg) scale(1); }
+            35% { transform: rotateY(180deg) scale(1.1); box-shadow: 0 0 32px var(--accent-gold-glow), 0 0 0 3px var(--accent-gold); }
+            100% { transform: rotateY(180deg) scale(1.04); box-shadow: 0 0 24px var(--accent-gold-glow), 0 0 0 2px var(--accent-gold); }
+        }
+
+        .card-loser {
+            opacity: 0.65;
+            filter: grayscale(0.45);
+            transform: rotateY(180deg) scale(0.95);
+        }
+
+        /* Screen Shake for WAR! */
+        @keyframes warShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-7px, 4px) rotate(-0.8deg); }
+            30% { transform: translate(7px, -4px) rotate(0.8deg); }
+            45% { transform: translate(-6px, -3px) rotate(-0.5deg); }
+            60% { transform: translate(6px, 3px) rotate(0.5deg); }
+            75% { transform: translate(-3px, 2px) rotate(-0.2deg); }
+        }
+
+        .shake-arena {
+            animation: warShake 0.48s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* WAR Banner Slap Animation */
+        @keyframes warBannerSlam {
+            0% { transform: scale(2.4) rotate(-6deg); opacity: 0; }
+            25% { transform: scale(0.95) rotate(2deg); opacity: 1; }
+            40% { transform: scale(1.03) rotate(-1deg); opacity: 1; }
+            80% { transform: scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: scale(0.9) translateY(-12px); opacity: 0; }
+        }
+
+        .war-banner-active {
+            animation: warBannerSlam 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Tactical Hand Card Hover & Selection */
+        .hand-card-btn {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+        }
+        .hand-card-btn:hover:not(:disabled) {
+            transform: translateY(-12px) scale(1.04);
+            box-shadow: 0 14px 26px rgba(0, 229, 255, 0.35);
+            z-index: 30;
+        }
+        .hand-card-btn:active:not(:disabled) {
+            transform: translateY(-4px) scale(0.98);
+        }
+
+        /* Deck Stack Visual Depth */
+        .deck-stack {
+            box-shadow:
+                0 2px 0 #1e293b,
+                0 4px 0 #0f172a,
+                0 6px 0 #1e293b,
+                0 8px 0 #090d16,
+                0 12px 20px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Arcade Button Styling */
+        .arcade-btn {
+            position: relative;
+            transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+        }
+        .arcade-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+        }
+        .arcade-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Custom Scrollbar for Rules/Log */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="arena-bg select-none">
+
+    <!-- Particle Burst Canvas Overlay -->
+    <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Top HUD: Brand, Tug-of-War Bar, Controls -->
+    <header class="w-full px-3 sm:px-6 pt-2.5 pb-2 bg-slate-950/85 border-b border-slate-800/90 backdrop-blur-md z-30 shrink-0">
+        <div class="max-w-6xl mx-auto flex flex-col gap-2">
+            <!-- Row 1: Title, Mode Badges, Utility Buttons -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                        <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2L4 7v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V7l-8-5zm0 4.2l4.5 2.8v4c0 3.7-2.45 7.2-4.5 8.1-2.05-.9-4.5-4.4-4.5-8.1V9L12 6.2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-display font-bold text-base sm:text-xl tracking-wider text-white leading-none">WARLORD</h1>
+                            <span id="hud-mode-badge" class="px-2 py-0.5 text-[10px] sm:text-xs font-mono-tech font-bold uppercase rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">CLASSIC</span>
+                            <span id="hud-goal-badge" class="hidden sm:inline-block px-2 py-0.5 text-xs font-mono-tech uppercase rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">FULL DECK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Telemetry Pills (Desktop/Tablet) -->
+                <div class="hidden md:flex items-center gap-3 bg-slate-900/90 px-3.5 py-1 rounded-xl border border-slate-800">
+                    <div class="text-xs font-mono-tech text-slate-400">
+                        ROUND <span id="hud-round" class="text-white font-bold ml-1">1</span>
+                    </div>
+                    <div class="w-px h-3.5 bg-slate-700"></div>
+                    <div class="text-xs font-mono-tech text-slate-400">
+                        WAR STREAK <span id="hud-streak" class="text-amber-400 font-bold ml-1">0</span>
+                    </div>
+                    <div class="w-px h-3.5 bg-slate-700"></div>
+                    <div class="text-xs font-mono-tech text-slate-400">
+                        SPOILS POT <span id="hud-pot" class="text-emerald-400 font-bold ml-1">0</span>
+                    </div>
+                </div>
+
+                <!-- Right Action Icons -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btn-setup" class="arcade-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-display font-bold tracking-wide text-cyan-300 flex items-center gap-1.5" title="Game Modes & Setup">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span class="hidden sm:inline">MODES</span>
+                    </button>
+                    <button id="btn-rules" class="arcade-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-display font-bold tracking-wide text-slate-200 flex items-center gap-1.5" title="Rules & Stats">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="hidden sm:inline">RULES & STATS</span>
+                    </button>
+                    <button id="btn-mute" class="arcade-btn p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200" title="Toggle Sound">
+                        <svg id="icon-sound-on" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                        <svg id="icon-sound-off" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 2: Live Tug-of-War Card Balance Bar -->
+            <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-1.5 min-w-[82px] sm:min-w-[115px]">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#00e5ff]"></span>
+                    <span id="p1-label-top" class="font-display font-bold text-xs sm:text-sm text-cyan-300 truncate">PLAYER 1</span>
+                    <span id="p1-count-top" class="font-mono-tech font-bold text-sm sm:text-base text-white ml-auto">26</span>
+                </div>
+
+                <div class="flex-1 h-3 sm:h-3.5 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-700/80 relative flex">
+                    <div id="tug-bar-p1" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 rounded-l-full transition-all duration-500 ease-out" style="width: 50%"></div>
+                    <div id="tug-bar-pot" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+                    <div id="tug-bar-p2" class="h-full bg-gradient-to-l from-rose-600 to-pink-500 rounded-r-full transition-all duration-500 ease-out" style="width: 50%"></div>
+                </div>
+
+                <div class="flex items-center gap-1.5 min-w-[82px] sm:min-w-[115px] justify-end">
+                    <span id="p2-count-top" class="font-mono-tech font-bold text-sm sm:text-base text-white mr-auto">26</span>
+                    <span id="p2-label-top" class="font-display font-bold text-xs sm:text-sm text-rose-400 truncate">CPU</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#ff2a5f]"></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Battlefield Stage -->
+    <main id="battlefield" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-2 flex flex-col justify-between relative overflow-hidden">
+
+        <!-- Dramatic WAR! Callout Overlay -->
+        <div id="war-callout" class="pointer-events-none fixed inset-0 flex items-center justify-center z-40 hidden">
+            <div class="px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-red-600 to-amber-500 border-4 border-yellow-200 shadow-[0_0_60px_rgba(255,184,0,0.85)] text-center">
+                <div class="font-display font-bold text-4xl sm:text-6xl tracking-widest text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)]">WAR!</div>
+                <div id="war-callout-sub" class="font-mono-tech font-bold text-xs sm:text-sm uppercase tracking-widest text-yellow-100 mt-1">3 FACE DOWN • 1 FOR GLORY</div>
+            </div>
+        </div>
+
+        <!-- Opponent Zone (Top) -->
+        <section class="w-full flex items-center justify-between gap-2 pt-1">
+            <!-- Opponent Deck Pile -->
+            <div class="flex items-center gap-3">
+                <div id="p2-deck-visual" class="w-12 h-16 sm:w-14 sm:h-20 rounded-lg card-back p2-back deck-stack relative flex flex-col items-center justify-center shrink-0">
+                    <span id="p2-deck-num" class="font-mono-tech font-bold text-sm sm:text-base text-rose-200 z-10 bg-slate-950/80 px-1.5 py-0.5 rounded">26</span>
+                </div>
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-1.5">
+                        <span id="p2-zone-name" class="font-display font-bold text-sm sm:text-base text-rose-400 tracking-wide">CPU COMMANDER</span>
+                        <span id="p2-shield-badge" class="hidden px-1.5 py-0.5 text-[10px] font-mono-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50 rounded">SHIELD ACTIVE</span>
+                    </div>
+                    <span id="p2-status-text" class="text-xs text-slate-400 font-mono-tech">Ready for deployment</span>
+                </div>
+            </div>
+
+            <!-- Opponent Tactical Hand Preview (Shown in Tactical Mode) -->
+            <div id="p2-tactical-hand" class="hidden flex items-center gap-1.5 sm:gap-2">
+                <!-- Populated dynamically in Tactical Mode -->
+            </div>
+
+            <!-- Mobile Telemetry Mini-Pill -->
+            <div class="flex md:hidden items-center gap-2 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800 text-[11px] font-mono-tech">
+                <span class="text-slate-400">R:<strong id="hud-round-mob" class="text-white">1</strong></span>
+                <span class="text-slate-400">POT:<strong id="hud-pot-mob" class="text-emerald-400">0</strong></span>
+            </div>
+        </section>
+
+        <!-- Center Clash Arena -->
+        <section class="flex-1 flex flex-col items-center justify-center my-1 relative">
+            
+            <!-- Active Clash Row: P1 Card vs Spoils Stack vs P2 Card -->
+            <div class="w-full flex items-center justify-center gap-3 sm:gap-8 md:gap-12">
+                
+                <!-- Player 1 Active Battle Slot -->
+                <div class="flex flex-col items-center gap-1.5">
+                    <span id="p1-slot-tag" class="text-[11px] sm:text-xs font-mono-tech font-bold tracking-wider uppercase text-cyan-400">YOUR CARD</span>
+                    <div id="p1-battle-slot" class="card-slot rounded-xl border-2 border-dashed border-cyan-500/30 bg-slate-900/40 flex items-center justify-center">
+                        <span class="text-xs font-mono-tech text-slate-600">READY</span>
+                    </div>
+                    <span id="p1-power-tag" class="h-4 text-[10px] sm:text-xs font-mono-tech font-bold text-amber-300 tracking-wide"></span>
+                </div>
+
+                <!-- Center War Spoils Pile & Round Verdict -->
+                <div class="flex flex-col items-center justify-center min-w-[96px] sm:min-w-[145px] text-center">
+                    <div id="spoils-pile-container" class="relative w-16 h-20 sm:w-20 sm:h-28 flex items-center justify-center mb-1.5">
+                        <!-- Empty State Ring -->
+                        <div id="spoils-empty-ring" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-slate-700/70 bg-slate-900/50 flex flex-col items-center justify-center">
+                            <span class="font-display font-bold text-xs sm:text-sm text-slate-500">VS</span>
+                        </div>
+                        <!-- Fanned Spoils Cards rendered here during War -->
+                        <div id="spoils-cards-fan" class="absolute inset-0 flex items-center justify-center pointer-events-none"></div>
+                    </div>
+
+                    <div id="clash-verdict" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm font-display font-bold tracking-wide text-slate-200 min-h-[28px] flex items-center justify-center shadow-md">
+                        DRAW TO CLASH
+                    </div>
+                </div>
+
+                <!-- Opponent Active Battle Slot -->
+                <div class="flex flex-col items-center gap-1.5">
+                    <span id="p2-slot-tag" class="text-[11px] sm:text-xs font-mono-tech font-bold tracking-wider uppercase text-rose-400">OPPONENT</span>
+                    <div id="p2-battle-slot" class="card-slot rounded-xl border-2 border-dashed border-rose-500/30 bg-slate-900/40 flex items-center justify-center">
+                        <span class="text-xs font-mono-tech text-slate-600">READY</span>
+                    </div>
+                    <span id="p2-power-tag" class="h-4 text-[10px] sm:text-xs font-mono-tech font-bold text-amber-300 tracking-wide"></span>
+                </div>
+
+            </div>
+
+            <!-- Live Battle Log Ticker -->
+            <div class="mt-2 sm:mt-3 w-full max-w-xl bg-slate-950/75 border border-slate-800/90 rounded-lg px-3 py-1.5 flex items-center gap-2 overflow-hidden">
+                <span class="px-1.5 py-0.5 text-[10px] font-mono-tech font-bold bg-slate-800 text-cyan-400 rounded shrink-0">LOG</span>
+                <p id="battle-log-text" class="text-xs sm:text-sm text-slate-300 font-mono-tech truncate">Welcome to Warlord. Press DRAW or Spacebar to begin.</p>
+            </div>
+        </section>
+
+        <!-- Player 1 Control Deck & Tactical Hand (Bottom) -->
+        <section class="w-full pb-2 pt-1 flex flex-col items-center gap-2">
+            
+            <!-- Tactical Hand Container (Only visible in Tactical Mode) -->
+            <div id="tactical-hand-wrapper" class="hidden w-full flex flex-col items-center gap-1">
+                <div class="flex items-center gap-2 text-[11px] font-mono-tech text-cyan-300">
+                    <span id="tactical-prompt">SELECT A CARD TO DEPLOY [KEYS 1, 2, 3]</span>
+                </div>
+                <div id="p1-tactical-hand" class="flex items-center justify-center gap-2.5 sm:gap-4">
+                    <!-- 3 Interactive Hand Cards injected here -->
+                </div>
+            </div>
+
+            <!-- Primary Action Bar -->
+            <div class="w-full flex items-center justify-between gap-3 bg-slate-900/85 border border-slate-800 rounded-2xl p-2 sm:px-4 sm:py-2.5 backdrop-blur-md">
+                <!-- P1 Deck Pile -->
+                <div class="flex items-center gap-3">
+                    <div id="p1-deck-visual" class="w-12 h-16 sm:w-14 sm:h-20 rounded-lg card-back deck-stack relative flex flex-col items-center justify-center shrink-0">
+                        <span id="p1-deck-num" class="font-mono-tech font-bold text-sm sm:text-base text-cyan-200 z-10 bg-slate-950/80 px-1.5 py-0.5 rounded">26</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-1.5">
+                            <span id="p1-zone-name" class="font-display font-bold text-sm sm:text-base text-cyan-300 tracking-wide">PLAYER 1</span>
+                            <span id="p1-shield-badge" class="hidden px-1.5 py-0.5 text-[10px] font-mono-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50 rounded">SHIELD ACTIVE</span>
+                        </div>
+                        <span id="p1-status-text" class="text-xs text-slate-400 font-mono-tech">26 cards in reserve</span>
+                    </div>
+                </div>
+
+                <!-- Main Trigger Button(s) -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button id="btn-auto-sim" class="arcade-btn px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs sm:text-sm tracking-wider text-slate-200" title="Toggle Auto-Play Speed">
+                        AUTO: OFF
+                    </button>
+                    <button id="btn-primary-action" class="arcade-btn px-5 py-3 sm:px-8 sm:py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-display font-extrabold text-sm sm:text-lg tracking-wider shadow-lg shadow-cyan-500/25 flex items-center gap-2">
+                        <span id="primary-btn-label">DRAW CARD</span>
+                        <span class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono-tech bg-slate-950/25 text-slate-950 rounded">SPACE</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pass & Play Privacy Curtain Modal (Between Human Turns in Tactical Pass & Play) -->
+    <div id="pass-curtain" class="fixed inset-0 bg-slate-950/95 backdrop-blur-xl z-40 hidden flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </div>
+            <h2 id="pass-curtain-title" class="font-display font-bold text-2xl sm:text-3xl text-white tracking-wide mb-2">PASS DEVICE TO PLAYER 2</h2>
+            <p class="text-sm text-slate-400 mb-6">Tactical hands are hidden between turns so neither commander can peek at the other's cards.</p>
+            <button id="btn-pass-ready" class="arcade-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-display font-bold text-lg tracking-wider">
+                I AM READY — REVEAL HAND
+            </button>
+        </div>
+    </div>
+
+    <!-- Setup & Mode Configuration Modal -->
+    <div id="modal-setup" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[92dvh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                <div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl text-white tracking-wide">BATTLE CONFIGURATION</h2>
+                    <p class="text-xs text-slate-400">Choose your ruleset, opponent, and victory condition</p>
+                </div>
+                <button id="btn-close-setup" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Game Variant -->
+                <div>
+                    <label class="block text-xs font-mono-tech font-bold uppercase text-cyan-400 mb-2">1. Combat Mode</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" data-config-mode="classic" class="config-mode-btn text-left p-3 rounded-xl border-2 border-cyan-400 bg-cyan-500/10 transition-all">
+                            <div class="font-display font-bold text-base text-white flex items-center justify-between">
+                                <span>CLASSIC WAR</span>
+                                <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-cyan-400/20 text-cyan-300">PURE LUCK</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1">Top card flips automatically. Ties trigger 3-card face-down + 1-card War showdowns.</p>
+                        </button>
+                        <button type="button" data-config-mode="tactical" class="config-mode-btn text-left p-3 rounded-xl border-2 border-slate-700 bg-slate-800/60 hover:border-slate-500 transition-all">
+                            <div class="font-display font-bold text-base text-white flex items-center justify-between">
+                                <span>TACTICAL WAR</span>
+                                <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">STRATEGY</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1">Hold a 3-card hand and pick your play! Jacks/Queens trigger Intel Peek; Kings/Aces grant Shields.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opponent Type -->
+                <div>
+                    <label class="block text-xs font-mono-tech font-bold uppercase text-cyan-400 mb-2">2. Opponent</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" data-config-opp="cpu" class="config-opp-btn py-2.5 px-3 rounded-xl border-2 border-cyan-400 bg-cyan-500/10 font-display font-bold text-sm text-white text-center">
+                            VS CPU COMMANDER
+                        </button>
+                        <button type="button" data-config-opp="pvp" class="config-opp-btn py-2.5 px-3 rounded-xl border-2 border-slate-700 bg-slate-800/60 font-display font-bold text-sm text-slate-300 text-center">
+                            2P PASS & PLAY
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Victory Condition -->
+                <div>
+                    <label class="block text-xs font-mono-tech font-bold uppercase text-cyan-400 mb-2">3. Victory Condition</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-config-goal="blitz35" class="config-goal-btn p-2.5 rounded-xl border-2 border-cyan-400 bg-cyan-500/10 text-center">
+                            <div class="font-display font-bold text-xs sm:text-sm text-white">BLITZ 35</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">First to 35 cards</div>
+                        </button>
+                        <button type="button" data-config-goal="rounds25" class="config-goal-btn p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-center">
+                            <div class="font-display font-bold text-xs sm:text-sm text-white">25 ROUNDS</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Most cards wins</div>
+                        </button>
+                        <button type="button" data-config-goal="elimination" class="config-goal-btn p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-center">
+                            <div class="font-display font-bold text-xs sm:text-sm text-white">TOTAL WAR</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Capture all 52</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-800 flex gap-3">
+                <button id="btn-start-match" class="arcade-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-display font-extrabold text-base sm:text-lg tracking-wider shadow-lg shadow-cyan-500/25">
+                    DEPLOY TO BATTLEFIELD
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules & Career Stats Modal -->
+    <div id="modal-rules" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                <h2 class="font-display font-bold text-xl sm:text-2xl text-white tracking-wide">FIELD MANUAL & RECORDS</h2>
+                <button id="btn-close-rules" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Persistent Career Stats -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-mono-tech font-bold uppercase text-amber-400">Career Service Record</h3>
+                    <button id="btn-reset-stats" class="text-[11px] font-mono-tech text-slate-400 hover:text-rose-400 underline">Reset Stats</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-center">
+                        <div id="stat-wins" class="font-display font-bold text-2xl text-cyan-400">0</div>
+                        <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Victories</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-center">
+                        <div id="stat-losses" class="font-display font-bold text-2xl text-rose-400">0</div>
+                        <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Defeats</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-center">
+                        <div id="stat-chain" class="font-display font-bold text-2xl text-amber-400">0</div>
+                        <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Longest War</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-center">
+                        <div id="stat-spoils" class="font-display font-bold text-2xl text-emerald-400">0</div>
+                        <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Biggest Pot</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rules Breakdown -->
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                    <h4 class="font-display font-bold text-cyan-300 text-sm mb-1">CLASSIC WAR</h4>
+                    <p>A 52-card deck is split evenly (26 each). Both commanders flip their top card simultaneously. Highest rank wins both cards (<strong>2</strong> is lowest, <strong>Ace</strong> is highest). On a tie, <strong>WAR!</strong> erupts: each side places 3 cards face-down into the spoils pot and flips a 4th card face-up. Winner takes the entire pot!</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                    <h4 class="font-display font-bold text-amber-300 text-sm mb-1">TACTICAL WAR (3-CARD HAND + POWERS)</h4>
+                    <p>Draw up to a 3-card active hand and choose which card to deploy each round. Winning a clash with special high cards triggers tactical abilities:</p>
+                    <ul class="list-disc list-inside mt-1.5 space-y-1 text-slate-300">
+                        <li><strong class="text-cyan-300">INTEL PEEK (Jacks & Queens):</strong> Reveals the highest card in your opponent's active hand on the next turn.</li>
+                        <li><strong class="text-amber-300">AEGIS SHIELD (Kings & Aces):</strong> Grants a 1-use Shield that blocks card loss if you lose the next normal clash (cards go to the War pot instead!).</li>
+                    </ul>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                    <h4 class="font-display font-bold text-slate-200 text-sm mb-1">CONTROLS & SHORTCUTS</h4>
+                    <p><span class="font-mono-tech text-cyan-300">SPACE / ENTER</span>: Draw or advance turn &bull; <span class="font-mono-tech text-cyan-300">1 / 2 / 3</span>: Play card from Tactical hand.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory / Defeat End-of-Match Modal -->
+    <div id="modal-gameover" class="fixed inset-0 bg-slate-950/90 backdrop-blur-lg z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/60 rounded-2xl max-w-md w-full p-6 text-center shadow-[0_0_50px_rgba(255,184,0,0.3)]">
+            <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full text-xs font-mono-tech font-bold uppercase tracking-widest bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 mb-3">
+                MATCH COMPLETE
+            </div>
+            <h2 id="gameover-title" class="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-wide mb-2">VICTORY!</h2>
+            <p id="gameover-reason" class="text-sm text-slate-300 mb-5">Player 1 captured the target stockpile.</p>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-6">
+                <div>
+                    <div id="end-score-p1" class="font-display font-bold text-xl text-cyan-400">35</div>
+                    <div class="text-[10px] font-mono-tech text-slate-400">P1 CARDS</div>
+                </div>
+                <div>
+                    <div id="end-rounds" class="font-display font-bold text-xl text-amber-400">18</div>
+                    <div class="text-[10px] font-mono-tech text-slate-400">ROUNDS</div>
+                </div>
+                <div>
+                    <div id="end-score-p2" class="font-display font-bold text-xl text-rose-400">17</div>
+                    <div class="text-[10px] font-mono-tech text-slate-400">P2 CARDS</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="btn-rematch" class="arcade-btn flex-1 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-display font-extrabold text-base tracking-wider">
+                    PLAY AGAIN
+                </button>
+                <button id="btn-change-mode" class="arcade-btn py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-display font-bold text-sm tracking-wider">
+                    MODES
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * WARLORD: ARCADE CARD BATTLE
+         * Single-File Self-Contained Engine
+         * Includes: Web Audio Synthesizer, Canvas Particle System, Classic & Tactical War Engines,
+         * CPU AI, Pass & Play Privacy Curtain, and LocalStorage Persistence.
+         */
+
+        // ==========================================
+        // 1. WEB AUDIO SYNTHESIZER (Zero External Assets)
+        // ==========================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playCardFlip() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Crisp filtered noise burst + short pitch snap
+                const bufferSize = this.ctx.sampleRate * 0.065;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1400, now);
+                filter.Q.setValueAtTime(1.8, now);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.065);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playWarAlarm() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Brass/Sawtooth dramatic war horn + sub impact
+                const freqs = [110, 164.81, 220];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+                    osc.frequency.setValueAtTime(f * 0.92, now);
+                    osc.frequency.exponentialRampToValueAtTime(f, now + 0.14);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.14, now + 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.68);
+                });
+            }
+
+            playWinRound(isBigWar = false) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = isBigWar ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = now + i * 0.065;
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    gain.gain.setValueAtTime(0.14, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.24);
+                });
+            }
+
+            playLoseRound() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.22);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            playShieldBlock() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(440, now + 0.28);
+
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.32);
+            }
+
+            playVictoryFanfare() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                const times = [0, 0.1, 0.2, 0.32, 0.48, 0.62];
+                melody.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + times[idx];
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.18, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.36);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        // ==========================================
+        // 2. PARTICLE BURST ENGINE
+        // ==========================================
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeFxCanvas() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+        resizeFxCanvas();
+
+        function spawnBurst(x, y, color = '#ffb800', count = 36) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const speed = 2.5 + Math.random() * 6.5;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    size: 3 + Math.random() * 4.5,
+                    color: i % 3 === 0 ? '#ffffff' : color,
+                    alpha: 1,
+                    decay: 0.018 + Math.random() * 0.015
+                });
+            }
+        }
+
+        function animateParticles() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.16; // Gravity
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                fxCtx.save();
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.fillStyle = p.color;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.restore();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        requestAnimationFrame(animateParticles);
+
+        // ==========================================
+        // 3. CARD & DECK UTILITIES
+        // ==========================================
+        const SUITS = [
+            { id: 'spades', symbol: '♠', color: 'black' },
+            { id: 'hearts', symbol: '♥', color: 'red' },
+            { id: 'clubs', symbol: '♣', color: 'black' },
+            { id: 'diamonds', symbol: '♦', color: 'red' }
+        ];
+
+        const RANKS = [
+            { value: 2, label: '2' },
+            { value: 3, label: '3' },
+            { value: 4, label: '4' },
+            { value: 5, label: '5' },
+            { value: 6, label: '6' },
+            { value: 7, label: '7' },
+            { value: 8, label: '8' },
+            { value: 9, label: '9' },
+            { value: 10, label: '10' },
+            { value: 11, label: 'J', power: 'INTEL' },
+            { value: 12, label: 'Q', power: 'INTEL' },
+            { value: 13, label: 'K', power: 'SHIELD' },
+            { value: 14, label: 'A', power: 'SHIELD' }
+        ];
+
+        function createShuffledDeck() {
+            const deck = [];
+            for (const suit of SUITS) {
+                for (const rank of RANKS) {
+                    deck.push({
+                        value: rank.value,
+                        label: rank.label,
+                        power: rank.power || null,
+                        suit: suit.id,
+                        symbol: suit.symbol,
+                        color: suit.color,
+                        uid: `${rank.label}-${suit.id}-${Math.random().toString(36).slice(2, 6)}`
+                    });
+                }
+            }
+            // Fisher-Yates shuffle
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        function buildCardHTML(card, options = {}) {
+            const { flipped = true, isP2 = false, showPowerBadge = false } = options;
+            const suitClass = card.color === 'red' ? 'suit-red' : 'suit-black';
+            const powerClass = (showPowerBadge && card.power) ? 'has-power' : '';
+            const flipClass = flipped ? 'is-flipped' : '';
+            const backClass = isP2 ? 'p2-back' : '';
+
+            const powerBadgeHTML = (showPowerBadge && card.power)
+                ? `<div class="px-1 py-0.2 rounded text-[8px] sm:text-[9px] font-mono-tech font-bold uppercase tracking-tighter ${card.power === 'SHIELD' ? 'bg-amber-500 text-slate-950' : 'bg-cyan-500 text-slate-950'}">${card.power}</div>`
+                : '';
+
+            return `
+                <div class="playing-card ${flipClass}">
+                    <div class="card-face card-back ${backClass}">
+                        <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-full border border-slate-500/40 flex items-center justify-center bg-slate-950/60">
+                            <span class="font-display font-bold text-xs sm:text-sm ${isP2 ? 'text-rose-400' : 'text-cyan-400'}">W</span>
+                        </div>
+                    </div>
+                    <div class="card-face card-front ${suitClass} ${powerClass}">
+                        <div class="flex items-start justify-between leading-none">
+                            <div class="flex flex-col items-center">
+                                <span class="font-display font-extrabold text-xl sm:text-3xl tracking-tighter leading-none">${card.label}</span>
+                                <span class="text-sm sm:text-lg leading-none mt-0.5">${card.symbol}</span>
+                            </div>
+                            ${powerBadgeHTML}
+                        </div>
+                        <div class="flex items-center justify-center my-auto">
+                            <span class="text-3xl sm:text-5xl leading-none drop-shadow-sm">${card.symbol}</span>
+                        </div>
+                        <div class="flex items-end justify-between leading-none rotate-180">
+                            <div class="flex flex-col items-center">
+                                <span class="font-display font-extrabold text-xl sm:text-3xl tracking-tighter leading-none">${card.label}</span>
+                                <span class="text-sm sm:text-lg leading-none mt-0.5">${card.symbol}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 4. PERSISTENT STATS (localStorage)
+        // ==========================================
+        const STATS_KEY = 'warlord_arcade_stats_v1';
+        let careerStats = {
+            wins: 0,
+            losses: 0,
+            longestWarChain: 0,
+            biggestSpoils: 0
+        };
+
+        function loadStats() {
+            try {
+                const raw = localStorage.getItem(STATS_KEY);
+                if (raw) {
+                    careerStats = { ...careerStats, ...JSON.parse(raw) };
+                }
+            } catch (e) {
+                console.warn('Storage unavailable', e);
+            }
+            renderStatsUI();
+        }
+
+        function saveStats() {
+            try {
+                localStorage.setItem(STATS_KEY, JSON.stringify(careerStats));
+            } catch (e) {
+                console.warn('Storage unavailable', e);
+            }
+            renderStatsUI();
+        }
+
+        function renderStatsUI() {
+            document.getElementById('stat-wins').textContent = careerStats.wins;
+            document.getElementById('stat-losses').textContent = careerStats.losses;
+            document.getElementById('stat-chain').textContent = careerStats.longestWarChain;
+            document.getElementById('stat-spoils').textContent = careerStats.biggestSpoils;
+        }
+
+        // ==========================================
+        // 5. CORE GAME STATE & ENGINE
+        // ==========================================
+        const state = {
+            mode: 'classic',       // 'classic' | 'tactical'
+            opponent: 'cpu',       // 'cpu' | 'pvp'
+            goal: 'blitz35',       // 'blitz35' | 'rounds25' | 'elimination'
+
+            p1Deck: [],
+            p2Deck: [],
+            p1Hand: [],
+            p2Hand: [],
+            spoilsPot: [],
+
+            round: 1,
+            warChain: 0,
+            inWar: false,
+            busy: false,
+            gameOver: false,
+            autoPlay: false,
+            autoTimer: null,
+
+            // Tactical Mode specific
+            tacticalTurn: 'p1',    // 'p1' | 'p2' (for Pass & Play)
+            p1SelectedCard: null,
+            p2SelectedCard: null,
+            p1Shield: false,
+            p2Shield: false,
+            p1IntelTurns: 0,
+            p2IntelTurns: 0
+        };
+
+        // DOM References
+        const els = {
+            battlefield: document.getElementById('battlefield'),
+            hudModeBadge: document.getElementById('hud-mode-badge'),
+            hudGoalBadge: document.getElementById('hud-goal-badge'),
+            hudRound: document.getElementById('hud-round'),
+            hudRoundMob: document.getElementById('hud-round-mob'),
+            hudStreak: document.getElementById('hud-streak'),
+            hudPot: document.getElementById('hud-pot'),
+            hudPotMob: document.getElementById('hud-pot-mob'),
+
+            p1LabelTop: document.getElementById('p1-label-top'),
+            p2LabelTop: document.getElementById('p2-label-top'),
+            p1CountTop: document.getElementById('p1-count-top'),
+            p2CountTop: document.getElementById('p2-count-top'),
+            tugBarP1: document.getElementById('tug-bar-p1'),
+            tugBarPot: document.getElementById('tug-bar-pot'),
+            tugBarP2: document.getElementById('tug-bar-p2'),
+
+            p1DeckNum: document.getElementById('p1-deck-num'),
+            p2DeckNum: document.getElementById('p2-deck-num'),
+            p1ZoneName: document.getElementById('p1-zone-name'),
+            p2ZoneName: document.getElementById('p2-zone-name'),
+            p1StatusText: document.getElementById('p1-status-text'),
+            p2StatusText: document.getElementById('p2-status-text'),
+            p1ShieldBadge: document.getElementById('p1-shield-badge'),
+            p2ShieldBadge: document.getElementById('p2-shield-badge'),
+
+            p1BattleSlot: document.getElementById('p1-battle-slot'),
+            p2BattleSlot: document.getElementById('p2-battle-slot'),
+            p1SlotTag: document.getElementById('p1-slot-tag'),
+            p2SlotTag: document.getElementById('p2-slot-tag'),
+            p1PowerTag: document.getElementById('p1-power-tag'),
+            p2PowerTag: document.getElementById('p2-power-tag'),
+
+            spoilsEmptyRing: document.getElementById('spoils-empty-ring'),
+            spoilsCardsFan: document.getElementById('spoils-cards-fan'),
+            clashVerdict: document.getElementById('clash-verdict'),
+            battleLogText: document.getElementById('battle-log-text'),
+
+            tacticalHandWrapper: document.getElementById('tactical-hand-wrapper'),
+            tacticalPrompt: document.getElementById('tactical-prompt'),
+            p1TacticalHand: document.getElementById('p1-tactical-hand'),
+            p2TacticalHand: document.getElementById('p2-tactical-hand'),
+
+            btnPrimary: document.getElementById('btn-primary-action'),
+            primaryBtnLabel: document.getElementById('primary-btn-label'),
+            btnAutoSim: document.getElementById('btn-auto-sim'),
+
+            warCallout: document.getElementById('war-callout'),
+            warCalloutSub: document.getElementById('war-callout-sub'),
+            passCurtain: document.getElementById('pass-curtain'),
+            passCurtainTitle: document.getElementById('pass-curtain-title')
+        };
+
+        function logBattle(msg) {
+            els.battleLogText.textContent = msg;
+        }
+
+        function triggerWarCallout(chainLevel = 1) {
+            sfx.playWarAlarm();
+            els.battlefield.classList.remove('shake-arena');
+            void els.battlefield.offsetWidth; // Reflow
+            els.battlefield.classList.add('shake-arena');
+
+            els.warCalloutSub.textContent = chainLevel > 1
+                ? `DOUBLE WAR x${chainLevel}! STAKES ESCALATED!`
+                : '3 FACE DOWN • 1 FOR GLORY';
+
+            els.warCallout.classList.remove('hidden');
+            const bannerBox = els.warCallout.firstElementChild;
+            bannerBox.classList.remove('war-banner-active');
+            void bannerBox.offsetWidth;
+            bannerBox.classList.add('war-banner-active');
+
+            setTimeout(() => {
+                els.warCallout.classList.add('hidden');
+            }, 1500);
+        }
+
+        function getTotalP1Cards() {
+            return state.p1Deck.length + state.p1Hand.length + (state.p1SelectedCard ? 1 : 0);
+        }
+
+        function getTotalP2Cards() {
+            return state.p2Deck.length + state.p2Hand.length + (state.p2SelectedCard ? 1 : 0);
+        }
+
+        function updateHUD() {
+            const p1Total = getTotalP1Cards();
+            const p2Total = getTotalP2Cards();
+            const potTotal = state.spoilsPot.length;
+            const grandTotal = Math.max(1, p1Total + p2Total + potTotal);
+
+            els.p1CountTop.textContent = p1Total;
+            els.p2CountTop.textContent = p2Total;
+            els.p1DeckNum.textContent = state.p1Deck.length;
+            els.p2DeckNum.textContent = state.p2Deck.length;
+
+            els.tugBarP1.style.width = `${(p1Total / grandTotal) * 100}%`;
+            els.tugBarPot.style.width = `${(potTotal / grandTotal) * 100}%`;
+            els.tugBarP2.style.width = `${(p2Total / grandTotal) * 100}%`;
+
+            els.hudRound.textContent = state.round;
+            els.hudRoundMob.textContent = state.round;
+            els.hudStreak.textContent = state.warChain;
+            els.hudPot.textContent = potTotal;
+            els.hudPotMob.textContent = potTotal;
+
+            els.p1StatusText.textContent = state.mode === 'tactical'
+                ? `${state.p1Deck.length} deck • ${state.p1Hand.length} hand`
+                : `${state.p1Deck.length} cards in reserve`;
+
+            els.p2StatusText.textContent = state.mode === 'tactical'
+                ? `${state.p2Deck.length} deck • ${state.p2Hand.length} hand`
+                : `${state.p2Deck.length} cards in reserve`;
+
+            // Shields
+            els.p1ShieldBadge.classList.toggle('hidden', !state.p1Shield);
+            els.p2ShieldBadge.classList.toggle('hidden', !state.p2Shield);
+
+            // Render Spoils Fan
+            renderSpoilsPile();
+        }
+
+        function renderSpoilsPile() {
+            const count = state.spoilsPot.length;
+            if (count === 0) {
+                els.spoilsEmptyRing.classList.remove('hidden');
+                els.spoilsCardsFan.innerHTML = '';
+                return;
+            }
+
+            els.spoilsEmptyRing.classList.add('hidden');
+            const visibleCount = Math.min(count, 8);
+            let html = '';
+            for (let i = 0; i < visibleCount; i++) {
+                const rot = (i - (visibleCount - 1) / 2) * 8;
+                const tx = (i - (visibleCount - 1) / 2) * 3;
+                html += `
+                    <div class="absolute w-11 h-16 sm:w-14 sm:h-20 rounded-lg card-back border border-amber-400/60 shadow-lg flex items-center justify-center"
+                         style="transform: translateX(${tx}px) rotate(${rot}deg); z-index: ${i};">
+                        ${i === visibleCount - 1 ? `<span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-mono-tech font-bold text-xs shadow">${count}</span>` : ''}
+                    </div>
+                `;
+            }
+            els.spoilsCardsFan.innerHTML = html;
+        }
+
+        function refillTacticalHands() {
+            while (state.p1Hand.length < 3 && state.p1Deck.length > 0) {
+                state.p1Hand.push(state.p1Deck.shift());
+            }
+            while (state.p2Hand.length < 3 && state.p2Deck.length > 0) {
+                state.p2Hand.push(state.p2Deck.shift());
+            }
+        }
+
+        function renderTacticalHands() {
+            if (state.mode !== 'tactical') {
+                els.tacticalHandWrapper.classList.add('hidden');
+                els.p2TacticalHand.classList.add('hidden');
+                return;
+            }
+
+            els.tacticalHandWrapper.classList.remove('hidden');
+            els.p2TacticalHand.classList.remove('hidden');
+
+            const activeHuman = (state.opponent === 'pvp' && state.tacticalTurn === 'p2') ? 'p2' : 'p1';
+            const activeHand = activeHuman === 'p1' ? state.p1Hand : state.p2Hand;
+            const oppHand = activeHuman === 'p1' ? state.p2Hand : state.p1Hand;
+            const hasIntel = activeHuman === 'p1' ? state.p1IntelTurns > 0 : state.p2IntelTurns > 0;
+
+            els.tacticalPrompt.textContent = state.inWar
+                ? `WAR SHOWDOWN! ${activeHuman === 'p1' ? 'PLAYER 1' : 'PLAYER 2'}: PICK YOUR CHAMPION [1-3]`
+                : `${activeHuman === 'p1' ? 'PLAYER 1' : 'PLAYER 2'}: CHOOSE CARD TO DEPLOY [1-3]`;
+
+            // Render Active Player's 3-card interactive hand
+            els.p1TacticalHand.innerHTML = activeHand.map((card, idx) => {
+                const disabledAttr = (state.busy || state.gameOver) ? 'disabled' : '';
+                return `
+                    <button type="button" data-hand-idx="${idx}" ${disabledAttr}
+                        class="hand-card-btn card-slot relative focus:outline-none">
+                        ${buildCardHTML(card, { flipped: true, showPowerBadge: true })}
+                        <span class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-slate-950 border border-cyan-400 text-cyan-300 font-mono-tech font-bold text-[11px] flex items-center justify-center shadow z-20">${idx + 1}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Bind click handlers for hand cards
+            els.p1TacticalHand.querySelectorAll('.hand-card-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-hand-idx'), 10);
+                    handleTacticalCardPick(idx);
+                });
+            });
+
+            // Render Opponent's mini hand preview (reveals highest card if Intel Peek is active!)
+            let highestIdx = -1;
+            if (hasIntel && oppHand.length > 0) {
+                let maxVal = -1;
+                oppHand.forEach((c, i) => {
+                    if (c.value > maxVal) {
+                        maxVal = c.value;
+                        highestIdx = i;
+                    }
+                });
+            }
+
+            els.p2TacticalHand.innerHTML = oppHand.map((card, idx) => {
+                const revealed = idx === highestIdx;
+                if (revealed) {
+                    const red = card.color === 'red' ? 'text-rose-600' : 'text-slate-900';
+                    return `
+                        <div class="w-9 h-12 sm:w-11 sm:h-15 rounded-md bg-white border-2 border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.6)] flex flex-col items-center justify-center leading-none ${red}" title="Intel Peeked Card">
+                            <span class="font-display font-extrabold text-xs sm:text-sm">${card.label}</span>
+                            <span class="text-xs sm:text-sm">${card.symbol}</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="w-8 h-11 sm:w-10 sm:h-14 rounded-md card-back p2-back border border-rose-500/40 flex items-center justify-center">
+                        <span class="text-[10px] font-mono-tech text-rose-300/70">?</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startNewGame() {
+            stopAutoPlay();
+            const deck = createShuffledDeck();
+            state.p1Deck = deck.slice(0, 26);
+            state.p2Deck = deck.slice(26, 52);
+            state.p1Hand = [];
+            state.p2Hand = [];
+            state.spoilsPot = [];
+
+            state.round = 1;
+            state.warChain = 0;
+            state.inWar = false;
+            state.busy = false;
+            state.gameOver = false;
+            state.tacticalTurn = 'p1';
+            state.p1SelectedCard = null;
+            state.p2SelectedCard = null;
+            state.p1Shield = false;
+            state.p2Shield = false;
+            state.p1IntelTurns = 0;
+            state.p2IntelTurns = 0;
+
+            // Update Mode & Opponent Labels
+            const isPvP = state.opponent === 'pvp';
+            els.p1LabelTop.textContent = 'PLAYER 1';
+            els.p2LabelTop.textContent = isPvP ? 'PLAYER 2' : 'CPU';
+            els.p1ZoneName.textContent = 'PLAYER 1';
+            els.p2ZoneName.textContent = isPvP ? 'PLAYER 2' : 'CPU COMMANDER';
+            els.p1SlotTag.textContent = 'PLAYER 1';
+            els.p2SlotTag.textContent = isPvP ? 'PLAYER 2' : 'CPU';
+
+            els.hudModeBadge.textContent = state.mode === 'classic' ? 'CLASSIC WAR' : 'TACTICAL WAR';
+            const goalMap = {
+                blitz35: 'FIRST TO 35',
+                rounds25: '25 ROUNDS',
+                elimination: 'TOTAL WAR (52)'
+            };
+            els.hudGoalBadge.textContent = goalMap[state.goal];
+
+            // Reset Battle Slots
+            els.p1BattleSlot.innerHTML = `<span class="text-xs font-mono-tech text-slate-600">READY</span>`;
+            els.p2BattleSlot.innerHTML = `<span class="text-xs font-mono-tech text-slate-600">READY</span>`;
+            els.p1PowerTag.textContent = '';
+            els.p2PowerTag.textContent = '';
+            els.clashVerdict.textContent = 'DRAW TO CLASH';
+            els.clashVerdict.className = 'px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm font-display font-bold tracking-wide text-slate-200 min-h-[28px] flex items-center justify-center shadow-md';
+
+            if (state.mode === 'tactical') {
+                refillTacticalHands();
+                els.btnPrimary.classList.add('hidden');
+                els.btnAutoSim.classList.add('hidden');
+                logBattle('Tactical Mode: Select 1 of your 3 hand cards to deploy!');
+            } else {
+                els.btnPrimary.classList.remove('hidden');
+                els.btnAutoSim.classList.remove('hidden');
+                els.primaryBtnLabel.textContent = 'DRAW CARD';
+                els.btnPrimary.disabled = false;
+                logBattle('Classic Mode: Press DRAW CARD or Spacebar to flip.');
+            }
+
+            renderTacticalHands();
+            updateHUD();
+        }
+
+        // ==========================================
+        // 6. CLASSIC WAR TURN EXECUTION
+        // ==========================================
+        async function executeClassicStep() {
+            if (state.busy || state.gameOver) return;
+            state.busy = true;
+            els.btnPrimary.disabled = true;
+
+            // Check if either player ran out of cards before flipping
+            if (checkImmediateVictory()) {
+                state.busy = false;
+                return;
+            }
+
+            // If we are resolving a WAR!, each player burns up to 3 face-down cards first
+            if (state.inWar) {
+                const p1BurnCount = Math.min(3, Math.max(0, state.p1Deck.length - 1));
+                const p2BurnCount = Math.min(3, Math.max(0, state.p2Deck.length - 1));
+
+                for (let i = 0; i < p1BurnCount; i++) state.spoilsPot.push(state.p1Deck.shift());
+                for (let i = 0; i < p2BurnCount; i++) state.spoilsPot.push(state.p2Deck.shift());
+
+                updateHUD();
+                logBattle(`WAR! Burned ${p1BurnCount + p2BurnCount} face-down cards into the pot...`);
+                await sleep(340);
+            }
+
+            // Draw the active face-up card for each player
+            const c1 = state.p1Deck.shift();
+            const c2 = state.p2Deck.shift();
+
+            if (!c1 || !c2) {
+                if (c1) state.p1Deck.unshift(c1);
+                if (c2) state.p2Deck.unshift(c2);
+                checkImmediateVictory(true);
+                state.busy = false;
+                return;
+            }
+
+            state.spoilsPot.push(c1, c2);
+            updateHUD();
+
+            await animateCardClash(c1, c2, false);
+            await resolveClashOutcome(c1, c2);
+
+            state.busy = false;
+            if (!state.gameOver) {
+                els.btnPrimary.disabled = false;
+                els.primaryBtnLabel.textContent = state.inWar ? 'DRAW FOR WAR!' : 'DRAW CARD';
+            }
+        }
+
+        // ==========================================
+        // 7. TACTICAL WAR TURN EXECUTION
+        // ==========================================
+        async function handleTacticalCardPick(handIndex) {
+            if (state.busy || state.gameOver || state.mode !== 'tactical') return;
+
+            if (state.opponent === 'cpu') {
+                // Player 1 picks card; CPU picks strategically
+                const c1 = state.p1Hand.splice(handIndex, 1)[0];
+                const c2 = chooseCpuTacticalCard();
+                state.p1SelectedCard = c1;
+                state.p2SelectedCard = c2;
+                renderTacticalHands();
+                await executeTacticalClash(c1, c2);
+            } else {
+                // 2-Player Pass & Play
+                if (state.tacticalTurn === 'p1') {
+                    state.p1SelectedCard = state.p1Hand.splice(handIndex, 1)[0];
+                    state.tacticalTurn = 'p2';
+                    sfx.playCardFlip();
+                    // Show Privacy Curtain before revealing Player 2's hand
+                    els.passCurtainTitle.textContent = 'PASS DEVICE TO PLAYER 2';
+                    els.passCurtain.classList.remove('hidden');
+                    els.passCurtain.classList.add('flex');
+                } else {
+                    state.p2SelectedCard = state.p2Hand.splice(handIndex, 1)[0];
+                    state.tacticalTurn = 'p1';
+                    const c1 = state.p1SelectedCard;
+                    const c2 = state.p2SelectedCard;
+                    renderTacticalHands();
+                    await executeTacticalClash(c1, c2);
+                }
+            }
+        }
+
+        function chooseCpuTacticalCard() {
+            // Smart tactical AI: tries to win wars with highest card, or counters low/high
+            if (state.p2Hand.length === 0) return state.p2Deck.shift();
+            state.p2Hand.sort((a, b) => a.value - b.value);
+            if (state.inWar) {
+                // Always play strongest card in a War!
+                return state.p2Hand.pop();
+            }
+            // If CPU has Shield active, can safely play lowest card to cycle deck
+            if (state.p2Shield && state.p2Hand.length > 1) {
+                return state.p2Hand.shift();
+            }
+            // Mix between mid and high cards
+            const pickIdx = Math.random() < 0.65 ? state.p2Hand.length - 1 : Math.floor(Math.random() * state.p2Hand.length);
+            return state.p2Hand.splice(pickIdx, 1)[0];
+        }
+
+        async function executeTacticalClash(c1, c2) {
+            state.busy = true;
+            renderTacticalHands();
+
+            // If in War, burn up to 2 face-down cards from deck to keep pace snappy
+            if (state.inWar) {
+                const p1Burn = Math.min(2, state.p1Deck.length);
+                const p2Burn = Math.min(2, state.p2Deck.length);
+                for (let i = 0; i < p1Burn; i++) state.spoilsPot.push(state.p1Deck.shift());
+                for (let i = 0; i < p2Burn; i++) state.spoilsPot.push(state.p2Deck.shift());
+            }
+
+            state.spoilsPot.push(c1, c2);
+            state.p1SelectedCard = null;
+            state.p2SelectedCard = null;
+            updateHUD();
+
+            await animateCardClash(c1, c2, true);
+            await resolveClashOutcome(c1, c2);
+
+            // Decrement Intel Peek duration after turn resolves
+            if (state.p1IntelTurns > 0) state.p1IntelTurns--;
+            if (state.p2IntelTurns > 0) state.p2IntelTurns--;
+
+            refillTacticalHands();
+            updateHUD();
+            renderTacticalHands();
+
+            state.busy = false;
+            checkImmediateVictory();
+        }
+
+        // ==========================================
+        // 8. SHARED CLASH ANIMATION & RESOLUTION
+        // ==========================================
+        async function animateCardClash(c1, c2, showPowerBadge) {
+            // Mount face-down cards first
+            els.p1BattleSlot.innerHTML = buildCardHTML(c1, { flipped: false, isP2: false, showPowerBadge });
+            els.p2BattleSlot.innerHTML = buildCardHTML(c2, { flipped: false, isP2: true, showPowerBadge });
+
+            els.p1PowerTag.textContent = (showPowerBadge && c1.power) ? `[${c1.power}]` : '';
+            els.p2PowerTag.textContent = (showPowerBadge && c2.power) ? `[${c2.power}]` : '';
+
+            await sleep(50);
+            sfx.playCardFlip();
+
+            // Trigger 3D flip
+            const cardEl1 = els.p1BattleSlot.querySelector('.playing-card');
+            const cardEl2 = els.p2BattleSlot.querySelector('.playing-card');
+            if (cardEl1) cardEl1.classList.add('is-flipped');
+            if (cardEl2) cardEl2.classList.add('is-flipped');
+
+            await sleep(480);
+        }
+
+        async function resolveClashOutcome(c1, c2) {
+            const cardEl1 = els.p1BattleSlot.querySelector('.playing-card');
+            const cardEl2 = els.p2BattleSlot.querySelector('.playing-card');
+            const p2Name = state.opponent === 'pvp' ? 'Player 2' : 'CPU';
+
+            // TIE -> TRIGGER WAR!
+            if (c1.value === c2.value) {
+                state.inWar = true;
+                state.warChain += 1;
+                if (state.warChain > careerStats.longestWarChain) {
+                    careerStats.longestWarChain = state.warChain;
+                    saveStats();
+                }
+
+                els.clashVerdict.textContent = `TIE (${c1.label}) — WAR!`;
+                els.clashVerdict.className = 'px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-xs sm:text-sm font-display font-extrabold tracking-wider text-amber-300 min-h-[28px] flex items-center justify-center shadow-lg';
+                logBattle(`TIE! Both deployed ${c1.label}${c1.symbol}. WAR CHAIN x${state.warChain}!`);
+
+                triggerWarCallout(state.warChain);
+                updateHUD();
+                await sleep(950);
+                return;
+            }
+
+            // DETERMINE WINNER
+            const p1Wins = c1.value > c2.value;
+            const potWon = state.spoilsPot.length;
+            const wasWar = state.inWar;
+
+            if (p1Wins) {
+                if (cardEl1) cardEl1.classList.add('card-winner');
+                if (cardEl2) cardEl2.classList.add('card-loser');
+
+                // Check if Opponent has Aegis Shield in Tactical Mode
+                if (state.mode === 'tactical' && state.p2Shield && !wasWar) {
+                    state.p2Shield = false;
+                    sfx.playShieldBlock();
+                    els.clashVerdict.textContent = `${p2Name.toUpperCase()} SHIELD BLOCKED!`;
+                    els.clashVerdict.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-xs sm:text-sm font-display font-bold text-amber-300 min-h-[28px] flex items-center justify-center';
+                    logBattle(`${p2Name}'s Aegis Shield absorbed the loss! ${potWon} cards remain in the pot.`);
+                } else {
+                    // Collect Spoils
+                    shuffleArray(state.spoilsPot);
+                    state.p1Deck.push(...state.spoilsPot);
+                    state.spoilsPot = [];
+                    state.inWar = false;
+                    state.warChain = 0;
+
+                    if (potWon > careerStats.biggestSpoils) {
+                        careerStats.biggestSpoils = potWon;
+                        saveStats();
+                    }
+
+                    sfx.playWinRound(wasWar);
+                    if (wasWar) {
+                        const rect = els.p1BattleSlot.getBoundingClientRect();
+                        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#00e5ff', 44);
+                    }
+
+                    // Tactical Power Activation
+                    let powerMsg = '';
+                    if (state.mode === 'tactical' && c1.power === 'INTEL') {
+                        state.p1IntelTurns = 1;
+                        powerMsg = ' + INTEL PEEK ACTIVATED!';
+                    } else if (state.mode === 'tactical' && c1.power === 'SHIELD') {
+                        state.p1Shield = true;
+                        powerMsg = ' + AEGIS SHIELD READY!';
+                    }
+
+                    els.clashVerdict.textContent = `PLAYER 1 WINS +${potWon}`;
+                    els.clashVerdict.className = 'px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400 text-xs sm:text-sm font-display font-bold text-cyan-300 min-h-[28px] flex items-center justify-center';
+                    logBattle(`Player 1's ${c1.label}${c1.symbol} beats ${c2.label}${c2.symbol} (+${potWon} cards)${powerMsg}`);
+                }
+            } else {
+                if (cardEl2) cardEl2.classList.add('card-winner');
+                if (cardEl1) cardEl1.classList.add('card-loser');
+
+                // Check if Player 1 has Aegis Shield in Tactical Mode
+                if (state.mode === 'tactical' && state.p1Shield && !wasWar) {
+                    state.p1Shield = false;
+                    sfx.playShieldBlock();
+                    els.clashVerdict.textContent = 'P1 SHIELD BLOCKED LOSS!';
+                    els.clashVerdict.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-xs sm:text-sm font-display font-bold text-amber-300 min-h-[28px] flex items-center justify-center';
+                    logBattle(`Player 1's Aegis Shield blocked defeat! ${potWon} cards stay in the pot.`);
+                } else {
+                    shuffleArray(state.spoilsPot);
+                    state.p2Deck.push(...state.spoilsPot);
+                    state.spoilsPot = [];
+                    state.inWar = false;
+                    state.warChain = 0;
+
+                    sfx.playLoseRound();
+                    if (wasWar) {
+                        const rect = els.p2BattleSlot.getBoundingClientRect();
+                        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#ff2a5f', 44);
+                    }
+
+                    let powerMsg = '';
+                    if (state.mode === 'tactical' && c2.power === 'INTEL') {
+                        state.p2IntelTurns = 1;
+                        powerMsg = ` + ${p2Name} Intel Peek!`;
+                    } else if (state.mode === 'tactical' && c2.power === 'SHIELD') {
+                        state.p2Shield = true;
+                        powerMsg = ` + ${p2Name} Shield Ready!`;
+                    }
+
+                    els.clashVerdict.textContent = `${p2Name.toUpperCase()} WINS +${potWon}`;
+                    els.clashVerdict.className = 'px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400 text-xs sm:text-sm font-display font-bold text-rose-300 min-h-[28px] flex items-center justify-center';
+                    logBattle(`${p2Name}'s ${c2.label}${c2.symbol} beats ${c1.label}${c1.symbol} (+${potWon} cards)${powerMsg}`);
+                }
+            }
+
+            if (!state.inWar) {
+                state.round += 1;
+            }
+
+            updateHUD();
+            checkVictoryConditions();
+        }
+
+        function checkImmediateVictory(forceEvaluate = false) {
+            const p1Total = getTotalP1Cards();
+            const p2Total = getTotalP2Cards();
+
+            if (p1Total === 0 && state.spoilsPot.length === 0) {
+                finishGame('p2', 'Player 1 ran out of cards!');
+                return true;
+            }
+            if (p2Total === 0 && state.spoilsPot.length === 0) {
+                finishGame('p1', `${state.opponent === 'pvp' ? 'Player 2' : 'CPU'} ran out of cards!`);
+                return true;
+            }
+            if (forceEvaluate) {
+                if (p1Total >= p2Total) finishGame('p1', 'Opponent exhausted their deck during War!');
+                else finishGame('p2', 'Player 1 exhausted their deck during War!');
+                return true;
+            }
+            return false;
+        }
+
+        function checkVictoryConditions() {
+            if (state.gameOver || state.inWar) return;
+
+            const p1Total = getTotalP1Cards();
+            const p2Total = getTotalP2Cards();
+            const p2Name = state.opponent === 'pvp' ? 'Player 2' : 'CPU Commander';
+
+            if (p1Total === 0) {
+                finishGame('p2', 'Player 1 has zero cards remaining.');
+                return;
+            }
+            if (p2Total === 0) {
+                finishGame('p1', `${p2Name} has zero cards remaining.`);
+                return;
+            }
+
+            if (state.goal === 'blitz35') {
+                if (p1Total >= 35) {
+                    finishGame('p1', `Player 1 reached the 35-card Blitz target (${p1Total} cards)!`);
+                } else if (p2Total >= 35) {
+                    finishGame('p2', `${p2Name} reached the 35-card Blitz target (${p2Total} cards)!`);
+                }
+            } else if (state.goal === 'rounds25' && state.round > 25) {
+                if (p1Total > p2Total) {
+                    finishGame('p1', `After 25 rounds, Player 1 leads ${p1Total} to ${p2Total}!`);
+                } else if (p2Total > p1Total) {
+                    finishGame('p2', `After 25 rounds, ${p2Name} leads ${p2Total} to ${p1Total}!`);
+                } else {
+                    // Sudden death overtime on tie at round 25!
+                    logBattle('ROUND 25 TIED! SUDDEN DEATH OVERTIME — NEXT CLASH WINS!');
+                }
+            }
+        }
+
+        function finishGame(winnerSide, reasonText) {
+            state.gameOver = true;
+            stopAutoPlay();
+
+            const p1Total = getTotalP1Cards();
+            const p2Total = getTotalP2Cards();
+            const p2Name = state.opponent === 'pvp' ? 'PLAYER 2' : 'CPU';
+
+            if (winnerSide === 'p1') {
+                careerStats.wins += 1;
+                sfx.playVictoryFanfare();
+                spawnBurst(window.innerWidth * 0.3, window.innerHeight * 0.4, '#00e5ff', 50);
+                spawnBurst(window.innerWidth * 0.7, window.innerHeight * 0.4, '#ffb800', 50);
+                document.getElementById('gameover-title').textContent = 'PLAYER 1 VICTORY!';
+                document.getElementById('gameover-title').className = 'font-display font-extrabold text-3xl sm:text-4xl text-cyan-400 tracking-wide mb-2';
+            } else {
+                careerStats.losses += 1;
+                sfx.playLoseRound();
+                document.getElementById('gameover-title').textContent = `${p2Name} WINS!`;
+                document.getElementById('gameover-title').className = 'font-display font-extrabold text-3xl sm:text-4xl text-rose-400 tracking-wide mb-2';
+            }
+            saveStats();
+
+            document.getElementById('gameover-reason').textContent = reasonText;
+            document.getElementById('end-score-p1').textContent = p1Total;
+            document.getElementById('end-score-p2').textContent = p2Total;
+            document.getElementById('end-rounds').textContent = Math.max(1, state.round - 1);
+
+            const modal = document.getElementById('modal-gameover');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ==========================================
+        // 9. AUTO-PLAY & HELPERS
+        // ==========================================
+        function toggleAutoPlay() {
+            if (state.mode !== 'classic' || state.gameOver) return;
+            if (state.autoPlay) {
+                stopAutoPlay();
+            } else {
+                state.autoPlay = true;
+                els.btnAutoSim.textContent = 'AUTO: ON';
+                els.btnAutoSim.classList.add('border-cyan-400', 'text-cyan-300');
+                runAutoLoop();
+            }
+        }
+
+        function stopAutoPlay() {
+            state.autoPlay = false;
+            if (state.autoTimer) clearTimeout(state.autoTimer);
+            els.btnAutoSim.textContent = 'AUTO: OFF';
+            els.btnAutoSim.classList.remove('border-cyan-400', 'text-cyan-300');
+        }
+
+        async function runAutoLoop() {
+            if (!state.autoPlay || state.gameOver) {
+                stopAutoPlay();
+                return;
+            }
+            if (!state.busy) {
+                await executeClassicStep();
+            }
+            if (state.autoPlay && !state.gameOver) {
+                state.autoTimer = setTimeout(runAutoLoop, 420);
+            }
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // ==========================================
+        // 10. UI EVENT LISTENERS & KEYBOARD CONTROLS
+        // ==========================================
+        els.btnPrimary.addEventListener('click', () => {
+            if (state.mode === 'classic') {
+                executeClassicStep();
+            }
+        });
+
+        els.btnAutoSim.addEventListener('click', toggleAutoPlay);
+
+        // Pass & Play Curtain Reveal Button
+        document.getElementById('btn-pass-ready').addEventListener('click', () => {
+            els.passCurtain.classList.add('hidden');
+            els.passCurtain.classList.remove('flex');
+            renderTacticalHands();
+        });
+
+        // Mute Toggle
+        document.getElementById('btn-mute').addEventListener('click', () => {
+            const isMuted = sfx.toggleMute();
+            document.getElementById('icon-sound-on').classList.toggle('hidden', isMuted);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', !isMuted);
+        });
+
+        // Setup Modal Selection Buttons
+        let pendingConfig = {
+            mode: 'classic',
+            opponent: 'cpu',
+            goal: 'blitz35'
+        };
+
+        function syncSetupModalUI() {
+            document.querySelectorAll('.config-mode-btn').forEach(btn => {
+                const active = btn.dataset.configMode === pendingConfig.mode;
+                btn.classList.toggle('border-cyan-400', active);
+                btn.classList.toggle('bg-cyan-500/10', active);
+                btn.classList.toggle('border-slate-700', !active);
+                btn.classList.toggle('bg-slate-800/60', !active);
+            });
+            document.querySelectorAll('.config-opp-btn').forEach(btn => {
+                const active = btn.dataset.configOpp === pendingConfig.opponent;
+                btn.classList.toggle('border-cyan-400', active);
+                btn.classList.toggle('bg-cyan-500/10', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('border-slate-700', !active);
+                btn.classList.toggle('bg-slate-800/60', !active);
+                btn.classList.toggle('text-slate-300', !active);
+            });
+            document.querySelectorAll('.config-goal-btn').forEach(btn => {
+                const active = btn.dataset.configGoal === pendingConfig.goal;
+                btn.classList.toggle('border-cyan-400', active);
+                btn.classList.toggle('bg-cyan-500/10', active);
+                btn.classList.toggle('border-slate-700', !active);
+                btn.classList.toggle('bg-slate-800/60', !active);
+            });
+        }
+
+        document.querySelectorAll('.config-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pendingConfig.mode = btn.dataset.configMode;
+                syncSetupModalUI();
+            });
+        });
+
+        document.querySelectorAll('.config-opp-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pendingConfig.opponent = btn.dataset.configOpp;
+                syncSetupModalUI();
+            });
+        });
+
+        document.querySelectorAll('.config-goal-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pendingConfig.goal = btn.dataset.configGoal;
+                syncSetupModalUI();
+            });
+        });
+
+        document.getElementById('btn-start-match').addEventListener('click', () => {
+            state.mode = pendingConfig.mode;
+            state.opponent = pendingConfig.opponent;
+            state.goal = pendingConfig.goal;
+            document.getElementById('modal-setup').classList.add('hidden');
+            document.getElementById('modal-setup').classList.remove('flex');
+            sfx.init();
+            startNewGame();
+        });
+
+        document.getElementById('btn-setup').addEventListener('click', () => {
+            stopAutoPlay();
+            pendingConfig = { mode: state.mode, opponent: state.opponent, goal: state.goal };
+            syncSetupModalUI();
+            const m = document.getElementById('modal-setup');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-setup').addEventListener('click', () => {
+            document.getElementById('modal-setup').classList.add('hidden');
+            document.getElementById('modal-setup').classList.remove('flex');
+        });
+
+        // Rules & Stats Modal
+        document.getElementById('btn-rules').addEventListener('click', () => {
+            stopAutoPlay();
+            renderStatsUI();
+            const m = document.getElementById('modal-rules');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-rules').addEventListener('click', () => {
+            document.getElementById('modal-rules').classList.add('hidden');
+            document.getElementById('modal-rules').classList.remove('flex');
+        });
+
+        document.getElementById('btn-reset-stats').addEventListener('click', () => {
+            careerStats = { wins: 0, losses: 0, longestWarChain: 0, biggestSpoils: 0 };
+            saveStats();
+        });
+
+        // Gameover Modal Buttons
+        document.getElementById('btn-rematch').addEventListener('click', () => {
+            document.getElementById('modal-gameover').classList.add('hidden');
+            document.getElementById('modal-gameover').classList.remove('flex');
+            startNewGame();
+        });
+
+        document.getElementById('btn-change-mode').addEventListener('click', () => {
+            document.getElementById('modal-gameover').classList.add('hidden');
+            document.getElementById('modal-gameover').classList.remove('flex');
+            const m = document.getElementById('modal-setup');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        });
+
+        // Keyboard Shortcuts (Space/Enter to draw, 1/2/3 for Tactical Hand)
+        window.addEventListener('keydown', (e) => {
+            const setupOpen = !document.getElementById('modal-setup').classList.contains('hidden');
+            const rulesOpen = !document.getElementById('modal-rules').classList.contains('hidden');
+            const gameoverOpen = !document.getElementById('modal-gameover').classList.contains('hidden');
+            const curtainOpen = !els.passCurtain.classList.contains('hidden');
+
+            if (setupOpen || rulesOpen || gameoverOpen || curtainOpen) return;
+
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                if (state.mode === 'classic' && !state.busy && !state.gameOver) {
+                    executeClassicStep();
+                }
+            } else if (state.mode === 'tactical' && !state.busy && !state.gameOver) {
+                if (e.key === '1' || e.key === '2' || e.key === '3') {
+                    const idx = parseInt(e.key, 10) - 1;
+                    const activeHand = (state.opponent === 'pvp' && state.tacticalTurn === 'p2') ? state.p2Hand : state.p1Hand;
+                    if (idx < activeHand.length) {
+                        handleTacticalCardPick(idx);
+                    }
+                }
+            }
+        });
+
+        // Initialize on Window Load
+        window.onload = function () {
+            loadStats();
+            syncSetupModalUI();
+            startNewGame();
+            // Open setup modal cleanly on first boot so user can pick Classic or Tactical immediately
+            const setupModal = document.getElementById('modal-setup');
+            setupModal.classList.remove('hidden');
+            setupModal.classList.add('flex');
+        };
+    </script>
+</body>
+</html>
