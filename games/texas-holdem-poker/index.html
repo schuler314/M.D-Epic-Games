@@ -3,2665 +3,1864 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pixel Studio — Color by Number</title>
+  <title>Classic Casino Texas Hold'em Poker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-app: #0f172a;
-      --bg-panel: #1e293b;
-      --bg-card: #263348;
-      --border-subtle: rgba(148, 163, 184, 0.16);
+      --felt-center: #146c43;
+      --felt-mid: #0d5032;
+      --felt-edge: #072e1c;
+      --rail-outer: #1a120d;
+      --rail-inner: #2c1e16;
+      --gold: #d4af37;
+      --gold-light: #f3d576;
     }
+
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
       user-select: none;
+      -webkit-user-select: none;
     }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: var(--bg-app);
+      background: radial-gradient(circle at 50% 45%, #1d2124 0%, #0d0f11 100%);
+      font-family: 'Inter', sans-serif;
       color: #f8fafc;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    .font-display {
-      font-family: 'Fredoka', cursive, sans-serif;
-    }
-    /* Prevent browser pull-to-refresh or pinch scroll on canvas */
-    #gameCanvas {
-      touch-action: none;
-      display: block;
+
+    /* Casino Table Felt & Padded Leather Rail */
+    .poker-table-wrapper {
+      position: relative;
       width: 100%;
       height: 100%;
-      cursor: crosshair;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
     }
-    #gameCanvas.panning {
-      cursor: grabbing;
+
+    .poker-rail {
+      position: relative;
+      width: min(94vw, 1140px);
+      height: min(68vh, 590px);
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #342318 0%, #1d130d 55%, #120b07 100%);
+      padding: clamp(14px, 2.2vw, 24px);
+      box-shadow:
+        0 28px 65px rgba(0, 0, 0, 0.85),
+        0 6px 18px rgba(0, 0, 0, 0.6),
+        inset 0 2px 4px rgba(255, 255, 255, 0.14),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.8);
+      border: 2px solid #463022;
     }
-    /* Custom subtle scrollbars for gallery & palette */
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
+
+    .poker-gold-trim {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      padding: 4px;
+      background: linear-gradient(180deg, #b88c28 0%, #f1d37a 35%, #8c6614 70%, #d4af37 100%);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.7);
+    }
+
+    .poker-felt {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background:
+        radial-gradient(ellipse at 50% 45%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
+      box-shadow:
+        inset 0 0 45px rgba(0, 0, 0, 0.72),
+        inset 0 0 12px rgba(0, 0, 0, 0.85);
+      overflow: visible;
+    }
+
+    /* Subtle felt texture noise overlay */
+    .poker-felt::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 6px 6px;
+      pointer-events: none;
+    }
+
+    /* Inner betting line on felt */
+    .betting-line {
+      position: absolute;
+      inset: clamp(18px, 3.2vw, 34px);
+      border-radius: 9999px;
+      border: 1.5px solid rgba(212, 175, 55, 0.24);
+      pointer-events: none;
+    }
+
+    /* Table watermark emblem */
+    .table-emblem {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0.14;
+      width: 80%;
+    }
+
+    .table-emblem h2 {
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      font-size: clamp(1rem, 2.3vw, 1.85rem);
+      color: #f3d576;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .table-emblem p {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.3em;
+      font-size: clamp(0.55rem, 1vw, 0.78rem);
+      color: #ffffff;
+      margin-top: 4px;
+    }
+
+    /* Playing Cards */
+    .playing-card {
+      width: clamp(44px, 5.4vw, 68px);
+      height: clamp(62px, 7.6vw, 96px);
+      border-radius: 7px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, opacity 0.25s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    .playing-card.community-card {
+      width: clamp(48px, 6vw, 76px);
+      height: clamp(68px, 8.4vw, 106px);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      backface-visibility: hidden;
+      background: linear-gradient(165deg, #ffffff 0%, #f3f4f6 100%);
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(3px, 0.45vw, 6px);
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .card-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      backface-visibility: hidden;
+      background-color: #991b1b;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 2px, transparent 2px, transparent 6px),
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 2px, transparent 2px, transparent 6px);
+      border: 2.5px solid #f8fafc;
+      box-shadow: inset 0 0 0 2px #7f1d1d;
+    }
+
+    .card-back::after {
+      content: "♠";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(243, 213, 118, 0.55);
+      font-size: clamp(1rem, 1.8vw, 1.4rem);
+    }
+
+    .card-red {
+      color: #dc2626;
+    }
+
+    .card-black {
+      color: #111827;
+    }
+
+    .card-winner {
+      box-shadow:
+        0 0 0 2.5px #facc15,
+        0 0 18px rgba(250, 204, 21, 0.85),
+        0 8px 18px rgba(0, 0, 0, 0.6) !important;
+      transform: translateY(-6px) scale(1.04);
+      z-index: 20;
+    }
+
+    .card-dimmed {
+      opacity: 0.48;
+      filter: brightness(0.8);
+    }
+
+    @keyframes dealPop {
+      0% {
+        opacity: 0;
+        transform: translateY(-22px) scale(0.75);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-deal {
+      animation: dealPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Poker Chip Graphics */
+    .poker-chip {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.65), inset 0 1px 1px rgba(255,255,255,0.4);
+      border: 2.5px dashed rgba(255, 255, 255, 0.85);
+      flex-shrink: 0;
+    }
+
+    .poker-chip::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .chip-white { background: #e2e8f0; border-color: #334155; }
+    .chip-white::after { border-color: #64748b; }
+    .chip-red { background: #dc2626; }
+    .chip-blue { background: #2563eb; }
+    .chip-green { background: #16a34a; }
+    .chip-black { background: #18181b; border-color: #eab308; }
+
+    /* Dealer & Blind Buttons */
+    .dealer-puck {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e2e8f0 70%, #94a3b8 100%);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #475569;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .blind-puck {
+      padding: 1px 5px;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Seat Positions around Oval */
+    .seat-container {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      transition: all 0.3s ease;
+    }
+
+    /* Active Turn Glow */
+    .active-seat-ring {
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 20px rgba(250, 204, 21, 0.55);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].bet-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"].bet-slider::-webkit-slider-runnable-track {
       height: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
       border-radius: 999px;
+      background: linear-gradient(90deg, #16a34a 0%, #eab308 60%, #dc2626 100%);
+      border: 1px solid rgba(255,255,255,0.2);
     }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
-      border-radius: 999px;
+
+    input[type="range"].bet-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2.5px solid #d4af37;
+      margin-top: -7px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
     }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.55);
+
+    /* Action Speech Pill */
+    @keyframes badgePop {
+      0% { transform: translateY(6px) scale(0.85); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
     }
-    @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
+    .action-badge-anim {
+      animation: badgePop 0.2s ease-out forwards;
     }
-    .animate-pop {
-      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes shakeX {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-    .animate-shake {
-      animation: shakeX 0.22s ease-in-out;
+
+    @media (max-height: 640px) {
+      .poker-rail {
+        height: 64vh;
+        padding: 10px;
+      }
+      .playing-card {
+        width: 40px;
+        height: 56px;
+      }
+      .playing-card.community-card {
+        width: 44px;
+        height: 62px;
+      }
     }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+<body class="flex flex-col justify-between h-screen w-screen overflow-hidden">
 
-  <!-- TOP HEADER BAR -->
-  <header class="flex items-center justify-between px-3 sm:px-5 py-2.5 bg-slate-900/95 border-b border-slate-800 shrink-0 z-20 gap-2">
-    <!-- Left: Gallery & Puzzle Title -->
-    <div class="flex items-center gap-2 min-w-0">
-      <button id="btnGallery" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-950/50 transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <span>Gallery</span>
-      </button>
-
-      <button id="btnOpenCameraStudio" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-500 hover:to-pink-500 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-md shadow-pink-950/50 transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span class="hidden sm:inline">Selfie / Photo</span>
-        <span class="sm:hidden">Selfie</span>
-      </button>
-
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 id="puzzleTitle" class="font-display font-bold text-sm sm:text-lg text-white truncate">Pixel Gem</h1>
-          <span id="puzzleBadge" class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Easy • 10×10</span>
-        </div>
-        <!-- Progress bar -->
-        <div class="flex items-center gap-2 mt-0.5">
-          <div class="w-24 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden">
-            <div id="progressBarFill" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-          <span id="progressText" class="text-[11px] font-semibold text-slate-400 tabular-nums">0%</span>
-        </div>
+  <!-- Top Minimal Casino Bar -->
+  <header class="w-full px-3 sm:px-6 py-2 flex items-center justify-between bg-black/50 border-b border-amber-500/20 backdrop-blur-sm z-30 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center text-slate-950 font-extrabold text-sm shadow">
+        ♠
       </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-wider text-amber-300 uppercase" style="font-family: 'Cinzel', serif;">
+          Royal Hold'em
+        </h1>
+      </div>
+      <span id="blinds-badge" class="hidden sm:inline-block ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/90 text-emerald-300 border border-emerald-600/40">
+        Blinds $10 / $20
+      </span>
     </div>
 
-    <!-- Right: Tool Controls -->
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <!-- Zoom Controls (Desktop & Tablet) -->
-      <div class="hidden md:flex items-center bg-slate-800/90 rounded-xl p-0.5 border border-slate-700/70">
-        <button id="btnZoomOut" title="Zoom Out" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M8 11h6"/></svg>
-        </button>
-        <button id="btnZoomFit" title="Fit to Screen" class="px-2 py-1 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition cursor-pointer">
-          Fit
-        </button>
-        <button id="btnZoomIn" title="Zoom In" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
-        </button>
+    <!-- Player Count Quick Selector & Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="flex items-center bg-slate-900/90 p-0.5 rounded-lg border border-slate-700/80" title="Select Number of Players">
+        <button onclick="requestNewTable(2)" id="btn-mode-2" class="mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">2P</button>
+        <button onclick="requestNewTable(3)" id="btn-mode-3" class="mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">3P</button>
+        <button onclick="requestNewTable(4)" id="btn-mode-4" class="mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">4P</button>
       </div>
 
-      <!-- Mobile Fit Button -->
-      <button id="btnMobileFit" title="Fit to Screen" class="md:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      <button onclick="toggleSound()" id="sound-toggle-btn" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs font-medium flex items-center gap-1 transition" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
       </button>
 
-      <!-- Paint Bucket Toggle -->
-      <button id="btnBucket" title="Paint Bucket (Fill Connected Region)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-xs font-semibold active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/></svg>
-        <span class="hidden sm:inline">Fill</span>
-      </button>
-
-      <!-- Magic Hint Button -->
-      <button id="btnHint" title="Find Remaining Tile" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-xs font-semibold active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-        <span class="hidden sm:inline">Hint</span>
-      </button>
-
-      <!-- Mode / Auto-Switch Toggle -->
-      <button id="btnMode" title="Toggle Auto-Switch Color vs Strict Mode" class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-xs font-semibold transition cursor-pointer">
-        <span id="modeDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="modeLabel">Strict</span>
-      </button>
-
-      <!-- Reset Button -->
-      <button id="btnReset" title="Reset Puzzle" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-950/80 hover:border-rose-700/60 border border-slate-700/70 text-slate-300 hover:text-rose-300 active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-      </button>
-
-      <!-- Sound Toggle -->
-      <button id="btnSound" title="Toggle Sound Effects" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 active:scale-95 transition cursor-pointer">
-        <svg id="iconSoundOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <svg id="iconSoundOff" class="w-4 h-4 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      <button onclick="openSetupModal()" class="px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+        New Table
       </button>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="relative flex-1 flex flex-col lg:flex-row overflow-hidden bg-[radial-gradient(circle_at_center,#1e293b_0%,#090d16_100%)]">
-    
-    <!-- Interactive Canvas Container -->
-    <div id="canvasWrapper" class="relative flex-1 w-full h-full overflow-hidden">
-      <canvas id="gameCanvas"></canvas>
+  <!-- Main Poker Table Arena -->
+  <main class="relative flex-1 w-full flex items-center justify-center overflow-hidden">
+    <div class="poker-table-wrapper">
+      <div class="poker-rail">
+        <div class="poker-gold-trim">
+          <div class="poker-felt" id="poker-felt">
+            <div class="betting-line"></div>
 
-      <!-- Floating Status Toast / Helper Pill -->
-      <div id="toastBanner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-medium text-slate-200 shadow-lg opacity-0 transition-opacity duration-200 flex items-center gap-2 z-10 whitespace-nowrap">
-        <span id="toastDot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
-        <span id="toastText">Select a color number to begin</span>
-      </div>
+            <!-- Felt Watermark -->
+            <div class="table-emblem">
+              <h2>TEXAS HOLD'EM</h2>
+              <p>DEALER STANDS • PAYS TABLE STAKES</p>
+            </div>
 
-      <!-- Floating Pan/Gesture Hint on First Load -->
-      <div id="gestureTip" class="pointer-events-none absolute bottom-3 left-3 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/75 border border-slate-800 text-[11px] text-slate-400">
-        <span>Drag to paint • Right-drag / 2-finger drag to pan • Scroll or pinch to zoom</span>
-      </div>
+            <!-- Center Pot & Community Cards -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center z-10 w-full max-w-md px-2 pointer-events-none">
+              
+              <!-- Total Pot Display -->
+              <div id="pot-display" class="mb-2 px-3.5 py-1 rounded-full bg-black/55 border border-amber-400/40 flex items-center gap-2 shadow-lg backdrop-blur-xs">
+                <div id="pot-chips-visual" class="flex -space-x-2"></div>
+                <span class="text-[11px] uppercase tracking-wider text-amber-200/80 font-semibold">Pot</span>
+                <span id="pot-amount" class="text-sm sm:text-base font-extrabold text-amber-300">$0</span>
+              </div>
 
-      <!-- Completed Artwork Quick Action Floating Bar -->
-      <div id="completedFloatingBar" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-emerald-500/40 shadow-2xl z-10 animate-pop">
-        <span class="text-sm font-display font-bold text-emerald-300">Masterpiece Complete!</span>
-        <button id="btnReplayMini" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer">
-          Replay
-        </button>
-        <button id="btnDownloadMini" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
-          Save PNG
-        </button>
+              <!-- 5 Community Cards -->
+              <div id="community-cards" class="flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[72px] sm:min-h-[106px]">
+                <!-- Cards injected dynamically -->
+              </div>
+
+              <!-- Hand Stage / Showdown Banner -->
+              <div id="table-status-banner" class="mt-2 px-3 py-0.5 rounded-full bg-black/60 border border-white/10 text-[11px] sm:text-xs font-medium text-emerald-200 tracking-wide text-center max-w-[90%] truncate">
+                Select 2, 3, or 4 players to begin
+              </div>
+            </div>
+
+            <!-- Dynamic Player Seats Layer -->
+            <div id="seats-layer" class="absolute inset-0"></div>
+
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- NUMBERED PALETTE BAR (Bottom on mobile/tablet, Right sidebar on desktop) -->
-    <aside class="w-full lg:w-72 bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 z-20">
-      <div class="hidden lg:flex items-center justify-between px-4 py-3 border-b border-slate-800">
-        <div>
-          <h2 class="font-display font-semibold text-sm text-white">Color Palette</h2>
-          <p class="text-[11px] text-slate-400">Tap a number, then paint matching tiles</p>
+    <!-- Clean Setup Modal (2, 3, or 4 Players) -->
+    <div id="setup-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-amber-500/40 shadow-2xl p-6 text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center text-slate-950 text-2xl font-bold shadow-lg">
+          ♠
         </div>
-        <span id="paletteCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300">0/0</span>
-      </div>
+        <h2 class="text-2xl font-extrabold text-amber-300 tracking-wide" style="font-family: 'Cinzel', serif;">
+          TEXAS HOLD'EM
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1 mb-6">
+          Choose table size • $1,000 Starting Stack • $10/$20 Blinds
+        </p>
 
-      <!-- Scrollable Swatches List -->
-      <div id="paletteContainer" class="flex lg:flex-col gap-2 p-2.5 sm:p-3 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto custom-scroll">
-        <!-- Populated dynamically via JS -->
+        <div class="grid grid-cols-3 gap-3 mb-5">
+          <button onclick="startNewGame(2)" class="group flex flex-col items-center justify-center py-4 px-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-800/80 border-2 border-emerald-600/50 hover:border-amber-400 transition shadow-lg cursor-pointer">
+            <span class="text-xl sm:text-2xl font-extrabold text-white group-hover:text-amber-300">2</span>
+            <span class="text-xs font-semibold text-emerald-200 mt-0.5">Players</span>
+            <span class="text-[10px] text-emerald-400/80 mt-1">Heads-Up</span>
+          </button>
+
+          <button onclick="startNewGame(3)" class="group flex flex-col items-center justify-center py-4 px-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-800/80 border-2 border-emerald-600/50 hover:border-amber-400 transition shadow-lg cursor-pointer">
+            <span class="text-xl sm:text-2xl font-extrabold text-white group-hover:text-amber-300">3</span>
+            <span class="text-xs font-semibold text-emerald-200 mt-0.5">Players</span>
+            <span class="text-[10px] text-emerald-400/80 mt-1">3-Handed</span>
+          </button>
+
+          <button onclick="startNewGame(4)" class="group flex flex-col items-center justify-center py-4 px-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-800/80 border-2 border-emerald-600/50 hover:border-amber-400 transition shadow-lg cursor-pointer">
+            <span class="text-xl sm:text-2xl font-extrabold text-white group-hover:text-amber-300">4</span>
+            <span class="text-xs font-semibold text-emerald-200 mt-0.5">Players</span>
+            <span class="text-[10px] text-emerald-400/80 mt-1">4-Handed</span>
+          </button>
+        </div>
+
+        <p class="text-[11px] text-slate-400">
+          You sit at Seat 1 against smart casino AI opponents.
+        </p>
       </div>
-    </aside>
+    </div>
+
+    <!-- Match Over / Rebuy Modal -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-amber-500/50 shadow-2xl p-6 text-center">
+        <div id="gameover-icon" class="text-4xl mb-2">🏆</div>
+        <h3 id="gameover-title" class="text-xl font-extrabold text-amber-300" style="font-family: 'Cinzel', serif;">
+          Table Champion!
+        </h3>
+        <p id="gameover-subtitle" class="text-sm text-slate-300 mt-1.5 mb-5">
+          You won all the chips at the table!
+        </p>
+        <div class="flex flex-col gap-2">
+          <button onclick="restartCurrentSize()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg transition cursor-pointer">
+            Play Again (<span id="gameover-size-label">4</span> Players)
+          </button>
+          <button onclick="openSetupModal()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition cursor-pointer">
+            Change Player Count (2 / 3 / 4)
+          </button>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <!-- GALLERY MODAL -->
-  <div id="galleryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-6">
-    <div class="w-full max-w-5xl max-h-[92vh] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-pop">
-      <!-- Modal Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-800 bg-slate-900/90">
-        <div>
-          <h2 class="font-display font-bold text-xl sm:text-2xl text-white flex items-center gap-2">
-            <span>Pixel Art Gallery</span>
-            <span id="galleryStarsTotal" class="text-xs font-sans font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0 / 8 Completed</span>
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-400">Choose a pixel canvas across Easy, Medium, and Hard tiers</p>
-        </div>
-
+  <!-- Bottom Casino Action Dock -->
+  <footer class="w-full bg-slate-950/95 border-t border-amber-500/25 px-3 sm:px-6 py-2.5 z-30 shrink-0">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      
+      <!-- Human Hand Strength Indicator -->
+      <div class="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-3">
         <div class="flex items-center gap-2">
-          <!-- Difficulty Filter Pills -->
-          <div id="difficultyFilters" class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700/70 text-xs font-semibold overflow-x-auto">
-            <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer">All</button>
-            <button data-filter="Easy" class="filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Easy</button>
-            <button data-filter="Medium" class="filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Medium</button>
-            <button data-filter="Hard" class="filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Hard</button>
-            <button data-filter="Custom" class="filter-btn px-2.5 py-1 rounded-lg text-pink-300 hover:text-white transition cursor-pointer">My Photos</button>
-          </div>
-
-          <button id="btnGalleryNewPhoto" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold transition cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span>New Selfie</span>
-          </button>
-
-          <button id="btnCloseGallery" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Your Hand:</span>
+          <span id="human-hand-rank" class="px-2.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-xs font-bold text-amber-300">
+            —
+          </span>
+        </div>
+        <div id="human-turn-hint" class="text-xs font-medium text-emerald-400">
+          Waiting...
         </div>
       </div>
 
-      <!-- Puzzle Cards Grid -->
-      <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 p-4 sm:p-6 overflow-y-auto custom-scroll">
-        <!-- Populated dynamically -->
-      </div>
-    </div>
-  </div>
-
-  <!-- SELFIE & PHOTO-TO-PUZZLE STUDIO MODAL -->
-  <div id="cameraStudioModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-6">
-    <div class="w-full max-w-4xl max-h-[94vh] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-pop">
-      <!-- Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-900/95">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-600 flex items-center justify-center text-white shadow-md">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          </div>
-          <div>
-            <h2 class="font-display font-bold text-lg sm:text-xl text-white">Selfie & Photo Pixel Studio</h2>
-            <p class="text-xs text-slate-400">Snap a selfie or upload a photo, then slide from chunky pixels to thousands of tiles</p>
-          </div>
-        </div>
-        <button id="btnCloseCameraStudio" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      <!-- Betting Controls (Active during Human Turn) -->
+      <div id="action-controls" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto opacity-40 pointer-events-none transition-opacity duration-200">
+        
+        <!-- Fold -->
+        <button id="btn-fold" onclick="handleHumanAction('fold')" class="px-3.5 sm:px-5 py-2 rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 hover:from-rose-500 hover:to-rose-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md border border-rose-400/30 transition cursor-pointer">
+          Fold
         </button>
-      </div>
 
-      <!-- Body -->
-      <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-        <!-- Left: Live Camera / Captured Preview Viewport -->
-        <div class="flex flex-col items-center">
-          <div class="relative w-full max-w-[340px] aspect-square rounded-2xl bg-slate-950 border-2 border-slate-700/80 overflow-hidden shadow-xl flex items-center justify-center">
-            <!-- Live Webcam Video -->
-            <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] hidden"></video>
-            <!-- Quantized Pixel Preview Canvas -->
-            <canvas id="studioPreviewCanvas" width="360" height="360" class="w-full h-full object-contain"></canvas>
+        <!-- Check / Call -->
+        <button id="btn-call" onclick="handleHumanAction('call')" class="px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md border border-emerald-400/30 transition cursor-pointer min-w-[92px]">
+          Check
+        </button>
 
-            <!-- Empty / Camera Permission Fallback Overlay -->
-            <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-slate-950/90">
-              <div class="w-14 h-14 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center text-pink-400 mb-3">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              </div>
-              <p id="cameraStatusMsg" class="text-sm font-semibold text-slate-200 mb-1">Camera Ready or Upload a Photo</p>
-              <p class="text-xs text-slate-400 mb-4">Take a live selfie or pick any picture from your device</p>
-              <div class="flex flex-wrap justify-center gap-2">
-                <button id="btnStartCamera" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer">
-                  Enable Camera
-                </button>
-                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold transition cursor-pointer">
-                  Upload Photo
-                  <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
-                </label>
-              </div>
-            </div>
-
-            <!-- Live Badge -->
-            <div id="liveCameraBadge" class="hidden absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[11px] font-bold shadow">
-              <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-              <span>LIVE</span>
-            </div>
-
-            <!-- Pixel Preview Toggle Pill when Live -->
-            <button id="btnToggleLivePixelate" type="button" class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-indigo-300 hover:text-white transition cursor-pointer">
-              Pixel Preview: ON
-            </button>
+        <!-- Raise / Bet Group -->
+        <div id="raise-group" class="flex items-center gap-1.5 bg-slate-900/95 px-2.5 py-1 rounded-xl border border-slate-700/90">
+          <div class="hidden md:flex items-center gap-1">
+            <button onclick="setQuickRaise('min')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300">Min</button>
+            <button onclick="setQuickRaise('half')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300">½ Pot</button>
+            <button onclick="setQuickRaise('pot')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300">Pot</button>
+            <button onclick="setQuickRaise('allin')" class="px-1.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 text-[10px] font-bold text-amber-300">Max</button>
           </div>
 
-          <!-- Camera Shutter & Source Action Row -->
-          <div class="flex flex-wrap items-center justify-center gap-2.5 mt-3.5 w-full max-w-[340px]">
-            <button id="btnSnapPhoto" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-bold text-sm shadow-lg shadow-pink-950/50 active:scale-95 transition cursor-pointer flex items-center justify-center gap-2">
-              <span class="w-3.5 h-3.5 rounded-full bg-white ring-4 ring-white/30"></span>
-              <span>Take Picture</span>
-            </button>
+          <input id="raise-slider" type="range" min="40" max="1000" step="10" value="40" oninput="onRaiseSliderChange(this.value)" class="bet-slider w-20 sm:w-28" />
 
-            <button id="btnRetakePhoto" type="button" class="hidden py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
-              Retake Selfie
-            </button>
-
-            <button id="btnFlipCamera" type="button" title="Switch Front/Back Camera" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
-            </button>
-
-            <label class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Upload</span>
-              <input id="photoFileInputSecondary" type="file" accept="image/*" class="hidden" />
-            </label>
-          </div>
-        </div>
-
-        <!-- Right: Detail Slider & Color Controls -->
-        <div class="flex flex-col justify-between gap-4 bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4 sm:p-5">
-          <div class="space-y-4">
-            <!-- Puzzle Title Input -->
-            <div>
-              <label for="customPuzzleNameInput" class="block text-xs font-semibold text-slate-300 mb-1">Artwork Name</label>
-              <input id="customPuzzleNameInput" type="text" maxlength="26" value="My Selfie" placeholder="Enter puzzle title..."
-                     class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            </div>
-
-            <!-- DETAIL SLIDER (Small Pixelated -> Thousands of Pixels) -->
-            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Detail Level</span>
-                <span id="detailReadout" class="font-display font-bold text-sm text-white tabular-nums">36 × 36 (1,296 pixels)</span>
-              </div>
-              <input id="detailSlider" type="range" min="12" max="72" step="2" value="36"
-                     class="w-full accent-pink-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
-              <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
-                <span>12×12 (144 px)</span>
-                <span>40×40 (1,600 px)</span>
-                <span class="text-pink-300 font-semibold">72×72 (5,184 px)</span>
-              </div>
-            </div>
-
-            <!-- PALETTE COLORS SLIDER -->
-            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Palette Colors</span>
-                <span id="colorsReadout" class="font-display font-bold text-sm text-white tabular-nums">12 Colors</span>
-              </div>
-              <input id="colorsSlider" type="range" min="6" max="24" step="1" value="12"
-                     class="w-full accent-emerald-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
-              <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
-                <span>6 (Bold Pop-Art)</span>
-                <span>14 (Balanced)</span>
-                <span>24 (Photo Realism)</span>
-              </div>
-            </div>
-
-            <!-- Portrait Contrast / Pop Boost Toggle -->
-            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
-              <div>
-                <div class="text-xs font-semibold text-slate-200">Portrait Contrast Boost</div>
-                <div class="text-[11px] text-slate-400">Sharpens facial features & vibrant tones</div>
-              </div>
-              <button id="btnBoostToggle" type="button" class="w-11 h-6 rounded-full bg-indigo-600 p-0.5 transition cursor-pointer flex items-center justify-end">
-                <span class="w-5 h-5 rounded-full bg-white shadow"></span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Generate & Play CTA -->
-          <button id="btnCreatePhotoPuzzle" type="button" disabled
-                  class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:via-purple-500 hover:to-pink-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-bold text-base shadow-xl shadow-indigo-950/60 active:scale-[0.99] transition cursor-pointer">
-            Start Coloring My Photo!
+          <button id="btn-raise" onclick="handleHumanAction('raise')" class="px-3 sm:px-4 py-1.5 rounded-lg bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm shadow transition cursor-pointer whitespace-nowrap">
+            Raise $40
           </button>
         </div>
       </div>
+
+      <!-- Next Hand Button (Shown after showdown if user wants immediate deal) -->
+      <div id="next-hand-controls" class="hidden items-center justify-center">
+        <button onclick="dealNextHandNow()" class="px-5 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+          Deal Next Hand ➔
+        </button>
+      </div>
+
     </div>
-  </div>
-
-  <!-- COMPLETION CELEBRATION MODAL -->
-  <div id="celebrationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-6 text-center shadow-2xl animate-pop relative overflow-hidden">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 mb-3">
-        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-      </div>
-      <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">Artwork Complete!</h2>
-      <p id="celebrationSubtitle" class="text-sm text-slate-300 mt-1">You finished Pixel Gem!</p>
-
-      <!-- Preview Canvas of Completed Art -->
-      <div class="my-5 flex justify-center">
-        <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 shadow-inner">
-          <canvas id="celebrationPreviewCanvas" width="180" height="180" class="rounded-lg"></canvas>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2.5 mb-3">
-        <button id="btnTimeLapse" class="flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Watch Replay</span>
-        </button>
-        <button id="btnDownloadPng" class="flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Download PNG</span>
-        </button>
-      </div>
-
-      <div class="flex gap-2.5">
-        <button id="btnNextPuzzle" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-slate-700 transition cursor-pointer">
-          Next Puzzle
-        </button>
-        <button id="btnCloseCelebration" class="py-2.5 px-4 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition cursor-pointer">
-          Close
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CUSTOM CONFIRMATION MODAL (No browser confirm/alert) -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl animate-pop">
-      <h3 id="confirmTitle" class="font-display font-bold text-lg text-white">Reset Artwork?</h3>
-      <p id="confirmMessage" class="text-sm text-slate-300 mt-1.5">This will clear all painted tiles on the current puzzle so you can color it again from scratch.</p>
-      <div class="flex justify-end gap-2.5 mt-5">
-        <button id="btnConfirmCancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition cursor-pointer">Cancel</button>
-        <button id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer">Reset</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CONFETTI OVERLAY CANVAS -->
-  <canvas id="confettiCanvas" class="pointer-events-none fixed inset-0 z-40 w-full h-full"></canvas>
+  </footer>
 
   <script>
-    /**
-     * ============================================================================
-     * 1. HANDCRAFTED PIXEL ART PUZZLE LIBRARY (8 Distinct Designs)
-     * 0 = Transparent/Empty background cell
-     * 1..N = Palette color index
-     * ============================================================================
-     */
-    const PUZZLES = [
-      {
-        id: 'pixel-heart-gem',
-        title: 'Ruby Heart',
-        difficulty: 'Easy',
-        size: 10,
-        palette: {
-          1: { name: 'Outline', hex: '#1e1b4b' },
-          2: { name: 'Crimson', hex: '#e11d48' },
-          3: { name: 'Rose', hex: '#fb7185' },
-          4: { name: 'Sparkle', hex: '#fff1f2' }
-        },
-        grid: [
-          [0,0,1,1,0,0,1,1,0,0],
-          [0,1,2,2,1,1,2,2,1,0],
-          [1,2,4,3,2,2,2,2,2,1],
-          [1,2,3,2,2,2,2,2,2,1],
-          [1,2,2,2,2,2,2,2,2,1],
-          [0,1,2,2,2,2,2,2,1,0],
-          [0,0,1,2,2,2,2,1,0,0],
-          [0,0,0,1,2,2,1,0,0,0],
-          [0,0,0,0,1,1,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'pizza-slice',
-        title: 'Cheesy Pizza',
-        difficulty: 'Easy',
-        size: 12,
-        palette: {
-          1: { name: 'Crust Dark', hex: '#92400e' },
-          2: { name: 'Golden Crust', hex: '#f59e0b' },
-          3: { name: 'Melted Cheese', hex: '#fde047' },
-          4: { name: 'Pepperoni', hex: '#dc2626' },
-          5: { name: 'Basil Leaf', hex: '#16a34a' }
-        },
-        grid: [
-          [0,0,1,1,1,1,1,1,1,1,0,0],
-          [0,1,2,2,2,2,2,2,2,2,1,0],
-          [0,1,2,2,2,2,2,2,2,2,1,0],
-          [0,0,1,3,3,4,3,3,3,1,0,0],
-          [0,0,1,3,4,4,3,5,3,1,0,0],
-          [0,0,0,1,3,3,3,3,1,0,0,0],
-          [0,0,0,1,3,3,4,3,1,0,0,0],
-          [0,0,0,0,1,3,4,1,0,0,0,0],
-          [0,0,0,0,1,3,3,1,0,0,0,0],
-          [0,0,0,0,0,1,1,0,0,0,0,0],
-          [0,0,0,0,0,1,1,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'cute-rocket',
-        title: 'Star Rocket',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Hull Outline', hex: '#1e293b' },
-          2: { name: 'Nose & Fins', hex: '#ef4444' },
-          3: { name: 'Rocket White', hex: '#f8fafc' },
-          4: { name: 'Silver Shade', hex: '#cbd5e1' },
-          5: { name: 'Porthole Blue', hex: '#38bdf8' },
-          6: { name: 'Booster Gold', hex: '#facc15' },
-          7: { name: 'Flame Orange', hex: '#f97316' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
-          [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
-          [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
-          [0,0,0,0,0,1,3,3,3,4,1,0,0,0,0,0],
-          [0,0,0,0,1,3,3,1,1,3,4,1,0,0,0,0],
-          [0,0,0,0,1,3,1,5,5,1,4,1,0,0,0,0],
-          [0,0,0,0,1,3,1,5,5,1,4,1,0,0,0,0],
-          [0,0,0,1,1,3,3,1,1,3,4,1,1,0,0,0],
-          [0,0,1,2,1,3,3,3,3,3,4,1,2,1,0,0],
-          [0,1,2,2,1,3,3,3,3,3,4,1,2,2,1,0],
-          [0,1,2,1,1,4,4,4,4,4,4,1,1,2,1,0],
-          [0,1,1,0,0,1,1,1,1,1,1,0,0,1,1,0],
-          [0,0,0,0,0,0,7,6,6,7,0,0,0,0,0,0],
-          [0,0,0,0,0,0,7,6,6,7,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,7,7,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'happy-dino',
-        title: 'Happy Dino',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Ink Outline', hex: '#14532d' },
-          2: { name: 'Dino Green', hex: '#22c55e' },
-          3: { name: 'Lime Belly', hex: '#bef264' },
-          4: { name: 'Back Spikes', hex: '#f97316' },
-          5: { name: 'Eye & Claws', hex: '#ffffff' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0],
-          [0,0,0,0,0,0,1,2,2,2,2,2,1,0,0,0],
-          [0,0,0,0,0,4,1,2,5,1,2,2,2,1,0,0],
-          [0,0,0,0,0,1,2,2,1,1,2,2,2,1,0,0],
-          [0,0,0,0,4,1,2,2,2,2,2,2,1,0,0,0],
-          [0,0,0,0,1,2,2,2,1,1,1,1,0,0,0,0],
-          [0,0,0,4,1,2,2,3,1,0,0,0,0,0,0,0],
-          [0,0,0,1,2,2,3,3,1,1,1,0,0,0,0,0],
-          [0,4,1,2,2,2,3,3,2,2,1,0,0,0,0,0],
-          [1,2,2,2,2,2,3,3,1,0,0,0,0,0,0,0],
-          [1,2,2,2,2,2,3,3,1,0,0,0,0,0,0,0],
-          [0,1,1,2,2,2,2,2,1,0,0,0,0,0,0,0],
-          [0,0,0,1,2,1,1,2,1,0,0,0,0,0,0,0],
-          [0,0,0,1,2,1,1,2,1,0,0,0,0,0,0,0],
-          [0,0,0,1,5,1,1,5,1,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'retro-controller',
-        title: 'Retro Gamepad',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Shell Dark', hex: '#1e293b' },
-          2: { name: 'Classic Gray', hex: '#cbd5e1' },
-          3: { name: 'Center Panel', hex: '#475569' },
-          4: { name: 'D-Pad Black', hex: '#0f172a' },
-          5: { name: 'Button Red', hex: '#ef4444' },
-          6: { name: 'Button Blue', hex: '#3b82f6' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
-          [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
-          [0,1,2,2,2,2,2,2,2,2,2,2,2,2,1,0],
-          [1,2,2,4,2,3,3,3,3,3,3,2,6,2,2,1],
-          [1,2,4,4,4,3,3,3,3,3,3,6,2,5,2,1],
-          [1,2,2,4,2,3,1,3,3,1,3,2,5,2,2,1],
-          [1,2,2,2,2,3,3,3,3,3,3,2,2,2,2,1],
-          [1,2,2,2,1,1,1,1,1,1,1,1,2,2,2,1],
-          [1,2,2,1,0,0,0,0,0,0,0,0,1,2,2,1],
-          [0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'cute-fox',
-        title: 'Woodland Fox',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Ear & Nose', hex: '#1e1b18' },
-          2: { name: 'Fox Orange', hex: '#f97316' },
-          3: { name: 'Deep Amber', hex: '#c2410c' },
-          4: { name: 'Cream Cheek', hex: '#fffbeb' },
-          5: { name: 'Inner Ear', hex: '#fed7aa' }
-        },
-        grid: [
-          [0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0],
-          [0,1,5,1,0,0,0,0,0,0,0,0,1,5,1,0],
-          [1,2,5,2,1,0,0,0,0,0,0,1,2,5,2,1],
-          [1,2,2,2,2,1,1,1,1,1,1,2,2,2,2,1],
-          [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
-          [1,2,3,2,2,2,2,2,2,2,2,2,2,3,2,1],
-          [1,2,2,2,1,2,2,2,2,2,2,1,2,2,2,1],
-          [1,4,2,2,1,2,2,2,2,2,2,1,2,2,4,1],
-          [0,1,4,4,2,2,2,2,2,2,2,2,4,4,1,0],
-          [0,1,4,4,4,4,2,1,1,2,4,4,4,4,1,0],
-          [0,0,1,4,4,4,4,1,1,4,4,4,4,1,0,0],
-          [0,0,0,1,4,4,4,4,4,4,4,4,1,0,0,0],
-          [0,0,0,0,1,1,4,4,4,4,1,1,0,0,0,0],
-          [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'tropical-island',
-        title: 'Tropical Island',
-        difficulty: 'Hard',
-        size: 20,
-        palette: {
-          1: { name: 'Sun Gold', hex: '#facc15' },
-          2: { name: 'Palm Emerald', hex: '#10b981' },
-          3: { name: 'Palm Dark', hex: '#047857' },
-          4: { name: 'Trunk Brown', hex: '#92400e' },
-          5: { name: 'Warm Sand', hex: '#fde68a' },
-          6: { name: 'Ocean Blue', hex: '#0284c7' },
-          7: { name: 'Wave Foam', hex: '#7dd3fc' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0],
-          [0,0,0,0,0,0,2,2,0,2,2,0,0,0,1,1,1,1,1,0],
-          [0,0,0,0,2,2,3,2,2,2,3,2,2,0,1,1,1,1,1,0],
-          [0,0,0,2,3,2,2,2,3,2,2,2,3,2,0,1,1,1,0,0],
-          [0,0,2,2,0,0,2,3,4,3,2,0,0,2,2,0,0,0,0,0],
-          [0,2,0,0,0,0,0,0,4,0,0,0,0,0,0,2,0,0,0,0],
-          [0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0],
-          [0,0,5,5,5,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0],
-          [6,7,6,6,5,5,5,5,5,5,5,5,5,6,6,7,6,6,7,6],
-          [6,6,6,7,7,6,6,6,6,6,6,6,7,7,6,6,6,6,6,6],
-          [6,6,6,6,6,6,7,7,6,6,7,7,6,6,6,6,6,7,6,6],
-          [6,7,6,6,6,6,6,6,6,6,6,6,6,6,7,6,6,6,6,6],
-          [6,6,6,6,7,6,6,6,6,6,6,6,6,6,6,6,6,6,7,6],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'magical-castle',
-        title: 'Royal Castle',
-        difficulty: 'Hard',
-        size: 20,
-        palette: {
-          1: { name: 'Pennant Pink', hex: '#ec4899' },
-          2: { name: 'Roof Violet', hex: '#7c3aed' },
-          3: { name: 'Tower Stone', hex: '#e2e8f0' },
-          4: { name: 'Stone Shadow', hex: '#94a3b8' },
-          5: { name: 'Castle Outline', hex: '#1e293b' },
-          6: { name: 'Oak Gate', hex: '#92400e' },
-          7: { name: 'Meadow Grass', hex: '#22c55e' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,1,0,0,0,0,5,2,5,0,0,0,0,1,0,0,0,0],
-          [0,0,5,2,5,0,0,5,2,2,2,5,0,0,5,2,5,0,0,0],
-          [0,5,2,2,2,5,0,5,2,2,2,5,0,5,2,2,2,5,0,0],
-          [0,5,3,3,4,5,0,5,3,3,4,5,0,5,3,3,4,5,0,0],
-          [0,5,3,5,4,5,5,5,3,5,4,5,5,5,3,5,4,5,0,0],
-          [0,5,3,3,4,5,3,3,3,3,3,3,4,5,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,3,3,3,3,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,3,3,5,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,3,3,3,3,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,3,5,5,3,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,6,6,5,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,6,6,5,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,6,6,5,3,4,3,3,3,4,5,0,0],
-          [7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],
-          [7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      }
-    ];
+    /*************************************************************************
+     * 1. WEB AUDIO SYNTHESIZER (Subtle Casino Sound Effects - Zero External Files)
+     *************************************************************************/
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
 
-    /**
-     * ============================================================================
-     * 2. WEB AUDIO SYNTHESIZER (Zero External Sound Assets)
-     * ============================================================================
-     */
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-        this.streak = 0;
-        this.lastNoteTime = 0;
-      }
-
-      init() {
-        if (!this.ctx) {
+      function ensureCtx() {
+        if (!ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          if (AudioCtx) ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
         }
       }
 
-      playPop() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        if (now - this.lastNoteTime < 0.8) {
-          this.streak = Math.min(this.streak + 1, 14);
-        } else {
-          this.streak = 0;
+      function playCardSlide() {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const bufferSize = ctx.sampleRate * 0.06;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
         }
-        this.lastNoteTime = now;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
 
-        // Pentatonic scale ascent for pleasant streak feedback
-        const pentatonic = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33];
-        const baseFreq = 392.0; // G4
-        const freq = baseFreq * Math.pow(2, pentatonic[this.streak] / 12);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1400, now);
+        filter.Q.value = 1.2;
 
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.08);
-
+        const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
 
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.12);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
       }
 
-      playBucketFill() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        [440, 554.37, 659.25].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.035);
-          gain.gain.setValueAtTime(0.12, now + idx * 0.035);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.035 + 0.2);
+      function playChipClink() {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [2400, 3850].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.025);
+          gain.gain.setValueAtTime(0.07, now + idx * 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.025 + 0.07);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.035);
-          osc.stop(now + idx * 0.035 + 0.22);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.025);
+          osc.stop(now + idx * 0.025 + 0.075);
         });
       }
 
-      playWrong() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
+      function playCheckKnock() {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [0, 0.08].forEach((offset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(170, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(75, now + offset + 0.045);
+          gain.gain.setValueAtTime(0.16, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.055);
+        });
+      }
 
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.linearRampToValueAtTime(110, now + 0.11);
-
-        gain.gain.setValueAtTime(0.08, now);
+      function playFoldSwish() {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.11);
+        gain.gain.setValueAtTime(0.07, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(ctx.destination);
         osc.start(now);
         osc.stop(now + 0.13);
       }
 
-      playColorComplete() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.5];
+      function playWinChime() {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
         notes.forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * 0.055);
-          gain.gain.setValueAtTime(0.13, now + i * 0.055);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.28);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + i * 0.055);
-          osc.stop(now + i * 0.055 + 0.3);
-        });
-      }
-
-      playVictoryFanfare() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        const melody = [
-          { f: 523.25, t: 0.00, d: 0.14 },
-          { f: 659.25, t: 0.12, d: 0.14 },
-          { f: 783.99, t: 0.24, d: 0.14 },
-          { f: 1046.5, t: 0.38, d: 0.45 },
-          { f: 783.99, t: 0.62, d: 0.14 },
-          { f: 1046.5, t: 0.78, d: 0.65 }
-        ];
-        melody.forEach(n => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(n.f, now + n.t);
-          gain.gain.setValueAtTime(0.16, now + n.t);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.frequency.setValueAtTime(freq, now + i * 0.075);
+          gain.gain.setValueAtTime(0.09, now + i * 0.075);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.075 + 0.32);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + n.t);
-          osc.stop(now + n.t + n.d + 0.02);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.075);
+          osc.stop(now + i * 0.075 + 0.35);
         });
-      }
-    }
-
-    const sound = new SoundEngine();
-
-    /**
-     * ============================================================================
-     * 3. GAME STATE & PERSISTENCE
-     * ============================================================================
-     */
-    const STORAGE_KEY = 'pixel_studio_cbn_v1';
-
-    const state = {
-      currentPuzzleId: PUZZLES[0].id,
-      customPuzzles: [], // User-created selfie/photo puzzles saved in localStorage
-      progressMap: {}, // { [puzzleId]: { painted: [[bool]], paintOrder: [{r, c}], completed: bool } }
-      activeColor: 1,
-      bucketMode: false,
-      strictMode: true, // When false, tapping a cell auto-selects its color if unpainted
-      camera: {
-        x: 0,
-        y: 0,
-        zoom: 1
-      },
-      pointer: {
-        isDown: false,
-        isPanning: false,
-        lastX: 0,
-        lastY: 0,
-        pinchDist: 0,
-        pinchMidX: 0,
-        pinchMidY: 0,
-        lastWrongKey: '',
-        lastWrongTime: 0
-      },
-      effects: {
-        popAnimations: [], // { r, c, startTime, colorHex }
-        wrongFlashes: [],  // { r, c, startTime }
-        hintCell: null,    // { r, c, startTime }
-        pulsePhase: 0
-      },
-      replay: {
-        active: false,
-        step: 0,
-        timer: null
-      }
-    };
-
-    function getAllPuzzles() {
-      return [...state.customPuzzles, ...PUZZLES];
-    }
-
-    function loadSavedData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            state.customPuzzles = Array.isArray(parsed.customPuzzles) ? parsed.customPuzzles : [];
-            state.progressMap = parsed.progressMap || {};
-            const all = getAllPuzzles();
-            if (parsed.currentPuzzleId && all.some(p => p.id === parsed.currentPuzzleId)) {
-              state.currentPuzzleId = parsed.currentPuzzleId;
-            }
-            if (typeof parsed.muted === 'boolean') {
-              sound.muted = parsed.muted;
-            }
-            if (typeof parsed.strictMode === 'boolean') {
-              state.strictMode = parsed.strictMode;
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('Could not read saved progress:', e);
-      }
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          currentPuzzleId: state.currentPuzzleId,
-          customPuzzles: state.customPuzzles,
-          progressMap: state.progressMap,
-          muted: sound.muted,
-          strictMode: state.strictMode
-        }));
-      } catch (e) {
-        console.warn('Could not save progress (storage quota may be full):', e);
-      }
-    }
-
-    function getCurrentPuzzle() {
-      const all = getAllPuzzles();
-      return all.find(p => p.id === state.currentPuzzleId) || PUZZLES[0];
-    }
-
-    function ensurePuzzleProgress(puzzle) {
-      if (!state.progressMap[puzzle.id]) {
-        const painted = Array.from({ length: puzzle.size }, () => Array(puzzle.size).fill(false));
-        state.progressMap[puzzle.id] = {
-          painted,
-          paintOrder: [],
-          completed: false
-        };
-      }
-      return state.progressMap[puzzle.id];
-    }
-
-    /**
-     * ============================================================================
-     * 4. HELPER CALCULATIONS & COLOR CONTRAST
-     * ============================================================================
-     */
-    const canvasWrapper = document.getElementById('canvasWrapper');
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const BASE_CELL_SIZE = 32;
-
-    const puzzleTitleEl = document.getElementById('puzzleTitle');
-    const puzzleBadgeEl = document.getElementById('puzzleBadge');
-    const progressBarFill = document.getElementById('progressBarFill');
-    const progressText = document.getElementById('progressText');
-    const paletteContainer = document.getElementById('paletteContainer');
-    const paletteCountBadge = document.getElementById('paletteCountBadge');
-    const completedFloatingBar = document.getElementById('completedFloatingBar');
-
-    let toastTimeout = null;
-    let currentGalleryFilter = 'all';
-
-    function showToast(message, dotColorClass = 'bg-indigo-400') {
-      const banner = document.getElementById('toastBanner');
-      const dot = document.getElementById('toastDot');
-      const text = document.getElementById('toastText');
-      if (!banner || !dot || !text) return;
-
-      dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
-      text.textContent = message;
-      banner.classList.remove('opacity-0');
-      banner.classList.add('opacity-100');
-
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        banner.classList.remove('opacity-100');
-        banner.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    function getContrastTextColor(hex) {
-      const clean = hex.replace('#', '');
-      const r = parseInt(clean.substring(0, 2), 16) || 0;
-      const g = parseInt(clean.substring(2, 4), 16) || 0;
-      const b = parseInt(clean.substring(4, 6), 16) || 0;
-      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      return luminance > 0.58 ? '#0f172a' : '#ffffff';
-    }
-
-    function computePuzzleStats(puzzle, progress) {
-      const colorStats = {};
-      Object.keys(puzzle.palette).forEach(k => {
-        colorStats[Number(k)] = { total: 0, painted: 0 };
-      });
-
-      let totalCells = 0;
-      let paintedCells = 0;
-
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val > 0 && colorStats[val]) {
-            totalCells++;
-            colorStats[val].total++;
-            if (progress.painted[r] && progress.painted[r][c]) {
-              paintedCells++;
-              colorStats[val].painted++;
-            }
-          }
-        }
-      }
-
-      const percent = totalCells === 0 ? 100 : Math.floor((paintedCells / totalCells) * 100);
-      return { totalCells, paintedCells, percent, colorStats };
-    }
-
-    /**
-     * ============================================================================
-     * 5. CANVAS SIZING, CAMERA FIT & COORDINATE MAPPING
-     * ============================================================================
-     */
-    function resizeCanvas() {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function fitCameraToGrid() {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const puzzle = getCurrentPuzzle();
-      const margin = Math.min(rect.width, rect.height) < 500 ? 28 : 56;
-      const availW = Math.max(80, rect.width - margin * 2);
-      const availH = Math.max(80, rect.height - margin * 2);
-      const rawGridSize = puzzle.size * BASE_CELL_SIZE;
-
-      const zoom = Math.min(availW / rawGridSize, availH / rawGridSize);
-      state.camera.zoom = Math.max(0.15, Math.min(4.5, zoom));
-
-      const finalW = rawGridSize * state.camera.zoom;
-      const finalH = rawGridSize * state.camera.zoom;
-      state.camera.x = (rect.width - finalW) / 2;
-      state.camera.y = (rect.height - finalH) / 2;
-    }
-
-    function zoomAtPoint(factor, clientX, clientY) {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const localX = clientX - rect.left;
-      const localY = clientY - rect.top;
-
-      const prevZoom = state.camera.zoom;
-      const nextZoom = Math.max(0.18, Math.min(8.0, prevZoom * factor));
-      const scaleChange = nextZoom / prevZoom;
-
-      state.camera.x = localX - (localX - state.camera.x) * scaleChange;
-      state.camera.y = localY - (localY - state.camera.y) * scaleChange;
-      state.camera.zoom = nextZoom;
-    }
-
-    function screenToGridCell(clientX, clientY) {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const localX = clientX - rect.left;
-      const localY = clientY - rect.top;
-      const puzzle = getCurrentPuzzle();
-      const cellSize = BASE_CELL_SIZE * state.camera.zoom;
-
-      const col = Math.floor((localX - state.camera.x) / cellSize);
-      const row = Math.floor((localY - state.camera.y) / cellSize);
-
-      if (row < 0 || row >= puzzle.size || col < 0 || col >= puzzle.size) {
-        return null;
-      }
-      return { row, col };
-    }
-
-    /**
-     * ============================================================================
-     * 6. PAINTING, FLOOD FILL, HINTS & PUZZLE PROGRESSION
-     * ============================================================================
-     */
-    function selectNextAvailableColor(puzzle, stats) {
-      const nums = Object.keys(puzzle.palette).map(Number).sort((a, b) => a - b);
-      for (const n of nums) {
-        if (stats.colorStats[n] && stats.colorStats[n].painted < stats.colorStats[n].total) {
-          state.activeColor = n;
-          return;
-        }
-      }
-    }
-
-    function checkAfterPaint(puzzle, progress, paintedColorNum) {
-      const stats = computePuzzleStats(puzzle, progress);
-
-      if (stats.paintedCells >= stats.totalCells && !progress.completed) {
-        progress.completed = true;
-        saveData();
-        updateHeaderAndPaletteUI();
-        completedFloatingBar.classList.remove('hidden');
-        triggerPuzzleVictory();
-        return;
-      }
-
-      const cStat = stats.colorStats[paintedColorNum];
-      if (cStat && cStat.painted === cStat.total) {
-        sound.playColorComplete();
-        const swatch = puzzle.palette[paintedColorNum];
-        showToast(`Color #${paintedColorNum} (${swatch.name}) complete!`, 'bg-emerald-400');
-        selectNextAvailableColor(puzzle, stats);
-      }
-
-      saveData();
-      updateHeaderAndPaletteUI();
-    }
-
-    function paintSingleCell(row, col, playFeedback = true) {
-      if (state.replay.active) return;
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const targetColor = puzzle.grid[row][col];
-
-      if (targetColor === 0) return;
-      if (progress.painted[row][col]) return;
-
-      // Auto-pick mode selects the tile's color automatically when clicked
-      if (!state.strictMode && targetColor !== state.activeColor) {
-        state.activeColor = targetColor;
-        updateHeaderAndPaletteUI();
-      }
-
-      if (targetColor === state.activeColor) {
-        progress.painted[row][col] = true;
-        progress.paintOrder.push({ r: row, c: col });
-
-        state.effects.popAnimations.push({
-          r: row,
-          c: col,
-          startTime: performance.now(),
-          colorHex: puzzle.palette[targetColor].hex
-        });
-
-        if (playFeedback) sound.playPop();
-        checkAfterPaint(puzzle, progress, targetColor);
-      } else if (playFeedback) {
-        const key = `${row},${col}`;
-        const now = performance.now();
-        if (state.pointer.lastWrongKey !== key || now - state.pointer.lastWrongTime > 450) {
-          state.pointer.lastWrongKey = key;
-          state.pointer.lastWrongTime = now;
-          state.effects.wrongFlashes.push({ r: row, c: col, startTime: now });
-          sound.playWrong();
-          showToast(`Tile is #${targetColor} — select #${targetColor} in palette`, 'bg-rose-400');
-        }
-      }
-    }
-
-    function floodFillConnected(startRow, startCol) {
-      if (state.replay.active) return;
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const targetColor = puzzle.grid[startRow][startCol];
-
-      if (targetColor === 0) return;
-      if (progress.painted[startRow][startCol]) return;
-
-      if (!state.strictMode && targetColor !== state.activeColor) {
-        state.activeColor = targetColor;
-        updateHeaderAndPaletteUI();
-      }
-
-      if (targetColor !== state.activeColor) {
-        state.effects.wrongFlashes.push({ r: startRow, c: startCol, startTime: performance.now() });
-        sound.playWrong();
-        showToast(`Bucket requires #${targetColor} selected`, 'bg-rose-400');
-        return;
-      }
-
-      const visited = Array.from({ length: puzzle.size }, () => Array(puzzle.size).fill(false));
-      const queue = [{ r: startRow, c: startCol }];
-      visited[startRow][startCol] = true;
-      const filled = [];
-
-      while (queue.length > 0) {
-        const { r, c } = queue.shift();
-        if (!progress.painted[r][c] && puzzle.grid[r][c] === targetColor) {
-          progress.painted[r][c] = true;
-          progress.paintOrder.push({ r, c });
-          filled.push({ r, c });
-
-          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          for (const [dr, dc] of dirs) {
-            const nr = r + dr;
-            const nc = c + dc;
-            if (
-              nr >= 0 && nr < puzzle.size &&
-              nc >= 0 && nc < puzzle.size &&
-              !visited[nr][nc] &&
-              !progress.painted[nr][nc] &&
-              puzzle.grid[nr][nc] === targetColor
-            ) {
-              visited[nr][nc] = true;
-              queue.push({ r: nr, c: nc });
-            }
-          }
-        }
-      }
-
-      if (filled.length > 0) {
-        const baseTime = performance.now();
-        const hex = puzzle.palette[targetColor].hex;
-        filled.forEach((cell, idx) => {
-          state.effects.popAnimations.push({
-            r: cell.r,
-            c: cell.c,
-            startTime: baseTime + Math.min(260, idx * 8),
-            colorHex: hex
-          });
-        });
-        sound.playBucketFill();
-        showToast(`Filled ${filled.length} tile${filled.length > 1 ? 's' : ''}!`, 'bg-amber-400');
-        checkAfterPaint(puzzle, progress, targetColor);
-      }
-    }
-
-    function triggerHint() {
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const stats = computePuzzleStats(puzzle, progress);
-
-      if (stats.paintedCells >= stats.totalCells) {
-        showToast('Puzzle is already complete!', 'bg-emerald-400');
-        return;
-      }
-
-      // Ensure activeColor still has remaining tiles
-      const activeStat = stats.colorStats[state.activeColor];
-      if (!activeStat || activeStat.painted >= activeStat.total) {
-        selectNextAvailableColor(puzzle, stats);
-      }
-
-      // Find first unpainted tile matching activeColor
-      let found = null;
-      for (let r = 0; r < puzzle.size && !found; r++) {
-        for (let c = 0; c < puzzle.size && !found; c++) {
-          if (puzzle.grid[r][c] === state.activeColor && !progress.painted[r][c]) {
-            found = { r, c };
-          }
-        }
-      }
-
-      if (found) {
-        state.effects.hintCell = { r: found.r, c: found.c, startTime: performance.now() };
-        const rect = canvasWrapper.getBoundingClientRect();
-        const targetZoom = Math.max(state.camera.zoom, puzzle.size >= 36 ? 1.35 : 1.1);
-        state.camera.zoom = targetZoom;
-        const cellSize = BASE_CELL_SIZE * state.camera.zoom;
-        state.camera.x = rect.width / 2 - (found.c + 0.5) * cellSize;
-        state.camera.y = rect.height / 2 - (found.r + 0.5) * cellSize;
-
-        sound.playPop();
-        updateHeaderAndPaletteUI();
-        showToast(`Spotlighted a #${state.activeColor} tile!`, 'bg-sky-400');
-      }
-    }
-
-    function loadPuzzle(puzzleId) {
-      stopReplay();
-      state.currentPuzzleId = puzzleId;
-      state.effects.popAnimations = [];
-      state.effects.wrongFlashes = [];
-      state.effects.hintCell = null;
-
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const stats = computePuzzleStats(puzzle, progress);
-
-      const paletteKeys = Object.keys(puzzle.palette).map(Number).sort((a, b) => a - b);
-      state.activeColor = paletteKeys[0] || 1;
-      selectNextAvailableColor(puzzle, stats);
-
-      if (progress.completed) {
-        completedFloatingBar.classList.remove('hidden');
-      } else {
-        completedFloatingBar.classList.add('hidden');
-      }
-
-      resizeCanvas();
-      fitCameraToGrid();
-      saveData();
-      updateHeaderAndPaletteUI();
-    }
-
-    /**
-     * ============================================================================
-     * 7. HEADER, PALETTE & THUMBNAIL RENDERERS
-     * ============================================================================
-     */
-    function updateHeaderAndPaletteUI() {
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const stats = computePuzzleStats(puzzle, progress);
-
-      puzzleTitleEl.textContent = puzzle.title;
-      const totalPx = puzzle.size * puzzle.size;
-      puzzleBadgeEl.textContent = `${puzzle.difficulty} • ${puzzle.size}×${puzzle.size} (${totalPx.toLocaleString()} px)`;
-      
-      // Difficulty badge colors
-      const diffColors = {
-        Easy: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-        Medium: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-        Hard: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-        Custom: 'bg-pink-500/20 text-pink-300 border-pink-500/30'
-      };
-      puzzleBadgeEl.className = `hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${diffColors[puzzle.difficulty] || diffColors.Easy}`;
-
-      progressBarFill.style.width = `${stats.percent}%`;
-      progressText.textContent = `${stats.percent}%`;
-
-      // Update Strict / Auto-Pick toggle appearance
-      const modeDot = document.getElementById('modeDot');
-      const modeLabel = document.getElementById('modeLabel');
-      if (modeDot && modeLabel) {
-        modeDot.className = `w-2 h-2 rounded-full ${state.strictMode ? 'bg-emerald-400' : 'bg-sky-400'}`;
-        modeLabel.textContent = state.strictMode ? 'Strict' : 'Auto-Pick';
-      }
-
-      // Render Palette Swatches
-      const nums = Object.keys(puzzle.palette).map(Number).sort((a, b) => a - b);
-      let completedColors = 0;
-      nums.forEach(n => {
-        if (stats.colorStats[n] && stats.colorStats[n].painted >= stats.colorStats[n].total) {
-          completedColors++;
-        }
-      });
-      paletteCountBadge.textContent = `${completedColors}/${nums.length}`;
-
-      paletteContainer.innerHTML = '';
-      nums.forEach(num => {
-        const swatch = puzzle.palette[num];
-        const cStat = stats.colorStats[num] || { total: 0, painted: 0 };
-        const isDone = cStat.painted >= cStat.total && cStat.total > 0;
-        const isSelected = num === state.activeColor;
-        const remaining = Math.max(0, cStat.total - cStat.painted);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = [
-          'flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all shrink-0 cursor-pointer text-left',
-          isSelected
-            ? 'bg-slate-800 border-indigo-400 ring-2 ring-indigo-500/40 scale-[1.02]'
-            : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/70',
-          isDone ? 'opacity-55' : ''
-        ].join(' ');
-
-        const textColor = getContrastTextColor(swatch.hex);
-
-        btn.innerHTML = `
-          <div class="w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-sm shadow-inner border border-black/20 shrink-0"
-               style="background-color: ${swatch.hex}; color: ${textColor};">
-            ${isDone
-              ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
-              : num}
-          </div>
-          <div class="min-w-0 pr-1">
-            <div class="text-xs font-semibold text-white truncate">${swatch.name}</div>
-            <div class="text-[11px] text-slate-400 tabular-nums">${isDone ? 'Done' : `${remaining} left`}</div>
-          </div>
-        `;
-
-        btn.addEventListener('click', () => {
-          sound.init();
-          state.activeColor = num;
-          state.effects.hintCell = null;
-          updateHeaderAndPaletteUI();
-        });
-
-        paletteContainer.appendChild(btn);
-      });
-    }
-
-    function drawThumbnailCanvas(targetCanvas, puzzle, progress) {
-      const tCtx = targetCanvas.getContext('2d');
-      const w = targetCanvas.width;
-      const h = targetCanvas.height;
-      tCtx.clearRect(0, 0, w, h);
-
-      const cell = w / puzzle.size;
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val === 0) continue;
-
-          const isPainted = progress && progress.painted[r] && progress.painted[r][c];
-          if (isPainted) {
-            tCtx.fillStyle = puzzle.palette[val].hex;
-          } else {
-            // Silhouette preview of unpainted tiles
-            tCtx.fillStyle = 'rgba(148, 163, 184, 0.22)';
-          }
-          tCtx.fillRect(c * cell, r * cell, Math.ceil(cell), Math.ceil(cell));
-        }
-      }
-    }
-
-    /**
-     * ============================================================================
-     * 8. GALLERY MODAL RENDERING
-     * ============================================================================
-     */
-    function renderGallery() {
-      const gridEl = document.getElementById('galleryGrid');
-      const starsEl = document.getElementById('galleryStarsTotal');
-      gridEl.innerHTML = '';
-
-      const allPuzzles = getAllPuzzles();
-      let completedCount = 0;
-      allPuzzles.forEach(p => {
-        const prog = ensurePuzzleProgress(p);
-        if (prog.completed) completedCount++;
-      });
-      starsEl.textContent = `${completedCount} / ${allPuzzles.length} Completed`;
-
-      const filtered = currentGalleryFilter === 'all'
-        ? allPuzzles
-        : allPuzzles.filter(p => p.difficulty === currentGalleryFilter);
-
-      if (filtered.length === 0 && currentGalleryFilter === 'Custom') {
-        gridEl.innerHTML = `
-          <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">
-            <p class="font-display font-bold text-lg text-slate-200 mb-1">No Selfie Puzzles Yet!</p>
-            <p class="text-xs text-slate-400 mb-4 max-w-sm">Take a selfie or upload a picture and adjust the detail slider from 144 pixels up to 5,184 pixels.</p>
-            <button id="btnEmptyCustomCta" type="button" class="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold transition cursor-pointer">
-              Open Selfie & Photo Studio
-            </button>
-          </div>
-        `;
-        const cta = document.getElementById('btnEmptyCustomCta');
-        if (cta) {
-          cta.addEventListener('click', () => {
-            closeGallery();
-            openCameraStudio();
-          });
-        }
-        return;
-      }
-
-      filtered.forEach(puzzle => {
-        const progress = ensurePuzzleProgress(puzzle);
-        const stats = computePuzzleStats(puzzle, progress);
-        const isCurrent = puzzle.id === state.currentPuzzleId;
-
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = [
-          'group flex flex-col items-center p-3.5 rounded-2xl border text-left transition-all cursor-pointer bg-slate-800/70 hover:bg-slate-800 hover:-translate-y-0.5',
-          isCurrent ? 'border-indigo-400 ring-2 ring-indigo-500/40' : 'border-slate-700/80'
-        ].join(' ');
-
-        const diffPill = {
-          Easy: 'bg-emerald-500/20 text-emerald-300',
-          Medium: 'bg-amber-500/20 text-amber-300',
-          Hard: 'bg-rose-500/20 text-rose-300',
-          Custom: 'bg-pink-500/20 text-pink-300'
-        }[puzzle.difficulty] || 'bg-indigo-500/20 text-indigo-300';
-
-        card.innerHTML = `
-          <div class="relative w-full aspect-square rounded-xl bg-slate-950/90 border border-slate-700/60 flex items-center justify-center p-3 mb-3 overflow-hidden">
-            <canvas width="140" height="140" class="w-full h-full object-contain"></canvas>
-            ${progress.completed ? `
-              <div class="absolute top-2 right-2 w-7 h-7 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-md">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              </div>
-            ` : ''}
-            ${puzzle.difficulty === 'Custom' ? `
-              <span data-delete-id="${puzzle.id}" title="Delete Custom Photo" class="delete-custom-btn absolute top-2 left-2 w-7 h-7 rounded-full bg-slate-900/90 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center shadow transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              </span>
-            ` : ''}
-          </div>
-          <div class="w-full flex items-center justify-between gap-1 mb-1">
-            <span class="font-display font-bold text-sm sm:text-base text-white truncate">${puzzle.title}</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${diffPill} shrink-0">${puzzle.difficulty}</span>
-          </div>
-          <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-1.5">
-            <span>${puzzle.size}×${puzzle.size} (${(puzzle.size * puzzle.size).toLocaleString()} px)</span>
-            <span class="font-semibold ${progress.completed ? 'text-emerald-400' : 'text-slate-300'}">${stats.percent}%</span>
-          </div>
-          <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-            <div class="h-full ${progress.completed ? 'bg-emerald-400' : 'bg-indigo-500'} rounded-full" style="width: ${stats.percent}%"></div>
-          </div>
-        `;
-
-        const thumbCanvas = card.querySelector('canvas');
-        drawThumbnailCanvas(thumbCanvas, puzzle, progress);
-
-        const delBtn = card.querySelector('.delete-custom-btn');
-        if (delBtn) {
-          delBtn.addEventListener('click', e => {
-            e.stopPropagation();
-            state.customPuzzles = state.customPuzzles.filter(p => p.id !== puzzle.id);
-            delete state.progressMap[puzzle.id];
-            if (state.currentPuzzleId === puzzle.id) {
-              loadPuzzle(PUZZLES[0].id);
-            }
-            saveData();
-            renderGallery();
-            showToast('Custom photo removed', 'bg-rose-400');
-          });
-        }
-
-        card.addEventListener('click', () => {
-          loadPuzzle(puzzle.id);
-          closeGallery();
-        });
-
-        gridEl.appendChild(card);
-      });
-    }
-
-    function openGallery() {
-      renderGallery();
-      const modal = document.getElementById('galleryModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeGallery() {
-      const modal = document.getElementById('galleryModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    /**
-     * ============================================================================
-     * 10. VICTORY CELEBRATION, CONFETTI, TIME-LAPSE REPLAY & PNG EXPORT
-     * ============================================================================
-     */
-    const confettiCanvas = document.getElementById('confettiCanvas');
-    const confettiCtx = confettiCanvas.getContext('2d');
-    let confettiParticles = [];
-    let confettiAnimId = null;
-
-    function launchConfetti() {
-      confettiCanvas.width = window.innerWidth;
-      confettiCanvas.height = window.innerHeight;
-      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#38bdf8', '#a855f7', '#fde047'];
-      confettiParticles = Array.from({ length: 120 }, () => ({
-        x: Math.random() * confettiCanvas.width,
-        y: -20 - Math.random() * confettiCanvas.height * 0.4,
-        w: 7 + Math.random() * 6,
-        h: 4 + Math.random() * 5,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        vx: (Math.random() - 0.5) * 4,
-        vy: 2.5 + Math.random() * 4.5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16
-      }));
-
-      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
-      function stepConfetti() {
-        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-        let active = 0;
-        confettiParticles.forEach(p => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vRot;
-          if (p.y < confettiCanvas.height + 30) {
-            active++;
-            confettiCtx.save();
-            confettiCtx.translate(p.x, p.y);
-            confettiCtx.rotate(p.rot);
-            confettiCtx.fillStyle = p.color;
-            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-            confettiCtx.restore();
-          }
-        });
-        if (active > 0) {
-          confettiAnimId = requestAnimationFrame(stepConfetti);
-        } else {
-          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-        }
-      }
-      stepConfetti();
-    }
-
-    function triggerPuzzleVictory() {
-      sound.playVictoryFanfare();
-      launchConfetti();
-
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      document.getElementById('celebrationSubtitle').textContent = `You completed "${puzzle.title}" (${puzzle.size}×${puzzle.size})!`;
-
-      const prevCanvas = document.getElementById('celebrationPreviewCanvas');
-      drawThumbnailCanvas(prevCanvas, puzzle, progress);
-
-      const modal = document.getElementById('celebrationModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeCelebrationModal() {
-      const modal = document.getElementById('celebrationModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function startTimeLapseReplay() {
-      closeCelebrationModal();
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-
-      // Build playback order (fallback to row-major if paintOrder empty)
-      let order = [...progress.paintOrder];
-      if (order.length === 0) {
-        for (let r = 0; r < puzzle.size; r++) {
-          for (let c = 0; c < puzzle.size; c++) {
-            if (puzzle.grid[r][c] > 0) order.push({ r, c });
-          }
-        }
-      }
-
-      // Temporarily clear visual painted state and step through
-      const savedPainted = progress.painted.map(row => [...row]);
-      progress.painted = Array.from({ length: puzzle.size }, () => Array(puzzle.size).fill(false));
-      state.replay.active = true;
-      state.replay.step = 0;
-      completedFloatingBar.classList.add('hidden');
-      fitCameraToGrid();
-
-      const intervalMs = Math.max(12, Math.min(45, Math.floor(2200 / Math.max(1, order.length))));
-      state.replay.timer = setInterval(() => {
-        if (state.replay.step >= order.length) {
-          progress.painted = savedPainted;
-          stopReplay();
-          updateHeaderAndPaletteUI();
-          launchConfetti();
-          return;
-        }
-        const { r, c } = order[state.replay.step];
-        progress.painted[r][c] = true;
-        const colorNum = puzzle.grid[r][c];
-        state.effects.popAnimations.push({
-          r, c,
-          startTime: performance.now(),
-          colorHex: puzzle.palette[colorNum].hex
-        });
-        state.replay.step++;
-      }, intervalMs);
-    }
-
-    function stopReplay() {
-      if (state.replay.timer) {
-        clearInterval(state.replay.timer);
-        state.replay.timer = null;
-      }
-      state.replay.active = false;
-    }
-
-    function downloadArtworkPng() {
-      const puzzle = getCurrentPuzzle();
-      const scale = puzzle.size >= 48 ? 16 : 32; // Crisp high-res pixel art PNG
-      const padding = 32;
-      const exportCanvas = document.createElement('canvas');
-      exportCanvas.width = puzzle.size * scale + padding * 2;
-      exportCanvas.height = puzzle.size * scale + padding * 2;
-      const eCtx = exportCanvas.getContext('2d');
-
-      // Subtle clean backdrop
-      eCtx.fillStyle = '#0f172a';
-      eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val > 0) {
-            eCtx.fillStyle = puzzle.palette[val].hex;
-            eCtx.fillRect(padding + c * scale, padding + r * scale, scale, scale);
-          }
-        }
-      }
-
-      const link = document.createElement('a');
-      link.download = `${puzzle.id}-pixel-art.png`;
-      link.href = exportCanvas.toDataURL('image/png');
-      link.click();
-      showToast('PNG artwork downloaded!', 'bg-emerald-400');
-    }
-
-    /**
-     * ============================================================================
-     * 10B. CAMERA CAPTURE, IMAGE QUANTIZATION & DETAIL SLIDER STUDIO
-     * ============================================================================
-     */
-    const studioState = {
-      stream: null,
-      facingMode: 'user',
-      liveMode: false,
-      livePixelPreview: true,
-      liveRafId: null,
-      sourceCanvas: document.createElement('canvas'), // Holds captured or uploaded square source
-      hasSourceImage: false,
-      gridSize: 36,
-      colorCount: 12,
-      contrastBoost: true,
-      latestGeneratedPuzzle: null
-    };
-
-    const cameraVideo = document.getElementById('cameraVideo');
-    const studioPreviewCanvas = document.getElementById('studioPreviewCanvas');
-    const studioPreviewCtx = studioPreviewCanvas.getContext('2d');
-    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
-    const liveCameraBadge = document.getElementById('liveCameraBadge');
-    const btnToggleLivePixelate = document.getElementById('btnToggleLivePixelate');
-    const btnSnapPhoto = document.getElementById('btnSnapPhoto');
-    const btnRetakePhoto = document.getElementById('btnRetakePhoto');
-    const btnFlipCamera = document.getElementById('btnFlipCamera');
-    const btnCreatePhotoPuzzle = document.getElementById('btnCreatePhotoPuzzle');
-
-    function rgbToHex(r, g, b) {
-      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-    }
-
-    function nameColorFromRgb(r, g, b) {
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      const l = (max + min) / 2;
-      const d = max - min;
-
-      if (l < 38) return 'Charcoal';
-      if (l > 228 && d < 28) return 'Snow White';
-      if (d < 22) return l > 140 ? 'Silver Gray' : 'Slate Gray';
-
-      let h = 0;
-      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-      else if (max === g) h = ((b - r) / d + 2) * 60;
-      else h = ((r - g) / d + 4) * 60;
-
-      if (h < 18 || h >= 342) return l > 165 ? 'Soft Rose' : 'Crimson';
-      if (h < 42) return l > 165 ? 'Peach Tone' : 'Warm Amber';
-      if (h < 68) return 'Golden Yellow';
-      if (h < 155) return l > 150 ? 'Mint Green' : 'Forest Green';
-      if (h < 200) return 'Ocean Teal';
-      if (h < 255) return l > 155 ? 'Sky Blue' : 'Cobalt Blue';
-      if (h < 305) return 'Royal Violet';
-      return 'Magenta Pink';
-    }
-
-    /**
-     * Quantizes a square source canvas into a GridSize x GridSize Color-by-Number puzzle
-     * using median-cut / popularity-seeded K-Means color clustering for crisp portraits.
-     */
-    function quantizeCanvasToPuzzle(srcCanvas, gridSize, numColors, boostContrast, titleText) {
-      const workCanvas = document.createElement('canvas');
-      workCanvas.width = gridSize;
-      workCanvas.height = gridSize;
-      const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
-      wCtx.imageSmoothingEnabled = true;
-      wCtx.imageSmoothingQuality = 'medium';
-      wCtx.drawImage(srcCanvas, 0, 0, gridSize, gridSize);
-
-      const imgData = wCtx.getImageData(0, 0, gridSize, gridSize).data;
-      const totalPixels = gridSize * gridSize;
-      const pixels = new Array(totalPixels);
-
-      for (let i = 0; i < totalPixels; i++) {
-        let r = imgData[i * 4];
-        let g = imgData[i * 4 + 1];
-        let b = imgData[i * 4 + 2];
-
-        if (boostContrast) {
-          // Gentle contrast + saturation enhancement for recognizable pixel portraits
-          const factor = 1.16;
-          r = (r - 128) * factor + 128;
-          g = (g - 128) * factor + 128;
-          b = (b - 128) * factor + 128;
-
-          const avg = (r + g + b) / 3;
-          const sat = 1.15;
-          r = avg + (r - avg) * sat;
-          g = avg + (g - avg) * sat;
-          b = avg + (b - avg) * sat;
-        }
-
-        pixels[i] = [
-          Math.max(0, Math.min(255, r)),
-          Math.max(0, Math.min(255, g)),
-          Math.max(0, Math.min(255, b))
-        ];
-      }
-
-      // K-Means++ deterministic-ish farthest-point seeding for well-separated palette colors
-      const k = Math.min(numColors, totalPixels);
-      const centroids = [];
-      centroids.push([...pixels[Math.floor(totalPixels / 2)]]);
-
-      const minDistSq = new Float32Array(totalPixels).fill(Infinity);
-      for (let c = 1; c < k; c++) {
-        const last = centroids[c - 1];
-        let farthestIdx = 0;
-        let maxD = -1;
-        for (let i = 0; i < totalPixels; i++) {
-          const dr = pixels[i][0] - last[0];
-          const dg = pixels[i][1] - last[1];
-          const db = pixels[i][2] - last[2];
-          const d = dr * dr + dg * dg + db * db;
-          if (d < minDistSq[i]) minDistSq[i] = d;
-          if (minDistSq[i] > maxD) {
-            maxD = minDistSq[i];
-            farthestIdx = i;
-          }
-        }
-        centroids.push([...pixels[farthestIdx]]);
-      }
-
-      // Run 7 fast K-Means iterations (takes < 8ms even at 72x72 = 5,184 pixels)
-      const assignments = new Uint8Array(totalPixels);
-      for (let iter = 0; iter < 7; iter++) {
-        const sumR = new Float64Array(k);
-        const sumG = new Float64Array(k);
-        const sumB = new Float64Array(k);
-        const counts = new Uint32Array(k);
-
-        for (let i = 0; i < totalPixels; i++) {
-          const pr = pixels[i][0];
-          const pg = pixels[i][1];
-          const pb = pixels[i][2];
-          let bestIdx = 0;
-          let bestDist = Infinity;
-
-          for (let c = 0; c < k; c++) {
-            const dr = pr - centroids[c][0];
-            const dg = pg - centroids[c][1];
-            const db = pb - centroids[c][2];
-            // Weighted perceptual Euclidean distance
-            const dist = dr * dr * 0.30 + dg * dg * 0.59 + db * db * 0.11;
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestIdx = c;
-            }
-          }
-          assignments[i] = bestIdx;
-          sumR[bestIdx] += pr;
-          sumG[bestIdx] += pg;
-          sumB[bestIdx] += pb;
-          counts[bestIdx]++;
-        }
-
-        for (let c = 0; c < k; c++) {
-          if (counts[c] > 0) {
-            centroids[c][0] = sumR[c] / counts[c];
-            centroids[c][1] = sumG[c] / counts[c];
-            centroids[c][2] = sumB[c] / counts[c];
-          }
-        }
-      }
-
-      // Compact used clusters and sort by luminance (dark outlines first -> bright highlights last)
-      const usedMap = new Map();
-      for (let i = 0; i < totalPixels; i++) {
-        const cIdx = assignments[i];
-        usedMap.set(cIdx, (usedMap.get(cIdx) || 0) + 1);
-      }
-
-      const activeClusters = Array.from(usedMap.keys()).map(cIdx => {
-        const [r, g, b] = centroids[cIdx];
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        return { oldIdx: cIdx, r, g, b, lum };
-      });
-      activeClusters.sort((a, b) => a.lum - b.lum);
-
-      const oldToNewNum = new Map();
-      const palette = {};
-      activeClusters.forEach((cl, idx) => {
-        const num = idx + 1;
-        oldToNewNum.set(cl.oldIdx, num);
-        palette[num] = {
-          name: nameColorFromRgb(cl.r, cl.g, cl.b),
-          hex: rgbToHex(cl.r, cl.g, cl.b)
-        };
-      });
-
-      const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(0));
-      for (let r = 0; r < gridSize; r++) {
-        for (let c = 0; c < gridSize; c++) {
-          const idx = r * gridSize + c;
-          grid[r][c] = oldToNewNum.get(assignments[idx]) || 1;
-        }
       }
 
       return {
-        id: 'custom-photo-' + Date.now(),
-        title: titleText.trim() || 'My Selfie',
-        difficulty: 'Custom',
-        size: gridSize,
-        palette,
-        grid
+        playCardSlide,
+        playChipClink,
+        playCheckKnock,
+        playFoldSwish,
+        playWinChime,
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        }
       };
+    })();
+
+    function toggleSound() {
+      const isMuted = SoundFX.toggleMute();
+      document.getElementById('sound-icon').textContent = isMuted ? '🔇' : '🔊';
     }
 
-    function renderStudioPreviewPuzzle(puzzle) {
-      const w = studioPreviewCanvas.width;
-      const h = studioPreviewCanvas.height;
-      studioPreviewCtx.clearRect(0, 0, w, h);
+    /*************************************************************************
+     * 2. DECK & AUTHENTIC 7-CARD TEXAS HOLD'EM HAND EVALUATOR
+     *************************************************************************/
+    const SUITS = [
+      { key: 's', symbol: '♠', color: 'black' },
+      { key: 'h', symbol: '♥', color: 'red' },
+      { key: 'd', symbol: '♦', color: 'red' },
+      { key: 'c', symbol: '♣', color: 'black' }
+    ];
 
-      const cell = w / puzzle.size;
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val > 0 && puzzle.palette[val]) {
-            studioPreviewCtx.fillStyle = puzzle.palette[val].hex;
-            studioPreviewCtx.fillRect(c * cell, r * cell, Math.ceil(cell), Math.ceil(cell));
-          }
+    const RANKS = [
+      { val: 2, label: '2', name: 'Two' },
+      { val: 3, label: '3', name: 'Three' },
+      { val: 4, label: '4', name: 'Four' },
+      { val: 5, label: '5', name: 'Five' },
+      { val: 6, label: '6', name: 'Six' },
+      { val: 7, label: '7', name: 'Seven' },
+      { val: 8, label: '8', name: 'Eight' },
+      { val: 9, label: '9', name: 'Nine' },
+      { val: 10, label: '10', name: 'Ten' },
+      { val: 11, label: 'J', name: 'Jack' },
+      { val: 12, label: 'Q', name: 'Queen' },
+      { val: 13, label: 'K', name: 'King' },
+      { val: 14, label: 'A', name: 'Ace' }
+    ];
+
+    function pluralRank(val) {
+      const r = RANKS.find(x => x.val === val);
+      if (!r) return '';
+      return val === 6 ? 'Sixes' : r.name + 's';
+    }
+
+    function singleRank(val) {
+      const r = RANKS.find(x => x.val === val);
+      return r ? r.name : '';
+    }
+
+    function createShuffledDeck() {
+      const deck = [];
+      for (const s of SUITS) {
+        for (const r of RANKS) {
+          deck.push({
+            id: `${r.label}${s.key}`,
+            rank: r.val,
+            label: r.label,
+            suit: s.key,
+            symbol: s.symbol,
+            color: s.color
+          });
+        }
+      }
+      // Fisher-Yates shuffle
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    // Evaluate exactly 5 cards -> returns { score, category, title, cards }
+    function evaluate5Cards(cards) {
+      const sorted = [...cards].sort((a, b) => b.rank - a.rank);
+      const ranks = sorted.map(c => c.rank);
+      const suits = sorted.map(c => c.suit);
+
+      const isFlush = suits.every(s => s === suits[0]);
+
+      // Check straight (including A-2-3-4-5 wheel)
+      let isStraight = false;
+      let straightHigh = 0;
+      const uniqueRanks = [...new Set(ranks)];
+      if (uniqueRanks.length === 5) {
+        if (ranks[0] - ranks[4] === 4) {
+          isStraight = true;
+          straightHigh = ranks[0];
+        } else if (
+          ranks[0] === 14 &&
+          ranks[1] === 5 &&
+          ranks[2] === 4 &&
+          ranks[3] === 3 &&
+          ranks[4] === 2
+        ) {
+          isStraight = true;
+          straightHigh = 5;
         }
       }
 
-      // Draw subtle grid lines if cell size is big enough so user sees pixel density
-      if (cell >= 6) {
-        studioPreviewCtx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
-        studioPreviewCtx.lineWidth = 1;
-        for (let i = 1; i < puzzle.size; i++) {
-          const pos = Math.round(i * cell) + 0.5;
-          studioPreviewCtx.beginPath();
-          studioPreviewCtx.moveTo(pos, 0);
-          studioPreviewCtx.lineTo(pos, h);
-          studioPreviewCtx.stroke();
+      // Count frequencies
+      const counts = {};
+      for (const r of ranks) counts[r] = (counts[r] || 0) + 1;
+      const groups = Object.entries(counts)
+        .map(([r, cnt]) => ({ rank: Number(r), count: cnt }))
+        .sort((a, b) => (b.count - a.count) || (b.rank - a.rank));
 
-          studioPreviewCtx.beginPath();
-          studioPreviewCtx.moveTo(0, pos);
-          studioPreviewCtx.lineTo(w, pos);
-          studioPreviewCtx.stroke();
+      // Encode comparable 24-bit style integer score
+      const encode = (cat, tiebreakers) => {
+        let s = cat * Math.pow(15, 5);
+        for (let i = 0; i < tiebreakers.length; i++) {
+          s += tiebreakers[i] * Math.pow(15, 4 - i);
         }
-      }
-    }
+        return s;
+      };
 
-    function regenerateStudioPreview() {
-      if (!studioState.hasSourceImage) return;
-      const title = document.getElementById('customPuzzleNameInput').value;
-      const puzzle = quantizeCanvasToPuzzle(
-        studioState.sourceCanvas,
-        studioState.gridSize,
-        studioState.colorCount,
-        studioState.contrastBoost,
-        title
-      );
-      studioState.latestGeneratedPuzzle = puzzle;
-      renderStudioPreviewPuzzle(puzzle);
-      btnCreatePhotoPuzzle.disabled = false;
-    }
-
-    function drawSquareCenterCrop(sourceEl, srcW, srcH, mirrorHorizontal = false) {
-      const size = Math.min(srcW, srcH);
-      const sx = (srcW - size) / 2;
-      const sy = (srcH - size) / 2;
-
-      studioState.sourceCanvas.width = 256;
-      studioState.sourceCanvas.height = 256;
-      const sCtx = studioState.sourceCanvas.getContext('2d');
-      sCtx.save();
-      if (mirrorHorizontal) {
-        sCtx.translate(256, 0);
-        sCtx.scale(-1, 1);
-      }
-      sCtx.drawImage(sourceEl, sx, sy, size, size, 0, 0, 256, 256);
-      sCtx.restore();
-      studioState.hasSourceImage = true;
-    }
-
-    let lastLiveQuantizeTime = 0;
-    function stepLiveCameraLoop(now) {
-      if (!studioState.liveMode) return;
-
-      if (cameraVideo.readyState >= 2) {
-        if (studioState.livePixelPreview) {
-          cameraVideo.classList.add('hidden');
-          studioPreviewCanvas.classList.remove('hidden');
-          // Throttle live quantization to ~18fps so even 72x72 runs effortlessly
-          if (now - lastLiveQuantizeTime > 55) {
-            lastLiveQuantizeTime = now;
-            drawSquareCenterCrop(
-              cameraVideo,
-              cameraVideo.videoWidth,
-              cameraVideo.videoHeight,
-              studioState.facingMode === 'user'
-            );
-            const quickPuzzle = quantizeCanvasToPuzzle(
-              studioState.sourceCanvas,
-              studioState.gridSize,
-              studioState.colorCount,
-              studioState.contrastBoost,
-              'Live Preview'
-            );
-            renderStudioPreviewPuzzle(quickPuzzle);
-          }
-        } else {
-          cameraVideo.classList.remove('hidden');
-          studioPreviewCanvas.classList.add('hidden');
+      if (isFlush && isStraight) {
+        if (straightHigh === 14) {
+          return {
+            category: 9,
+            score: encode(9, [14]),
+            title: 'Royal Flush',
+            cards: sorted
+          };
         }
-      }
-
-      studioState.liveRafId = requestAnimationFrame(stepLiveCameraLoop);
-    }
-
-    async function startWebcamStream() {
-      stopWebcamStream();
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Camera API unavailable');
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: studioState.facingMode, width: { ideal: 640 }, height: { ideal: 640 } },
-          audio: false
-        });
-        studioState.stream = stream;
-        studioState.liveMode = true;
-        cameraVideo.srcObject = stream;
-        cameraVideo.style.transform = studioState.facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-        await cameraVideo.play();
-
-        cameraPlaceholder.classList.add('hidden');
-        liveCameraBadge.classList.remove('hidden');
-        btnToggleLivePixelate.classList.remove('hidden');
-        btnSnapPhoto.classList.remove('hidden');
-        btnFlipCamera.classList.remove('hidden');
-        btnRetakePhoto.classList.add('hidden');
-        btnCreatePhotoPuzzle.disabled = true;
-
-        studioState.liveRafId = requestAnimationFrame(stepLiveCameraLoop);
-      } catch (err) {
-        studioState.liveMode = false;
-        cameraPlaceholder.classList.remove('hidden');
-        document.getElementById('cameraStatusMsg').textContent = 'Camera Unavailable — Upload a Photo!';
-        showToast('Camera blocked or unavailable; you can upload any photo!', 'bg-amber-400');
-      }
-    }
-
-    function stopWebcamStream() {
-      studioState.liveMode = false;
-      if (studioState.liveRafId) {
-        cancelAnimationFrame(studioState.liveRafId);
-        studioState.liveRafId = null;
-      }
-      if (studioState.stream) {
-        studioState.stream.getTracks().forEach(t => t.stop());
-        studioState.stream = null;
-      }
-      cameraVideo.srcObject = null;
-      liveCameraBadge.classList.add('hidden');
-      btnToggleLivePixelate.classList.add('hidden');
-    }
-
-    function captureWebcamSnapshot() {
-      if (!studioState.liveMode || cameraVideo.readyState < 2) return;
-      drawSquareCenterCrop(
-        cameraVideo,
-        cameraVideo.videoWidth,
-        cameraVideo.videoHeight,
-        studioState.facingMode === 'user'
-      );
-      stopWebcamStream();
-      cameraVideo.classList.add('hidden');
-      studioPreviewCanvas.classList.remove('hidden');
-      btnSnapPhoto.classList.add('hidden');
-      btnFlipCamera.classList.add('hidden');
-      btnRetakePhoto.classList.remove('hidden');
-      sound.playPop();
-      regenerateStudioPreview();
-    }
-
-    function handleUploadedPhotoFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          stopWebcamStream();
-          cameraPlaceholder.classList.add('hidden');
-          cameraVideo.classList.add('hidden');
-          studioPreviewCanvas.classList.remove('hidden');
-          btnSnapPhoto.classList.add('hidden');
-          btnFlipCamera.classList.add('hidden');
-          btnRetakePhoto.classList.remove('hidden');
-
-          drawSquareCenterCrop(img, img.width, img.height, false);
-          sound.playPop();
-          regenerateStudioPreview();
+        return {
+          category: 8,
+          score: encode(8, [straightHigh]),
+          title: `Straight Flush, ${singleRank(straightHigh)} High`,
+          cards: sorted
         };
-        img.src = ev.target.result;
+      }
+
+      if (groups[0].count === 4) {
+        return {
+          category: 7,
+          score: encode(7, [groups[0].rank, groups[1].rank]),
+          title: `Four of a Kind, ${pluralRank(groups[0].rank)}`,
+          cards: sorted
+        };
+      }
+
+      if (groups[0].count === 3 && groups[1].count === 2) {
+        return {
+          category: 6,
+          score: encode(6, [groups[0].rank, groups[1].rank]),
+          title: `Full House, ${pluralRank(groups[0].rank)} full of ${pluralRank(groups[1].rank)}`,
+          cards: sorted
+        };
+      }
+
+      if (isFlush) {
+        return {
+          category: 5,
+          score: encode(5, ranks),
+          title: `Flush, ${singleRank(ranks[0])} High`,
+          cards: sorted
+        };
+      }
+
+      if (isStraight) {
+        return {
+          category: 4,
+          score: encode(4, [straightHigh]),
+          title: `Straight, ${singleRank(straightHigh)} High`,
+          cards: sorted
+        };
+      }
+
+      if (groups[0].count === 3) {
+        return {
+          category: 3,
+          score: encode(3, [groups[0].rank, groups[1].rank, groups[2].rank]),
+          title: `Three of a Kind, ${pluralRank(groups[0].rank)}`,
+          cards: sorted
+        };
+      }
+
+      if (groups[0].count === 2 && groups[1].count === 2) {
+        return {
+          category: 2,
+          score: encode(2, [groups[0].rank, groups[1].rank, groups[2].rank]),
+          title: `Two Pair, ${pluralRank(groups[0].rank)} & ${pluralRank(groups[1].rank)}`,
+          cards: sorted
+        };
+      }
+
+      if (groups[0].count === 2) {
+        return {
+          category: 1,
+          score: encode(1, [groups[0].rank, groups[1].rank, groups[2].rank, groups[3].rank]),
+          title: `Pair of ${pluralRank(groups[0].rank)}`,
+          cards: sorted
+        };
+      }
+
+      return {
+        category: 0,
+        score: encode(0, ranks),
+        title: `High Card, ${singleRank(ranks[0])}`,
+        cards: sorted
       };
-      reader.readAsDataURL(file);
     }
 
-    function openCameraStudio() {
-      const modal = document.getElementById('cameraStudioModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (!studioState.hasSourceImage) {
-        startWebcamStream();
-      }
-    }
-
-    function closeCameraStudio() {
-      stopWebcamStream();
-      const modal = document.getElementById('cameraStudioModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // Bind Camera Studio Controls
-    document.getElementById('btnOpenCameraStudio').addEventListener('click', openCameraStudio);
-    document.getElementById('btnGalleryNewPhoto').addEventListener('click', () => {
-      closeGallery();
-      openCameraStudio();
-    });
-    document.getElementById('btnCloseCameraStudio').addEventListener('click', closeCameraStudio);
-    document.getElementById('btnStartCamera').addEventListener('click', startWebcamStream);
-    btnSnapPhoto.addEventListener('click', captureWebcamSnapshot);
-    btnRetakePhoto.addEventListener('click', () => {
-      studioState.hasSourceImage = false;
-      startWebcamStream();
-    });
-    btnFlipCamera.addEventListener('click', () => {
-      studioState.facingMode = studioState.facingMode === 'user' ? 'environment' : 'user';
-      startWebcamStream();
-    });
-    btnToggleLivePixelate.addEventListener('click', () => {
-      studioState.livePixelPreview = !studioState.livePixelPreview;
-      btnToggleLivePixelate.textContent = `Pixel Preview: ${studioState.livePixelPreview ? 'ON' : 'OFF'}`;
-    });
-
-    document.getElementById('photoFileInput').addEventListener('change', e => {
-      handleUploadedPhotoFile(e.target.files[0]);
-      e.target.value = '';
-    });
-    document.getElementById('photoFileInputSecondary').addEventListener('change', e => {
-      handleUploadedPhotoFile(e.target.files[0]);
-      e.target.value = '';
-    });
-
-    // Detail Slider (12x12 = 144 px up to 72x72 = 5,184 px)
-    const detailSlider = document.getElementById('detailSlider');
-    const detailReadout = document.getElementById('detailReadout');
-    detailSlider.addEventListener('input', () => {
-      const val = Number(detailSlider.value);
-      studioState.gridSize = val;
-      const totalPx = val * val;
-      detailReadout.textContent = `${val} × ${val} (${totalPx.toLocaleString()} pixels)`;
-      if (studioState.hasSourceImage && !studioState.liveMode) {
-        regenerateStudioPreview();
-      }
-    });
-
-    // Palette Colors Slider
-    const colorsSlider = document.getElementById('colorsSlider');
-    const colorsReadout = document.getElementById('colorsReadout');
-    colorsSlider.addEventListener('input', () => {
-      const val = Number(colorsSlider.value);
-      studioState.colorCount = val;
-      colorsReadout.textContent = `${val} Colors`;
-      if (studioState.hasSourceImage && !studioState.liveMode) {
-        regenerateStudioPreview();
-      }
-    });
-
-    // Portrait Contrast Boost Toggle
-    const btnBoostToggle = document.getElementById('btnBoostToggle');
-    btnBoostToggle.addEventListener('click', () => {
-      studioState.contrastBoost = !studioState.contrastBoost;
-      if (studioState.contrastBoost) {
-        btnBoostToggle.className = 'w-11 h-6 rounded-full bg-indigo-600 p-0.5 transition cursor-pointer flex items-center justify-end';
-      } else {
-        btnBoostToggle.className = 'w-11 h-6 rounded-full bg-slate-700 p-0.5 transition cursor-pointer flex items-center justify-start';
-      }
-      if (studioState.hasSourceImage && !studioState.liveMode) {
-        regenerateStudioPreview();
-      }
-    });
-
-    // Start Coloring Generated Photo Puzzle
-    btnCreatePhotoPuzzle.addEventListener('click', () => {
-      if (!studioState.latestGeneratedPuzzle) return;
-      const customName = document.getElementById('customPuzzleNameInput').value.trim();
-      if (customName) {
-        studioState.latestGeneratedPuzzle.title = customName;
-      }
-
-      // Keep up to 12 custom photo puzzles so localStorage stays healthy
-      state.customPuzzles.unshift(studioState.latestGeneratedPuzzle);
-      if (state.customPuzzles.length > 12) {
-        const removed = state.customPuzzles.pop();
-        if (removed) delete state.progressMap[removed.id];
-      }
-
-      const newId = studioState.latestGeneratedPuzzle.id;
-      closeCameraStudio();
-      loadPuzzle(newId);
-      sound.playColorComplete();
-      showToast(`Created ${studioState.gridSize}×${studioState.gridSize} (${(studioState.gridSize ** 2).toLocaleString()} px) puzzle!`, 'bg-pink-400');
-    });
-
-    /**
-     * ============================================================================
-     * 11. MAIN 60FPS CANVAS RENDER LOOP (Optimized for 5,000+ Tiles)
-     * ============================================================================
-     */
-    function renderCanvas(now) {
-      const rect = canvasWrapper.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const cellSize = BASE_CELL_SIZE * state.camera.zoom;
-      const gridPixelW = puzzle.size * cellSize;
-      const gridPixelH = puzzle.size * cellSize;
-
-      // Subtle studio card backing behind the pixel grid
-      const pad = Math.max(8, cellSize * 0.25);
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(state.camera.x - pad, state.camera.y - pad, gridPixelW + pad * 2, gridPixelH + pad * 2, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-
-      // Pulse value for highlighting matching unpainted cells
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0055);
-      const hideGridLines = progress.completed && !state.replay.active;
-
-      // Compute visible row/col bounds for fast O(visible) rendering on 72x72 grids
-      const startCol = Math.max(0, Math.floor(-state.camera.x / cellSize));
-      const endCol = Math.min(puzzle.size - 1, Math.ceil((rect.width - state.camera.x) / cellSize));
-      const startRow = Math.max(0, Math.floor(-state.camera.y / cellSize));
-      const endRow = Math.min(puzzle.size - 1, Math.ceil((rect.height - state.camera.y) / cellSize));
-
-      const showNumbers = cellSize >= 12.5;
-      const showBorders = !hideGridLines && cellSize >= 5.5;
-      if (showNumbers) {
-        const fontSize = Math.max(8, Math.floor(cellSize * 0.45));
-        ctx.font = `700 ${fontSize}px Inter, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-      }
-
-      // Draw Visible Grid Cells
-      for (let r = startRow; r <= endRow; r++) {
-        const y = state.camera.y + r * cellSize;
-        for (let c = startCol; c <= endCol; c++) {
-          const val = puzzle.grid[r][c];
-          const x = state.camera.x + c * cellSize;
-
-          if (val === 0) {
-            if (!hideGridLines && cellSize >= 8) {
-              ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
-              ctx.fillRect(x + cellSize * 0.45, y + cellSize * 0.45, cellSize * 0.1, cellSize * 0.1);
-            }
-            continue;
+    // Best 5-card hand out of 5 to 7 cards
+    function evaluateBestHand(cards) {
+      if (cards.length < 5) {
+        // Pre-flop 2-card preview helper
+        if (cards.length === 2) {
+          const [a, b] = [...cards].sort((x, y) => y.rank - x.rank);
+          if (a.rank === b.rank) {
+            return { category: 1, score: a.rank, title: `Pocket ${pluralRank(a.rank)}`, cards };
           }
+          return {
+            category: 0,
+            score: a.rank,
+            title: `${singleRank(a.rank)}-${singleRank(b.rank)} High`,
+            cards
+          };
+        }
+        return { category: 0, score: 0, title: '—', cards };
+      }
 
-          const isPainted = progress.painted[r][c];
-          const swatch = puzzle.palette[val];
-
-          if (isPainted) {
-            ctx.fillStyle = swatch.hex;
-            ctx.fillRect(x, y, cellSize + 0.55, cellSize + 0.55);
-
-            if (showBorders) {
-              ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-              ctx.lineWidth = 1;
-              ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
-            }
-          } else {
-            const isMatch = val === state.activeColor;
-            if (isMatch) {
-              ctx.fillStyle = `rgba(129, 140, 248, ${0.28 + pulse * 0.24})`;
-            } else {
-              ctx.fillStyle = 'rgba(241, 245, 249, 0.90)';
-            }
-
-            ctx.fillRect(x + 0.4, y + 0.4, cellSize - 0.8, cellSize - 0.8);
-
-            if (showBorders) {
-              ctx.strokeStyle = isMatch ? 'rgba(129, 140, 248, 0.85)' : 'rgba(100, 116, 139, 0.32)';
-              ctx.lineWidth = isMatch ? 1.4 : 0.8;
-              ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
-            }
-
-            if (showNumbers) {
-              ctx.fillStyle = isMatch ? '#ffffff' : '#1e293b';
-              ctx.fillText(String(val), x + cellSize / 2, y + cellSize / 2 + 0.5);
+      let best = null;
+      const n = cards.length;
+      for (let i = 0; i < n - 4; i++) {
+        for (let j = i + 1; j < n - 3; j++) {
+          for (let k = j + 1; k < n - 2; k++) {
+            for (let l = k + 1; l < n - 1; l++) {
+              for (let m = l + 1; m < n; m++) {
+                const candidate = evaluate5Cards([cards[i], cards[j], cards[k], cards[l], cards[m]]);
+                if (!best || candidate.score > best.score) {
+                  best = candidate;
+                }
+              }
             }
           }
         }
       }
+      return best;
+    }
 
-      // Render Pop-In Scale Animations
-      state.effects.popAnimations = state.effects.popAnimations.filter(anim => {
-        const elapsed = now - anim.startTime;
-        if (elapsed < 0) return true;
-        const duration = 220;
-        if (elapsed > duration) return false;
+    /*************************************************************************
+     * 3. GAME STATE & TABLE CONFIGURATION
+     *************************************************************************/
+    const STARTING_CHIPS = 1000;
+    const SMALL_BLIND = 10;
+    const BIG_BLIND = 20;
 
-        const t = elapsed / duration;
-        const scale = 1 + Math.sin(t * Math.PI) * 0.24;
-        const x = state.camera.x + (anim.c + 0.5) * cellSize;
-        const y = state.camera.y + (anim.r + 0.5) * cellSize;
-        const size = cellSize * scale;
+    const AI_PROFILES = [
+      { name: 'Viktor', avatar: '🎩', style: 'tight-aggressive', tightness: 0.56, bluffFreq: 0.14 },
+      { name: 'Elena', avatar: '💎', style: 'balanced-pro', tightness: 0.48, bluffFreq: 0.18 },
+      { name: 'Marcus', avatar: '🕶️', style: 'loose-aggressive', tightness: 0.38, bluffFreq: 0.25 }
+    ];
 
-        ctx.fillStyle = anim.colorHex;
-        ctx.fillRect(x - size / 2, y - size / 2, size, size);
-        return true;
+    // Seat layout percentages around the oval felt
+    const SEAT_COORDINATES = {
+      2: [
+        { left: '50%', top: '87%' }, // Seat 0: Human (Bottom)
+        { left: '50%', top: '13%' }  // Seat 1: AI (Top)
+      ],
+      3: [
+        { left: '50%', top: '87%' }, // Seat 0: Human (Bottom)
+        { left: '16%', top: '24%' }, // Seat 1: AI (Top Left)
+        { left: '84%', top: '24%' }  // Seat 2: AI (Top Right)
+      ],
+      4: [
+        { left: '50%', top: '87%' }, // Seat 0: Human (Bottom)
+        { left: '11%', top: '50%' }, // Seat 1: AI (Left)
+        { left: '50%', top: '13%' }, // Seat 2: AI (Top)
+        { left: '89%', top: '50%' }  // Seat 3: AI (Right)
+      ]
+    };
+
+    let gameState = {
+      numPlayers: 4,
+      players: [],
+      deck: [],
+      communityCards: [],
+      pot: 0,
+      currentBet: 0,
+      minRaise: BIG_BLIND,
+      dealerIndex: 0,
+      sbIndex: -1,
+      bbIndex: -1,
+      turnIndex: -1,
+      stage: 'idle', // 'idle', 'preflop', 'flop', 'turn', 'river', 'showdown'
+      lastActionBadges: {},
+      winningCardIds: new Set(),
+      winnerPlayerIds: new Set(),
+      aiTimer: null,
+      nextHandTimer: null
+    };
+
+    function clearTimers() {
+      if (gameState.aiTimer) {
+        clearTimeout(gameState.aiTimer);
+        gameState.aiTimer = null;
+      }
+      if (gameState.nextHandTimer) {
+        clearTimeout(gameState.nextHandTimer);
+        gameState.nextHandTimer = null;
+      }
+    }
+
+    function openSetupModal() {
+      clearTimers();
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('setup-modal').classList.remove('hidden');
+    }
+
+    function requestNewTable(count) {
+      startNewGame(count);
+    }
+
+    function restartCurrentSize() {
+      startNewGame(gameState.numPlayers);
+    }
+
+    function updateModeButtons(activeCount) {
+      [2, 3, 4].forEach(c => {
+        const btn = document.getElementById(`btn-mode-${c}`);
+        if (c === activeCount) {
+          btn.className = 'mode-btn px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500 text-slate-950 shadow transition cursor-pointer';
+        } else {
+          btn.className = 'mode-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+        }
+      });
+    }
+
+    function startNewGame(numPlayers) {
+      clearTimers();
+      gameState.numPlayers = numPlayers;
+      updateModeButtons(numPlayers);
+
+      document.getElementById('setup-modal').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('next-hand-controls').classList.add('hidden');
+
+      const players = [];
+      players.push({
+        id: 0,
+        name: 'You',
+        avatar: '♠️',
+        isHuman: true,
+        chips: STARTING_CHIPS,
+        cards: [],
+        bet: 0,
+        totalHandContribution: 0,
+        folded: false,
+        allIn: false,
+        actedThisRound: false,
+        eliminated: false,
+        profile: null
       });
 
-      // Render Wrong-Tile Red Flash Feedback
-      state.effects.wrongFlashes = state.effects.wrongFlashes.filter(flash => {
-        const elapsed = now - flash.startTime;
-        const duration = 260;
-        if (elapsed > duration) return false;
-
-        const alpha = (1 - elapsed / duration) * 0.65;
-        const x = state.camera.x + flash.c * cellSize;
-        const y = state.camera.y + flash.r * cellSize;
-
-        ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
-        ctx.fillRect(x, y, cellSize, cellSize);
-        return true;
-      });
-
-      // Render Magic Hint Spotlight Ring
-      if (state.effects.hintCell) {
-        const h = state.effects.hintCell;
-        const elapsed = now - h.startTime;
-        if (elapsed > 5000 || progress.painted[h.r][h.c]) {
-          state.effects.hintCell = null;
-        } else {
-          const cx = state.camera.x + (h.c + 0.5) * cellSize;
-          const cy = state.camera.y + (h.r + 0.5) * cellSize;
-          const radius = cellSize * (0.65 + 0.22 * Math.sin(now * 0.01));
-
-          ctx.save();
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      requestAnimationFrame(renderCanvas);
-    }
-
-    /**
-     * ============================================================================
-     * 12. POINTER, TOUCH & WHEEL INTERACTION HANDLERS
-     * ============================================================================
-     */
-    // Mouse Events
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-    canvas.addEventListener('mousedown', e => {
-      sound.init();
-      // Right click or middle click or spacebar -> Pan
-      if (e.button === 2 || e.button === 1) {
-        state.pointer.isPanning = true;
-        state.pointer.lastX = e.clientX;
-        state.pointer.lastY = e.clientY;
-        canvas.classList.add('panning');
-        return;
-      }
-
-      if (e.button === 0) {
-        const cell = screenToGridCell(e.clientX, e.clientY);
-        if (!cell) {
-          // Clicking outside the grid pans smoothly
-          state.pointer.isPanning = true;
-          state.pointer.lastX = e.clientX;
-          state.pointer.lastY = e.clientY;
-          canvas.classList.add('panning');
-          return;
-        }
-
-        state.pointer.isDown = true;
-        if (state.bucketMode) {
-          floodFillConnected(cell.row, cell.col);
-        } else {
-          paintSingleCell(cell.row, cell.col, true);
-        }
-      }
-    });
-
-    window.addEventListener('mousemove', e => {
-      if (state.pointer.isPanning) {
-        const dx = e.clientX - state.pointer.lastX;
-        const dy = e.clientY - state.pointer.lastY;
-        state.camera.x += dx;
-        state.camera.y += dy;
-        state.pointer.lastX = e.clientX;
-        state.pointer.lastY = e.clientY;
-        return;
-      }
-
-      if (state.pointer.isDown && !state.bucketMode) {
-        const cell = screenToGridCell(e.clientX, e.clientY);
-        if (cell) {
-          paintSingleCell(cell.row, cell.col, true);
-        }
-      }
-    });
-
-    window.addEventListener('mouseup', () => {
-      state.pointer.isDown = false;
-      state.pointer.isPanning = false;
-      canvas.classList.remove('panning');
-    });
-
-    // Wheel Zoom
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      zoomAtPoint(factor, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // Touch Events (1-finger paint, 2-finger pinch-to-zoom & pan)
-    function getTouchDistance(t1, t2) {
-      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-    }
-
-    canvas.addEventListener('touchstart', e => {
-      e.preventDefault();
-      sound.init();
-
-      if (e.touches.length === 2) {
-        state.pointer.isDown = false;
-        state.pointer.isPanning = true;
-        state.pointer.pinchDist = getTouchDistance(e.touches[0], e.touches[1]);
-        state.pointer.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        state.pointer.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        return;
-      }
-
-      if (e.touches.length === 1) {
-        const touch = e.touches[0];
-        const cell = screenToGridCell(touch.clientX, touch.clientY);
-        if (!cell) {
-          state.pointer.isPanning = true;
-          state.pointer.lastX = touch.clientX;
-          state.pointer.lastY = touch.clientY;
-          return;
-        }
-
-        state.pointer.isDown = true;
-        state.pointer.isPanning = false;
-        if (state.bucketMode) {
-          floodFillConnected(cell.row, cell.col);
-        } else {
-          paintSingleCell(cell.row, cell.col, true);
-        }
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', e => {
-      e.preventDefault();
-
-      if (e.touches.length === 2) {
-        const newDist = getTouchDistance(e.touches[0], e.touches[1]);
-        const newMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const newMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-
-        // Pan by midpoint delta
-        state.camera.x += newMidX - state.pointer.pinchMidX;
-        state.camera.y += newMidY - state.pointer.pinchMidY;
-
-        // Zoom by pinch ratio
-        if (state.pointer.pinchDist > 10) {
-          const factor = newDist / state.pointer.pinchDist;
-          zoomAtPoint(factor, newMidX, newMidY);
-        }
-
-        state.pointer.pinchDist = newDist;
-        state.pointer.pinchMidX = newMidX;
-        state.pointer.pinchMidY = newMidY;
-        return;
-      }
-
-      if (e.touches.length === 1) {
-        const touch = e.touches[0];
-        if (state.pointer.isPanning) {
-          state.camera.x += touch.clientX - state.pointer.lastX;
-          state.camera.y += touch.clientY - state.pointer.lastY;
-          state.pointer.lastX = touch.clientX;
-          state.pointer.lastY = touch.clientY;
-        } else if (state.pointer.isDown && !state.bucketMode) {
-          const cell = screenToGridCell(touch.clientX, touch.clientY);
-          if (cell) {
-            paintSingleCell(cell.row, cell.col, true);
-          }
-        }
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', e => {
-      if (e.touches.length === 0) {
-        state.pointer.isDown = false;
-        state.pointer.isPanning = false;
-      }
-    });
-
-    /**
-     * ============================================================================
-     * 13. BUTTON BINDINGS & INITIALIZATION
-     * ============================================================================
-     */
-    document.getElementById('btnGallery').addEventListener('click', openGallery);
-    document.getElementById('btnCloseGallery').addEventListener('click', closeGallery);
-
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentGalleryFilter = btn.dataset.filter;
-        document.querySelectorAll('.filter-btn').forEach(b => {
-          b.className = 'filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
+      for (let i = 1; i < numPlayers; i++) {
+        const prof = AI_PROFILES[(i - 1) % AI_PROFILES.length];
+        players.push({
+          id: i,
+          name: prof.name,
+          avatar: prof.avatar,
+          isHuman: false,
+          chips: STARTING_CHIPS,
+          cards: [],
+          bet: 0,
+          totalHandContribution: 0,
+          folded: false,
+          allIn: false,
+          actedThisRound: false,
+          eliminated: false,
+          profile: prof
         });
-        btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer';
-        renderGallery();
-      });
-    });
-
-    // Zoom Buttons
-    document.getElementById('btnZoomIn').addEventListener('click', () => {
-      const rect = canvasWrapper.getBoundingClientRect();
-      zoomAtPoint(1.25, rect.left + rect.width / 2, rect.top + rect.height / 2);
-    });
-    document.getElementById('btnZoomOut').addEventListener('click', () => {
-      const rect = canvasWrapper.getBoundingClientRect();
-      zoomAtPoint(0.8, rect.left + rect.width / 2, rect.top + rect.height / 2);
-    });
-    document.getElementById('btnZoomFit').addEventListener('click', () => {
-      fitCameraToGrid();
-      showToast('View fitted to screen');
-    });
-    document.getElementById('btnMobileFit').addEventListener('click', () => {
-      fitCameraToGrid();
-      showToast('View fitted to screen');
-    });
-
-    // Paint Bucket Toggle
-    const btnBucket = document.getElementById('btnBucket');
-    btnBucket.addEventListener('click', () => {
-      state.bucketMode = !state.bucketMode;
-      if (state.bucketMode) {
-        btnBucket.classList.remove('bg-slate-800', 'border-slate-700/70', 'text-slate-200');
-        btnBucket.classList.add('bg-amber-500/20', 'border-amber-400', 'text-amber-300');
-        showToast('Paint Bucket ON: Tap a region to fill!', 'bg-amber-400');
-      } else {
-        btnBucket.classList.add('bg-slate-800', 'border-slate-700/70', 'text-slate-200');
-        btnBucket.classList.remove('bg-amber-500/20', 'border-amber-400', 'text-amber-300');
-        showToast('Brush Mode ON: Drag to paint', 'bg-indigo-400');
       }
-    });
 
-    // Hint Button
-    document.getElementById('btnHint').addEventListener('click', triggerHint);
+      gameState.players = players;
+      gameState.dealerIndex = Math.floor(Math.random() * numPlayers);
+      startHand();
+    }
 
-    // Strict vs Auto-Pick Toggle
-    document.getElementById('btnMode').addEventListener('click', () => {
-      state.strictMode = !state.strictMode;
-      saveData();
-      updateHeaderAndPaletteUI();
-      showToast(
-        state.strictMode
-          ? 'Strict Mode: Match selected color number'
-          : 'Auto-Pick Mode: Tapping any tile selects its color',
-        state.strictMode ? 'bg-emerald-400' : 'bg-sky-400'
-      );
-    });
+    /*************************************************************************
+     * 4. HAND LIFECYCLE & BETTING ENGINE
+     *************************************************************************/
+    function getActiveSeatIndices() {
+      return gameState.players
+        .map((p, idx) => (!p.eliminated ? idx : -1))
+        .filter(idx => idx !== -1);
+    }
 
-    // Sound Mute Toggle
-    function updateSoundIcon() {
-      const onIcon = document.getElementById('iconSoundOn');
-      const offIcon = document.getElementById('iconSoundOff');
-      if (sound.muted) {
-        onIcon.classList.add('hidden');
-        offIcon.classList.remove('hidden');
+    function nextActiveSeat(fromIdx) {
+      const total = gameState.players.length;
+      for (let step = 1; step <= total; step++) {
+        const idx = (fromIdx + step) % total;
+        if (!gameState.players[idx].eliminated) return idx;
+      }
+      return -1;
+    }
+
+    function nextInHandSeat(fromIdx) {
+      const total = gameState.players.length;
+      for (let step = 1; step <= total; step++) {
+        const idx = (fromIdx + step) % total;
+        const p = gameState.players[idx];
+        if (!p.eliminated && !p.folded && !p.allIn) return idx;
+      }
+      return -1;
+    }
+
+    function startHand() {
+      clearTimers();
+      document.getElementById('next-hand-controls').classList.add('hidden');
+      document.getElementById('action-controls').classList.remove('hidden');
+
+      // Eliminate busted players
+      gameState.players.forEach(p => {
+        if (p.chips <= 0) p.eliminated = true;
+      });
+
+      const activeSeats = getActiveSeatIndices();
+      if (activeSeats.length <= 1 || gameState.players[0].eliminated) {
+        triggerMatchEnd();
+        return;
+      }
+
+      // Advance dealer button to next non-eliminated seat
+      gameState.dealerIndex = nextActiveSeat(gameState.dealerIndex);
+
+      // Reset hand state
+      gameState.deck = createShuffledDeck();
+      gameState.communityCards = [];
+      gameState.pot = 0;
+      gameState.currentBet = 0;
+      gameState.minRaise = BIG_BLIND;
+      gameState.stage = 'preflop';
+      gameState.lastActionBadges = {};
+      gameState.winningCardIds = new Set();
+      gameState.winnerPlayerIds = new Set();
+
+      gameState.players.forEach(p => {
+        p.cards = [];
+        p.bet = 0;
+        p.totalHandContribution = 0;
+        p.folded = p.eliminated;
+        p.allIn = false;
+        p.actedThisRound = false;
+      });
+
+      // Deal 2 hole cards to each active player
+      for (let round = 0; round < 2; round++) {
+        for (const idx of activeSeats) {
+          gameState.players[idx].cards.push(gameState.deck.pop());
+        }
+      }
+      SoundFX.playCardSlide();
+
+      // Determine Blinds (Heads-Up rule: Dealer posts SB and acts first preflop)
+      let sbIdx, bbIdx, firstToAct;
+      if (activeSeats.length === 2) {
+        sbIdx = gameState.dealerIndex;
+        bbIdx = nextActiveSeat(sbIdx);
+        firstToAct = sbIdx;
       } else {
-        onIcon.classList.remove('hidden');
-        offIcon.classList.add('hidden');
+        sbIdx = nextActiveSeat(gameState.dealerIndex);
+        bbIdx = nextActiveSeat(sbIdx);
+        firstToAct = nextActiveSeat(bbIdx);
+      }
+
+      gameState.sbIndex = sbIdx;
+      gameState.bbIndex = bbIdx;
+
+      postBlind(sbIdx, SMALL_BLIND, 'SB');
+      postBlind(bbIdx, BIG_BLIND, 'BB');
+
+      gameState.currentBet = Math.max(
+        gameState.players[sbIdx].bet,
+        gameState.players[bbIdx].bet
+      );
+      gameState.minRaise = BIG_BLIND;
+
+      setStatusBanner('Pre-Flop Betting');
+      renderAll();
+
+      // If everyone is already all-in from blinds, run board out
+      if (countPlayersAbleToAct() <= 1 && countPlayersNotFolded() >= 2 && allRemainingMatchedBet()) {
+        advanceToNextStreet();
+      } else {
+        setTurn(firstToAct);
       }
     }
 
-    document.getElementById('btnSound').addEventListener('click', () => {
-      sound.muted = !sound.muted;
-      saveData();
-      updateSoundIcon();
-      if (!sound.muted) sound.playPop();
-    });
+    function postBlind(seatIdx, amount, label) {
+      const p = gameState.players[seatIdx];
+      const actual = Math.min(p.chips, amount);
+      p.chips -= actual;
+      p.bet += actual;
+      p.totalHandContribution += actual;
+      gameState.pot += actual;
+      if (p.chips === 0) p.allIn = true;
+      setActionBadge(seatIdx, `${label} $${actual}`);
+    }
 
-    // Custom Confirmation Modal for Reset
-    const confirmModal = document.getElementById('confirmModal');
-    document.getElementById('btnReset').addEventListener('click', () => {
-      confirmModal.classList.remove('hidden');
-      confirmModal.classList.add('flex');
-    });
-    document.getElementById('btnConfirmCancel').addEventListener('click', () => {
-      confirmModal.classList.add('hidden');
-      confirmModal.classList.remove('flex');
-    });
-    document.getElementById('btnConfirmOk').addEventListener('click', () => {
-      confirmModal.classList.add('hidden');
-      confirmModal.classList.remove('flex');
-      const puzzle = getCurrentPuzzle();
-      delete state.progressMap[puzzle.id];
-      loadPuzzle(puzzle.id);
-      showToast('Canvas reset!', 'bg-rose-400');
-    });
+    function setActionBadge(seatIdx, text) {
+      gameState.lastActionBadges[seatIdx] = { text, ts: Date.now() };
+    }
 
-    // Celebration & Floating Completed Bar Buttons
-    document.getElementById('btnTimeLapse').addEventListener('click', startTimeLapseReplay);
-    document.getElementById('btnReplayMini').addEventListener('click', startTimeLapseReplay);
-    document.getElementById('btnDownloadPng').addEventListener('click', downloadArtworkPng);
-    document.getElementById('btnDownloadMini').addEventListener('click', downloadArtworkPng);
-    document.getElementById('btnCloseCelebration').addEventListener('click', closeCelebrationModal);
-    document.getElementById('btnNextPuzzle').addEventListener('click', () => {
-      closeCelebrationModal();
-      const all = getAllPuzzles();
-      const idx = all.findIndex(p => p.id === state.currentPuzzleId);
-      const next = all[(idx + 1) % all.length];
-      loadPuzzle(next.id);
-    });
+    function setStatusBanner(text) {
+      document.getElementById('table-status-banner').textContent = text;
+    }
 
-    // Handle Window Resize cleanly
-    window.addEventListener('resize', () => {
-      resizeCanvas();
-      fitCameraToGrid();
-    });
+    function countPlayersNotFolded() {
+      return gameState.players.filter(p => !p.eliminated && !p.folded).length;
+    }
 
-    // Boot Application
-    window.addEventListener('load', () => {
-      loadSavedData();
-      updateSoundIcon();
-      loadPuzzle(state.currentPuzzleId);
-      requestAnimationFrame(renderCanvas);
+    function countPlayersAbleToAct() {
+      return gameState.players.filter(p => !p.eliminated && !p.folded && !p.allIn).length;
+    }
+
+    function allRemainingMatchedBet() {
+      return gameState.players.every(p => {
+        if (p.eliminated || p.folded || p.allIn) return true;
+        return p.actedThisRound && p.bet === gameState.currentBet;
+      });
+    }
+
+    function setTurn(seatIdx) {
+      if (countPlayersNotFolded() === 1) {
+        awardUncontestedPot();
+        return;
+      }
+
+      if (allRemainingMatchedBet() || countPlayersAbleToAct() === 0) {
+        advanceToNextStreet();
+        return;
+      }
+
+      // Ensure chosen seat can act
+      let candidate = seatIdx;
+      const p = gameState.players[candidate];
+      if (!p || p.eliminated || p.folded || p.allIn) {
+        candidate = nextInHandSeat(candidate);
+      }
+
+      if (candidate === -1) {
+        advanceToNextStreet();
+        return;
+      }
+
+      gameState.turnIndex = candidate;
+      renderAll();
+
+      const activePlayer = gameState.players[candidate];
+      if (activePlayer.isHuman) {
+        enableHumanControls();
+      } else {
+        disableHumanControls();
+        const delay = 650 + Math.random() * 550;
+        gameState.aiTimer = setTimeout(() => executeAITurn(candidate), delay);
+      }
+    }
+
+    function applyPlayerAction(seatIdx, action, raiseTotalAmount = 0) {
+      const p = gameState.players[seatIdx];
+      if (!p || p.eliminated || p.folded) return;
+
+      const toCall = Math.max(0, gameState.currentBet - p.bet);
+
+      if (action === 'fold') {
+        p.folded = true;
+        p.actedThisRound = true;
+        setActionBadge(seatIdx, 'Fold');
+        SoundFX.playFoldSwish();
+      } else if (action === 'call') {
+        if (toCall === 0) {
+          p.actedThisRound = true;
+          setActionBadge(seatIdx, 'Check');
+          SoundFX.playCheckKnock();
+        } else {
+          const pay = Math.min(p.chips, toCall);
+          p.chips -= pay;
+          p.bet += pay;
+          p.totalHandContribution += pay;
+          gameState.pot += pay;
+          p.actedThisRound = true;
+          if (p.chips === 0) {
+            p.allIn = true;
+            setActionBadge(seatIdx, `All-In $${pay}`);
+          } else {
+            setActionBadge(seatIdx, `Call $${pay}`);
+          }
+          SoundFX.playChipClink();
+        }
+      } else if (action === 'raise') {
+        const maxPossibleTotalBet = p.bet + p.chips;
+        let targetTotal = Math.min(maxPossibleTotalBet, Math.max(raiseTotalAmount, gameState.currentBet + gameState.minRaise));
+        // If player is going all-in for less than minRaise, allow it
+        if (raiseTotalAmount >= maxPossibleTotalBet) {
+          targetTotal = maxPossibleTotalBet;
+        }
+
+        const addedChips = Math.max(0, targetTotal - p.bet);
+        const raiseIncrement = targetTotal - gameState.currentBet;
+
+        p.chips -= addedChips;
+        p.bet = targetTotal;
+        p.totalHandContribution += addedChips;
+        gameState.pot += addedChips;
+
+        if (raiseIncrement >= gameState.minRaise) {
+          gameState.minRaise = raiseIncrement;
+        }
+
+        const wasBet = gameState.currentBet === 0;
+        gameState.currentBet = Math.max(gameState.currentBet, targetTotal);
+
+        // Re-open action for other active players
+        gameState.players.forEach((other, idx) => {
+          if (idx !== seatIdx && !other.eliminated && !other.folded && !other.allIn) {
+            other.actedThisRound = false;
+          }
+        });
+        p.actedThisRound = true;
+
+        if (p.chips === 0) {
+          p.allIn = true;
+          setActionBadge(seatIdx, `All-In $${targetTotal}`);
+        } else {
+          setActionBadge(seatIdx, `${wasBet ? 'Bet' : 'Raise'} $${targetTotal}`);
+        }
+        SoundFX.playChipClink();
+      }
+
+      renderAll();
+
+      if (countPlayersNotFolded() === 1) {
+        awardUncontestedPot();
+        return;
+      }
+
+      if (allRemainingMatchedBet() || countPlayersAbleToAct() === 0) {
+        setTimeout(() => advanceToNextStreet(), 450);
+      } else {
+        const nextSeat = nextInHandSeat(seatIdx);
+        setTurn(nextSeat);
+      }
+    }
+
+    function advanceToNextStreet() {
+      disableHumanControls();
+      gameState.turnIndex = -1;
+
+      // Reset round bets
+      gameState.players.forEach(p => {
+        p.bet = 0;
+        p.actedThisRound = false;
+      });
+      gameState.currentBet = 0;
+      gameState.minRaise = BIG_BLIND;
+
+      if (gameState.stage === 'preflop') {
+        gameState.stage = 'flop';
+        gameState.deck.pop(); // burn card
+        gameState.communityCards.push(gameState.deck.pop(), gameState.deck.pop(), gameState.deck.pop());
+        SoundFX.playCardSlide();
+        setStatusBanner('The Flop');
+      } else if (gameState.stage === 'flop') {
+        gameState.stage = 'turn';
+        gameState.deck.pop(); // burn card
+        gameState.communityCards.push(gameState.deck.pop());
+        SoundFX.playCardSlide();
+        setStatusBanner('The Turn');
+      } else if (gameState.stage === 'turn') {
+        gameState.stage = 'river';
+        gameState.deck.pop(); // burn card
+        gameState.communityCards.push(gameState.deck.pop());
+        SoundFX.playCardSlide();
+        setStatusBanner('The River');
+      } else if (gameState.stage === 'river') {
+        resolveShowdown();
+        return;
+      }
+
+      renderAll();
+
+      // If 0 or 1 player can still make decisions (e.g. someone is all-in), auto-deal next street
+      if (countPlayersAbleToAct() <= 1) {
+        gameState.aiTimer = setTimeout(() => advanceToNextStreet(), 950);
+        return;
+      }
+
+      // Post-flop first to act is first active player left of dealer
+      const firstPostFlop = nextInHandSeat(gameState.dealerIndex);
+      setTurn(firstPostFlop);
+    }
+
+    function awardUncontestedPot() {
+      disableHumanControls();
+      gameState.stage = 'showdown';
+      gameState.turnIndex = -1;
+
+      const winner = gameState.players.find(p => !p.eliminated && !p.folded);
+      if (winner) {
+        winner.chips += gameState.pot;
+        gameState.winnerPlayerIds = new Set([winner.id]);
+        setStatusBanner(`${winner.name} wins $${gameState.pot} (everyone folded)`);
+        if (winner.isHuman) SoundFX.playWinChime();
+        else SoundFX.playChipClink();
+      }
+      gameState.pot = 0;
+      renderAll();
+      scheduleNextHand();
+    }
+
+    /*************************************************************************
+     * 5. SHOWDOWN & SIDE-POT / SPLIT-POT DISTRIBUTION
+     *************************************************************************/
+    function resolveShowdown() {
+      disableHumanControls();
+      gameState.stage = 'showdown';
+      gameState.turnIndex = -1;
+
+      const contenders = gameState.players.filter(p => !p.eliminated && !p.folded);
+      const evalMap = new Map();
+      contenders.forEach(p => {
+        evalMap.set(p.id, evaluateBestHand([...p.cards, ...gameState.communityCards]));
+      });
+
+      // Side-pot calculation based on totalHandContribution
+      const contributors = gameState.players
+        .filter(p => p.totalHandContribution > 0)
+        .map(p => ({ id: p.id, remaining: p.totalHandContribution, folded: p.folded }));
+
+      const payouts = new Map();
+      contenders.forEach(p => payouts.set(p.id, 0));
+
+      while (true) {
+        const activeLayers = contributors.filter(c => c.remaining > 0);
+        if (activeLayers.length === 0) break;
+
+        const minLayer = Math.min(...activeLayers.map(c => c.remaining));
+        let slicePot = 0;
+        activeLayers.forEach(c => {
+          c.remaining -= minLayer;
+          slicePot += minLayer;
+        });
+
+        // Eligible non-folded players who contributed to this slice
+        const eligibleIds = activeLayers.filter(c => !c.folded).map(c => c.id);
+        if (eligibleIds.length === 0) continue;
+
+        let bestScore = -1;
+        eligibleIds.forEach(id => {
+          const sc = evalMap.get(id).score;
+          if (sc > bestScore) bestScore = sc;
+        });
+
+        const sliceWinners = eligibleIds.filter(id => evalMap.get(id).score === bestScore);
+        const share = Math.floor(slicePot / sliceWinners.length);
+        let remainder = slicePot % sliceWinners.length;
+
+        sliceWinners.forEach(id => {
+          const bonus = remainder > 0 ? 1 : 0;
+          if (remainder > 0) remainder--;
+          payouts.set(id, (payouts.get(id) || 0) + share + bonus);
+        });
+      }
+
+      // Apply chip winnings & highlight winning hand
+      let mainWinners = [];
+      let topPaid = 0;
+      payouts.forEach((amount, id) => {
+        if (amount > 0) {
+          const pl = gameState.players[id];
+          pl.chips += amount;
+          gameState.winnerPlayerIds.add(id);
+          if (amount > topPaid) {
+            topPaid = amount;
+            mainWinners = [pl];
+          } else if (amount === topPaid) {
+            mainWinners.push(pl);
+          }
+        }
+      });
+
+      // Highlight the 5 winning cards of the primary winner(s)
+      const winningIds = new Set();
+      mainWinners.forEach(w => {
+        const hand = evalMap.get(w.id);
+        if (hand && hand.cards) {
+          hand.cards.forEach(c => winningIds.add(c.id));
+        }
+      });
+      gameState.winningCardIds = winningIds;
+
+      const primaryHandTitle = mainWinners.length > 0 ? evalMap.get(mainWinners[0].id).title : '';
+      if (mainWinners.length === 1) {
+        setStatusBanner(`${mainWinners[0].name} wins $${topPaid} • ${primaryHandTitle}`);
+      } else if (mainWinners.length > 1) {
+        const names = mainWinners.map(w => w.name).join(' & ');
+        setStatusBanner(`Split Pot! ${names} • ${primaryHandTitle}`);
+      }
+
+      if (gameState.winnerPlayerIds.has(0)) {
+        SoundFX.playWinChime();
+      } else {
+        SoundFX.playChipClink();
+      }
+
+      gameState.pot = 0;
+      renderAll();
+      scheduleNextHand();
+    }
+
+    function scheduleNextHand() {
+      const remaining = gameState.players.filter(p => p.chips > 0);
+      if (remaining.length <= 1 || gameState.players[0].chips <= 0) {
+        gameState.nextHandTimer = setTimeout(() => triggerMatchEnd(), 2400);
+        return;
+      }
+
+      document.getElementById('action-controls').classList.add('hidden');
+      const nextBtnWrap = document.getElementById('next-hand-controls');
+      nextBtnWrap.classList.remove('hidden');
+      nextBtnWrap.classList.add('flex');
+
+      gameState.nextHandTimer = setTimeout(() => {
+        startHand();
+      }, 4200);
+    }
+
+    function dealNextHandNow() {
+      clearTimers();
+      startHand();
+    }
+
+    function triggerMatchEnd() {
+      clearTimers();
+      const humanWon = gameState.players[0].chips > 0;
+      const modal = document.getElementById('gameover-modal');
+      document.getElementById('gameover-icon').textContent = humanWon ? '🏆' : '🃏';
+      document.getElementById('gameover-title').textContent = humanWon ? 'Table Champion!' : 'Busted Out!';
+      document.getElementById('gameover-subtitle').textContent = humanWon
+        ? `You cleared the ${gameState.numPlayers}-player table and won $${gameState.players[0].chips}!`
+        : 'You ran out of chips. Ready to buy back in?';
+      document.getElementById('gameover-size-label').textContent = gameState.numPlayers;
+      modal.classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * 6. SMART CASINO AI DECISION ENGINE
+     *************************************************************************/
+    function estimatePreflopStrength(cards) {
+      const [c1, c2] = [...cards].sort((a, b) => b.rank - a.rank);
+      const isPair = c1.rank === c2.rank;
+      const isSuited = c1.suit === c2.suit;
+      const gap = c1.rank - c2.rank;
+
+      let score = (c1.rank + c2.rank) / 28; // base 0.14 to 1.0
+      if (isPair) score += 0.28 + (c1.rank / 40);
+      if (isSuited) score += 0.07;
+      if (gap === 1) score += 0.05;
+      else if (gap === 2) score += 0.02;
+      else if (gap >= 4 && !isPair) score -= 0.08;
+
+      return Math.min(0.99, Math.max(0.05, score));
+    }
+
+    function estimatePostflopStrength(holeCards, boardCards) {
+      const best = evaluateBestHand([...holeCards, ...boardCards]);
+      // Category 0..9 mapped onto 0.15..0.99 with kicker/rank nuance
+      const baseByCat = [0.16, 0.44, 0.66, 0.78, 0.85, 0.89, 0.94, 0.98, 0.99, 1.0];
+      let strength = baseByCat[best.category] || 0.2;
+
+      // Top pair vs bottom pair adjustment
+      if (best.category === 1) {
+        const boardMax = Math.max(...boardCards.map(c => c.rank));
+        const pairRank = best.cards[0].rank === best.cards[1].rank ? best.cards[0].rank : best.cards[2].rank;
+        if (pairRank >= boardMax) strength += 0.12;
+        else strength -= 0.07;
+      }
+      return Math.min(0.99, Math.max(0.05, strength));
+    }
+
+    function executeAITurn(seatIdx) {
+      const ai = gameState.players[seatIdx];
+      if (!ai || ai.eliminated || ai.folded || gameState.turnIndex !== seatIdx) return;
+
+      const toCall = Math.max(0, gameState.currentBet - ai.bet);
+      const potOdds = toCall > 0 ? toCall / (gameState.pot + toCall) : 0;
+      const profile = ai.profile;
+
+      const rawStrength = gameState.stage === 'preflop'
+        ? estimatePreflopStrength(ai.cards)
+        : estimatePostflopStrength(ai.cards, gameState.communityCards);
+
+      // Add subtle human-like variance
+      const jitter = (Math.random() - 0.5) * 0.12;
+      const effectiveStrength = Math.min(0.99, Math.max(0.02, rawStrength + jitter));
+      const isBluffing = Math.random() < profile.bluffFreq;
+
+      // Free to check
+      if (toCall === 0) {
+        if (effectiveStrength > 0.66 || (isBluffing && gameState.stage !== 'preflop')) {
+          const betSize = Math.max(BIG_BLIND, Math.round((gameState.pot * (0.45 + Math.random() * 0.35)) / 10) * 10);
+          applyPlayerAction(seatIdx, 'raise', ai.bet + Math.min(ai.chips, betSize));
+        } else {
+          applyPlayerAction(seatIdx, 'call'); // Check
+        }
+        return;
+      }
+
+      // Facing a bet or raise
+      const callThreshold = Math.max(profile.tightness - 0.16, potOdds + 0.06);
+
+      if (effectiveStrength > 0.78 || (isBluffing && effectiveStrength > 0.42 && toCall <= gameState.pot * 0.6)) {
+        // Re-raise / Value raise
+        const raiseTo = gameState.currentBet + Math.max(gameState.minRaise, Math.round((gameState.pot * 0.5) / 10) * 10);
+        if (ai.chips > toCall + gameState.minRaise) {
+          applyPlayerAction(seatIdx, 'raise', raiseTo);
+        } else {
+          applyPlayerAction(seatIdx, 'call');
+        }
+      } else if (effectiveStrength >= callThreshold || toCall <= BIG_BLIND && effectiveStrength >= 0.32) {
+        applyPlayerAction(seatIdx, 'call');
+      } else {
+        applyPlayerAction(seatIdx, 'fold');
+      }
+    }
+
+    /*************************************************************************
+     * 7. HUMAN CONTROLS & UI SLIDER HELPERS
+     *************************************************************************/
+    function enableHumanControls() {
+      const human = gameState.players[0];
+      const controls = document.getElementById('action-controls');
+      controls.classList.remove('opacity-40', 'pointer-events-none');
+
+      const toCall = Math.max(0, gameState.currentBet - human.bet);
+      const callBtn = document.getElementById('btn-call');
+      const raiseGroup = document.getElementById('raise-group');
+      const slider = document.getElementById('raise-slider');
+      const raiseBtn = document.getElementById('btn-raise');
+
+      if (toCall === 0) {
+        callBtn.textContent = 'Check';
+      } else if (toCall >= human.chips) {
+        callBtn.textContent = `All-In $${human.chips}`;
+      } else {
+        callBtn.textContent = `Call $${toCall}`;
+      }
+
+      const maxTotal = human.bet + human.chips;
+      const minTotal = Math.min(maxTotal, gameState.currentBet + gameState.minRaise);
+
+      if (human.chips <= toCall) {
+        raiseGroup.classList.add('opacity-40', 'pointer-events-none');
+      } else {
+        raiseGroup.classList.remove('opacity-40', 'pointer-events-none');
+        slider.min = minTotal;
+        slider.max = maxTotal;
+        slider.step = 10;
+        slider.value = minTotal;
+        const labelWord = gameState.currentBet === 0 ? 'Bet' : 'Raise';
+        raiseBtn.textContent = `${labelWord} $${minTotal}`;
+      }
+
+      document.getElementById('human-turn-hint').textContent = 'Your Action';
+    }
+
+    function disableHumanControls() {
+      const controls = document.getElementById('action-controls');
+      controls.classList.add('opacity-40', 'pointer-events-none');
+      document.getElementById('human-turn-hint').textContent =
+        gameState.stage === 'showdown' ? 'Hand Complete' : 'Waiting...';
+    }
+
+    function onRaiseSliderChange(val) {
+      const amount = Number(val);
+      const human = gameState.players[0];
+      const maxTotal = human.bet + human.chips;
+      const raiseBtn = document.getElementById('btn-raise');
+      if (amount >= maxTotal) {
+        raiseBtn.textContent = `All-In $${maxTotal}`;
+      } else {
+        const labelWord = gameState.currentBet === 0 ? 'Bet' : 'Raise';
+        raiseBtn.textContent = `${labelWord} $${amount}`;
+      }
+    }
+
+    function setQuickRaise(preset) {
+      const human = gameState.players[0];
+      if (!human) return;
+      const maxTotal = human.bet + human.chips;
+      const minTotal = Math.min(maxTotal, gameState.currentBet + gameState.minRaise);
+      const slider = document.getElementById('raise-slider');
+
+      let target = minTotal;
+      if (preset === 'min') {
+        target = minTotal;
+      } else if (preset === 'half') {
+        target = Math.round((gameState.currentBet + gameState.pot * 0.5) / 10) * 10;
+      } else if (preset === 'pot') {
+        target = Math.round((gameState.currentBet + gameState.pot) / 10) * 10;
+      } else if (preset === 'allin') {
+        target = maxTotal;
+      }
+
+      target = Math.min(maxTotal, Math.max(minTotal, target));
+      slider.value = target;
+      onRaiseSliderChange(target);
+    }
+
+    function handleHumanAction(type) {
+      if (gameState.turnIndex !== 0) return;
+      if (type === 'fold') {
+        applyPlayerAction(0, 'fold');
+      } else if (type === 'call') {
+        applyPlayerAction(0, 'call');
+      } else if (type === 'raise') {
+        const val = Number(document.getElementById('raise-slider').value);
+        applyPlayerAction(0, 'raise', val);
+      }
+    }
+
+    /*************************************************************************
+     * 8. CASINO VISUAL RENDERER (Cards, Stacked Chips, Seats & Badges)
+     *************************************************************************/
+    function renderCardHTML(card, faceUp = true, extraClasses = '') {
+      if (!faceUp || !card) {
+        return `<div class="playing-card ${extraClasses}"><div class="card-back"></div></div>`;
+      }
+      const colorClass = card.color === 'red' ? 'card-red' : 'card-black';
+      const isWinner = gameState.winningCardIds.has(card.id);
+      const dimClass = gameState.stage === 'showdown' && gameState.winningCardIds.size > 0 && !isWinner ? 'card-dimmed' : '';
+      const winClass = isWinner ? 'card-winner' : '';
+
+      return `
+        <div class="playing-card ${extraClasses} ${winClass} ${dimClass}">
+          <div class="card-face ${colorClass}">
+            <div class="flex flex-col items-start leading-none">
+              <span class="text-[11px] sm:text-sm font-extrabold tracking-tighter">${card.label}</span>
+              <span class="text-[10px] sm:text-xs">${card.symbol}</span>
+            </div>
+            <div class="text-center text-base sm:text-2xl leading-none my-auto">
+              ${card.symbol}
+            </div>
+            <div class="flex flex-col items-end leading-none rotate-180">
+              <span class="text-[11px] sm:text-sm font-extrabold tracking-tighter">${card.label}</span>
+              <span class="text-[10px] sm:text-xs">${card.symbol}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChipStackHTML(amount) {
+      if (amount <= 0) return '';
+      const chips = [];
+      let rem = amount;
+      const denoms = [
+        { val: 500, cls: 'chip-black' },
+        { val: 100, cls: 'chip-green' },
+        { val: 50, cls: 'chip-blue' },
+        { val: 20, cls: 'chip-red' },
+        { val: 10, cls: 'chip-white' }
+      ];
+      for (const d of denoms) {
+        while (rem >= d.val && chips.length < 5) {
+          chips.push(d.cls);
+          rem -= d.val;
+        }
+      }
+      if (chips.length === 0) chips.push('chip-white');
+      return chips.map(c => `<span class="poker-chip ${c} scale-75"></span>`).join('');
+    }
+
+    function renderAll() {
+      // 1. Pot & Pot Chips
+      document.getElementById('pot-amount').textContent = `$${gameState.pot}`;
+      document.getElementById('pot-chips-visual').innerHTML = renderChipStackHTML(gameState.pot);
+
+      // 2. Community Cards
+      const boardEl = document.getElementById('community-cards');
+      let boardHTML = '';
+      for (let i = 0; i < 5; i++) {
+        if (i < gameState.communityCards.length) {
+          boardHTML += renderCardHTML(gameState.communityCards[i], true, 'community-card animate-deal');
+        } else {
+          boardHTML += `<div class="playing-card community-card border border-dashed border-amber-300/20 bg-black/15 shadow-none"></div>`;
+        }
+      }
+      boardEl.innerHTML = boardHTML;
+
+      // 3. Human Hand Strength Readout
+      const human = gameState.players[0];
+      const rankEl = document.getElementById('human-hand-rank');
+      if (human && !human.eliminated && human.cards.length === 2) {
+        if (human.folded) {
+          rankEl.textContent = 'Folded';
+        } else {
+          const evalRes = evaluateBestHand([...human.cards, ...gameState.communityCards]);
+          rankEl.textContent = evalRes.title;
+        }
+      } else {
+        rankEl.textContent = '—';
+      }
+
+      // 4. Player Seats around the Oval
+      const seatsLayer = document.getElementById('seats-layer');
+      const coords = SEAT_COORDINATES[gameState.numPlayers] || SEAT_COORDINATES[4];
+      let seatsHTML = '';
+
+      gameState.players.forEach((p, idx) => {
+        const pos = coords[idx];
+        const isTurn = gameState.turnIndex === idx;
+        const isDealer = gameState.dealerIndex === idx;
+        const isSB = gameState.sbIndex === idx;
+        const isBB = gameState.bbIndex === idx;
+        const isWinner = gameState.winnerPlayerIds.has(idx);
+        const badge = gameState.lastActionBadges[idx];
+
+        const revealCards = p.isHuman || (gameState.stage === 'showdown' && !p.folded && countPlayersNotFolded() > 1);
+
+        let cardsHTML = '';
+        if (!p.eliminated && p.cards.length === 2) {
+          const foldFade = p.folded ? 'opacity-30 grayscale scale-95' : '';
+          cardsHTML = `
+            <div class="flex items-center justify-center -space-x-2.5 sm:-space-x-3 mb-1 transition ${foldFade}">
+              ${renderCardHTML(p.cards[0], revealCards)}
+              ${renderCardHTML(p.cards[1], revealCards)}
+            </div>
+          `;
+        }
+
+        // Current street bet pill pushed slightly inward toward center
+        const betPillHTML = p.bet > 0 ? `
+          <div class="mt-1 px-2 py-0.5 rounded-full bg-black/75 border border-amber-400/40 flex items-center gap-1 shadow">
+            <div class="flex -space-x-2.5">${renderChipStackHTML(p.bet)}</div>
+            <span class="text-[10px] sm:text-xs font-bold text-amber-300">$${p.bet}</span>
+          </div>
+        ` : '';
+
+        const actionPillHTML = badge && !p.eliminated ? `
+          <div class="action-badge-anim absolute -top-6 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-slate-900/95 border border-amber-400/50 text-[10px] sm:text-[11px] font-bold text-amber-200 whitespace-nowrap shadow-md z-30">
+            ${badge.text}
+          </div>
+        ` : '';
+
+        const ringClass = isWinner
+          ? 'ring-2 ring-amber-400 shadow-[0_0_22px_rgba(250,204,21,0.75)]'
+          : isTurn
+          ? 'active-seat-ring'
+          : 'border-slate-700/90';
+
+        seatsHTML += `
+          <div class="seat-container flex flex-col items-center" style="left: ${pos.left}; top: ${pos.top};">
+            ${actionPillHTML}
+            ${cardsHTML}
+
+            <div class="relative flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-2xl bg-slate-950/90 border ${ringClass} shadow-xl backdrop-blur-sm min-w-[112px] sm:min-w-[136px]">
+              <!-- Avatar -->
+              <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-800 border border-amber-500/40 flex items-center justify-center text-sm sm:text-base shrink-0">
+                ${p.avatar}
+              </div>
+
+              <!-- Name & Chip Stack -->
+              <div class="flex flex-col leading-tight overflow-hidden">
+                <div class="flex items-center gap-1">
+                  <span class="text-xs sm:text-sm font-bold text-white truncate">${p.name}</span>
+                  ${isDealer ? '<span class="dealer-puck scale-75" title="Dealer">D</span>' : ''}
+                  ${isSB ? '<span class="blind-puck bg-sky-600 text-white" title="Small Blind">SB</span>' : ''}
+                  ${isBB ? '<span class="blind-puck bg-amber-600 text-slate-950" title="Big Blind">BB</span>' : ''}
+                </div>
+                <span class="text-xs font-extrabold ${p.eliminated ? 'text-rose-400' : 'text-emerald-400'}">
+                  ${p.eliminated ? 'Busted' : `$${p.chips}`}
+                </span>
+              </div>
+            </div>
+
+            ${betPillHTML}
+          </div>
+        `;
+      });
+
+      seatsLayer.innerHTML = seatsHTML;
+    }
+
+    // Initialize default button highlight on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateModeButtons(4);
     });
   </script>
 </body>
