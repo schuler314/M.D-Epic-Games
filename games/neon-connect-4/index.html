@@ -1,2668 +1,1912 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pixel Studio — Color by Number</title>
+  <title>Neon Connect 4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-app: #0f172a;
-      --bg-panel: #1e293b;
-      --bg-card: #263348;
+      --bg-deep: #060913;
+      --panel-bg: rgba(15, 23, 42, 0.78);
       --border-subtle: rgba(148, 163, 184, 0.16);
+      --p1-color: #00f5d4;
+      --p1-glow: rgba(0, 245, 212, 0.55);
+      --p2-color: #ff2a6d;
+      --p2-glow: rgba(255, 42, 109, 0.55);
     }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-    html, body {
+
+    body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: var(--bg-app);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(0, 245, 212, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 82% 85%, rgba(255, 42, 109, 0.09) 0%, transparent 45%),
+        linear-gradient(180deg, #070b17 0%, #04060d 100%);
       color: #f8fafc;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
     }
-    .font-display {
-      font-family: 'Fredoka', cursive, sans-serif;
+
+    .font-arcade {
+      font-family: 'Orbitron', sans-serif;
     }
-    /* Prevent browser pull-to-refresh or pinch scroll on canvas */
-    #gameCanvas {
-      touch-action: none;
-      display: block;
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+    }
+
+    .neon-title {
+      text-shadow:
+        0 0 12px rgba(0, 245, 212, 0.45),
+        0 0 28px rgba(0, 245, 212, 0.2);
+    }
+
+    .neon-title-accent {
+      color: #ff2a6d;
+      text-shadow:
+        0 0 12px rgba(255, 42, 109, 0.6),
+        0 0 28px rgba(255, 42, 109, 0.3);
+    }
+
+    .btn-arcade {
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-arcade:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.2), rgba(0, 187, 249, 0.14));
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      color: #ccfbf1;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.16);
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.3), rgba(0, 187, 249, 0.22));
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.32);
+      border-color: #00f5d4;
+    }
+
+    .btn-magenta {
+      background: linear-gradient(135deg, rgba(255, 42, 109, 0.22), rgba(217, 70, 239, 0.15));
+      border: 1px solid rgba(255, 42, 109, 0.48);
+      color: #ffe4e6;
+      box-shadow: 0 0 18px rgba(255, 42, 109, 0.18);
+    }
+
+    .btn-magenta:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(255, 42, 109, 0.32), rgba(217, 70, 239, 0.24));
+      box-shadow: 0 0 24px rgba(255, 42, 109, 0.35);
+      border-color: #ff2a6d;
+    }
+
+    .pill-active-p1 {
+      background: rgba(0, 245, 212, 0.18);
+      border-color: #00f5d4;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(0, 245, 212, 0.28);
+    }
+
+    .pill-active-p2 {
+      background: rgba(255, 42, 109, 0.2);
+      border-color: #ff2a6d;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(255, 42, 109, 0.3);
+    }
+
+    /* Custom Toggle Switch */
+    .toggle-track {
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Canvas Wrapper */
+    #board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 630px;
+      aspect-ratio: 7 / 7.15;
+      margin: 0 auto;
+      touch-action: manipulation;
+    }
+
+    #game-canvas {
       width: 100%;
       height: 100%;
-      cursor: crosshair;
+      display: block;
+      border-radius: 1.25rem;
+      cursor: pointer;
     }
-    #gameCanvas.panning {
-      cursor: grabbing;
+
+    /* Pulse indicator for active turn */
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.06); }
     }
-    /* Custom subtle scrollbars for gallery & palette */
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .turn-pulse {
+      animation: pulseRing 1.8s infinite ease-in-out;
     }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-      border-radius: 999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
-      border-radius: 999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.55);
-    }
-    @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop {
-      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes shakeX {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-    .animate-shake {
-      animation: shakeX 0.22s ease-in-out;
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(3, 6, 14, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
-  <!-- TOP HEADER BAR -->
-  <header class="flex items-center justify-between px-3 sm:px-5 py-2.5 bg-slate-900/95 border-b border-slate-800 shrink-0 z-20 gap-2">
-    <!-- Left: Gallery & Puzzle Title -->
-    <div class="flex items-center gap-2 min-w-0">
-      <button id="btnGallery" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-950/50 transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <span>Gallery</span>
-      </button>
+  <!-- Main App Container -->
+  <div class="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-5 flex-1 flex flex-col justify-between gap-3 sm:gap-4">
 
-      <button id="btnOpenCameraStudio" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-500 hover:to-pink-500 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-md shadow-pink-950/50 transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span class="hidden sm:inline">Selfie / Photo</span>
-        <span class="sm:hidden">Selfie</span>
-      </button>
-
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 id="puzzleTitle" class="font-display font-bold text-sm sm:text-lg text-white truncate">Pixel Gem</h1>
-          <span id="puzzleBadge" class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Easy • 10×10</span>
-        </div>
-        <!-- Progress bar -->
-        <div class="flex items-center gap-2 mt-0.5">
-          <div class="w-24 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden">
-            <div id="progressBarFill" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-slate-900/90 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_16px_rgba(0,245,212,0.25)]">
+          <div class="grid grid-cols-2 gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ff2a6d] shadow-[0_0_6px_#ff2a6d]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ff2a6d] shadow-[0_0_6px_#ff2a6d]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_6px_#00f5d4]"></span>
           </div>
-          <span id="progressText" class="text-[11px] font-semibold text-slate-400 tabular-nums">0%</span>
         </div>
-      </div>
-    </div>
-
-    <!-- Right: Tool Controls -->
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <!-- Zoom Controls (Desktop & Tablet) -->
-      <div class="hidden md:flex items-center bg-slate-800/90 rounded-xl p-0.5 border border-slate-700/70">
-        <button id="btnZoomOut" title="Zoom Out" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M8 11h6"/></svg>
-        </button>
-        <button id="btnZoomFit" title="Fit to Screen" class="px-2 py-1 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition cursor-pointer">
-          Fit
-        </button>
-        <button id="btnZoomIn" title="Zoom In" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
-        </button>
-      </div>
-
-      <!-- Mobile Fit Button -->
-      <button id="btnMobileFit" title="Fit to Screen" class="md:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-      </button>
-
-      <!-- Paint Bucket Toggle -->
-      <button id="btnBucket" title="Paint Bucket (Fill Connected Region)" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-xs font-semibold active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/></svg>
-        <span class="hidden sm:inline">Fill</span>
-      </button>
-
-      <!-- Magic Hint Button -->
-      <button id="btnHint" title="Find Remaining Tile" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-xs font-semibold active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-        <span class="hidden sm:inline">Hint</span>
-      </button>
-
-      <!-- Mode / Auto-Switch Toggle -->
-      <button id="btnMode" title="Toggle Auto-Switch Color vs Strict Mode" class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-xs font-semibold transition cursor-pointer">
-        <span id="modeDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="modeLabel">Strict</span>
-      </button>
-
-      <!-- Reset Button -->
-      <button id="btnReset" title="Reset Puzzle" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-950/80 hover:border-rose-700/60 border border-slate-700/70 text-slate-300 hover:text-rose-300 active:scale-95 transition cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-      </button>
-
-      <!-- Sound Toggle -->
-      <button id="btnSound" title="Toggle Sound Effects" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-slate-200 active:scale-95 transition cursor-pointer">
-        <svg id="iconSoundOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <svg id="iconSoundOff" class="w-4 h-4 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-      </button>
-    </div>
-  </header>
-
-  <!-- MAIN WORKSPACE -->
-  <main class="relative flex-1 flex flex-col lg:flex-row overflow-hidden bg-[radial-gradient(circle_at_center,#1e293b_0%,#090d16_100%)]">
-    
-    <!-- Interactive Canvas Container -->
-    <div id="canvasWrapper" class="relative flex-1 w-full h-full overflow-hidden">
-      <canvas id="gameCanvas"></canvas>
-
-      <!-- Floating Status Toast / Helper Pill -->
-      <div id="toastBanner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-medium text-slate-200 shadow-lg opacity-0 transition-opacity duration-200 flex items-center gap-2 z-10 whitespace-nowrap">
-        <span id="toastDot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
-        <span id="toastText">Select a color number to begin</span>
-      </div>
-
-      <!-- Floating Pan/Gesture Hint on First Load -->
-      <div id="gestureTip" class="pointer-events-none absolute bottom-3 left-3 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/75 border border-slate-800 text-[11px] text-slate-400">
-        <span>Drag to paint • Right-drag / 2-finger drag to pan • Scroll or pinch to zoom</span>
-      </div>
-
-      <!-- Completed Artwork Quick Action Floating Bar -->
-      <div id="completedFloatingBar" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-emerald-500/40 shadow-2xl z-10 animate-pop">
-        <span class="text-sm font-display font-bold text-emerald-300">Masterpiece Complete!</span>
-        <button id="btnReplayMini" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer">
-          Replay
-        </button>
-        <button id="btnDownloadMini" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
-          Save PNG
-        </button>
-      </div>
-    </div>
-
-    <!-- NUMBERED PALETTE BAR (Bottom on mobile/tablet, Right sidebar on desktop) -->
-    <aside class="w-full lg:w-72 bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 z-20">
-      <div class="hidden lg:flex items-center justify-between px-4 py-3 border-b border-slate-800">
         <div>
-          <h2 class="font-display font-semibold text-sm text-white">Color Palette</h2>
-          <p class="text-[11px] text-slate-400">Tap a number, then paint matching tiles</p>
+          <h1 class="font-arcade text-lg sm:text-2xl font-extrabold tracking-wider text-white neon-title leading-none">
+            NEON CONNECT <span class="neon-title-accent">4</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 tracking-wide mt-0.5">ARCADE STRATEGY EDITION</p>
         </div>
-        <span id="paletteCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300">0/0</span>
       </div>
 
-      <!-- Scrollable Swatches List -->
-      <div id="paletteContainer" class="flex lg:flex-col gap-2 p-2.5 sm:p-3 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto custom-scroll">
-        <!-- Populated dynamically via JS -->
+      <!-- Utility Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button id="btn-rules" type="button" aria-label="How to Play"
+          class="btn-arcade glass-panel px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:border-slate-500 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span class="hidden sm:inline">Rules</span>
+        </button>
+
+        <button id="btn-mute" type="button" aria-label="Toggle Sound"
+          class="btn-arcade glass-panel p-2 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:border-slate-500 flex items-center gap-1.5">
+          <!-- Sound On Icon -->
+          <svg id="icon-sound-on" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <!-- Sound Off Icon -->
+          <svg id="icon-sound-off" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="label-sound" class="hidden sm:inline">Sound</span>
+        </button>
       </div>
-    </aside>
-  </main>
+    </header>
 
-  <!-- GALLERY MODAL -->
-  <div id="galleryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-6">
-    <div class="w-full max-w-5xl max-h-[92vh] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-pop">
-      <!-- Modal Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-800 bg-slate-900/90">
-        <div>
-          <h2 class="font-display font-bold text-xl sm:text-2xl text-white flex items-center gap-2">
-            <span>Pixel Art Gallery</span>
-            <span id="galleryStarsTotal" class="text-xs font-sans font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0 / 8 Completed</span>
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-400">Choose a pixel canvas across Easy, Medium, and Hard tiers</p>
-        </div>
+    <!-- Game Controls & Settings Bar -->
+    <section class="glass-panel rounded-2xl p-2.5 sm:p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Mode Selector -->
+      <div class="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800/90">
+        <button id="mode-1p" type="button"
+          class="btn-arcade px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent pill-active-p1">
+          1P vs AI
+        </button>
+        <button id="mode-2p" type="button"
+          class="btn-arcade px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-400 hover:text-slate-200">
+          2 Players
+        </button>
+      </div>
 
-        <div class="flex items-center gap-2">
-          <!-- Difficulty Filter Pills -->
-          <div id="difficultyFilters" class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700/70 text-xs font-semibold overflow-x-auto">
-            <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer">All</button>
-            <button data-filter="Easy" class="filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Easy</button>
-            <button data-filter="Medium" class="filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Medium</button>
-            <button data-filter="Hard" class="filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">Hard</button>
-            <button data-filter="Custom" class="filter-btn px-2.5 py-1 rounded-lg text-pink-300 hover:text-white transition cursor-pointer">My Photos</button>
+      <!-- AI Difficulty Selector -->
+      <div id="difficulty-group" class="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800/90">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-2 hidden md:inline">AI:</span>
+        <button data-diff="easy" type="button"
+          class="diff-btn btn-arcade px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200">
+          Easy
+        </button>
+        <button data-diff="medium" type="button"
+          class="diff-btn btn-arcade px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent pill-active-p2">
+          Medium
+        </button>
+        <button data-diff="hard" type="button"
+          class="diff-btn btn-arcade px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200">
+          Hard
+        </button>
+      </div>
+
+      <!-- Pop-Out Variant Toggle -->
+      <div class="flex items-center gap-2.5 ml-auto sm:ml-0">
+        <button id="btn-popout-toggle" type="button" role="switch" aria-checked="false"
+          class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-800/90 hover:border-slate-700 transition">
+          <span class="text-xs font-semibold text-slate-300">Pop-Out</span>
+          <span id="popout-track" class="toggle-track w-9 h-5 rounded-full bg-slate-800 border border-slate-700 p-0.5 flex items-center">
+            <span id="popout-thumb" class="toggle-thumb w-3.5 h-3.5 rounded-full bg-slate-400 block"></span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Scoreboard & Turn Banner -->
+    <section class="grid grid-cols-3 gap-2 sm:gap-3 items-stretch">
+      <!-- Player 1 Card -->
+      <div id="card-p1" class="glass-panel rounded-2xl p-2.5 sm:p-3.5 border-cyan-400/50 transition-all duration-300 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#00f5d4] shadow-[0_0_10px_#00f5d4] shrink-0"></span>
+            <span id="p1-name" class="text-xs sm:text-sm font-bold text-cyan-100 truncate">Player 1</span>
           </div>
-
-          <button id="btnGalleryNewPhoto" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold transition cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span>New Selfie</span>
-          </button>
-
-          <button id="btnCloseGallery" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
+          <span id="p1-turn-badge" class="text-[10px] font-arcade uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 turn-pulse">
+            Turn
+          </span>
+        </div>
+        <div class="mt-1.5 flex items-baseline justify-between">
+          <span id="score-p1" class="font-arcade text-xl sm:text-2xl font-extrabold text-white">0</span>
+          <span class="text-[11px] text-slate-400">WINS</span>
         </div>
       </div>
 
-      <!-- Puzzle Cards Grid -->
-      <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 p-4 sm:p-6 overflow-y-auto custom-scroll">
-        <!-- Populated dynamically -->
+      <!-- Center Status & Streak Card -->
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3.5 flex flex-col items-center justify-center text-center">
+        <div id="status-text" class="font-arcade text-xs sm:text-sm font-bold tracking-wide text-cyan-300 leading-snug">
+          PLAYER 1'S TURN
+        </div>
+        <div class="mt-1.5 flex items-center gap-3 text-[11px] sm:text-xs text-slate-400">
+          <span>Draws: <strong id="score-draws" class="text-slate-200 font-semibold">0</strong></span>
+          <span class="text-slate-600">|</span>
+          <span>Streak: <strong id="score-streak" class="text-amber-300 font-semibold">0</strong></span>
+        </div>
       </div>
+
+      <!-- Player 2 / AI Card -->
+      <div id="card-p2" class="glass-panel rounded-2xl p-2.5 sm:p-3.5 transition-all duration-300 flex flex-col justify-between opacity-75">
+        <div class="flex items-center justify-between gap-1">
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#ff2a6d] shadow-[0_0_10px_#ff2a6d] shrink-0"></span>
+            <span id="p2-name" class="text-xs sm:text-sm font-bold text-rose-100 truncate">AI (Med)</span>
+          </div>
+          <span id="p2-turn-badge" class="hidden text-[10px] font-arcade uppercase px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/40 turn-pulse">
+            Turn
+          </span>
+        </div>
+        <div class="mt-1.5 flex items-baseline justify-between">
+          <span id="score-p2" class="font-arcade text-xl sm:text-2xl font-extrabold text-white">0</span>
+          <span class="text-[11px] text-slate-400">WINS</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Board Area -->
+    <main class="flex-1 flex flex-col items-center justify-center my-auto py-1">
+      <div id="board-wrapper">
+        <canvas id="game-canvas"></canvas>
+      </div>
+
+      <!-- Pop-Out Helper Hint -->
+      <div id="popout-hint" class="hidden mt-2 text-center text-xs text-amber-300/90 bg-amber-500/10 border border-amber-400/25 px-3 py-1 rounded-full">
+        Pop-Out Active: Click the glowing bottom-row disc of your color to pop it out!
+      </div>
+    </main>
+
+    <!-- Bottom Action Bar -->
+    <footer class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pb-1">
+      <button id="btn-new-game" type="button"
+        class="btn-arcade btn-cyan px-5 py-2.5 rounded-xl font-arcade text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span id="label-new-game">New Game</span>
+      </button>
+
+      <button id="btn-reset-scores" type="button"
+        class="btn-arcade glass-panel px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white hover:border-rose-400/50 transition">
+        Reset Scores
+      </button>
+    </footer>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="rules-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full rounded-2xl p-5 sm:p-6 border border-slate-700/80 shadow-2xl relative animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h2 class="font-arcade text-base sm:text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f5d4]"></span>
+          HOW TO PLAY
+        </h2>
+        <button id="btn-close-rules" type="button" aria-label="Close Rules"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="flex items-start gap-2.5">
+          <span class="font-arcade text-cyan-400 font-bold mt-0.5">01</span>
+          <p><strong class="text-white">Objective:</strong> Be the first player to connect <strong class="text-cyan-300">4 of your neon discs</strong> horizontally, vertically, or diagonally.</p>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="font-arcade text-cyan-400 font-bold mt-0.5">02</span>
+          <p><strong class="text-white">Controls:</strong> Tap or click any column to drop your disc. On desktop, use <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-200 border border-slate-700">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-200 border border-slate-700">→</kbd> arrows + <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-200 border border-slate-700">Space</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-200 border border-slate-700">Enter</kbd>, or keys <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-200 border border-slate-700">1</kbd>–<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-200 border border-slate-700">7</kbd>.</p>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="font-arcade text-rose-400 font-bold mt-0.5">03</span>
+          <p><strong class="text-white">Pop-Out Variant:</strong> When enabled, instead of dropping a new disc, you may click any <strong class="text-rose-300">bottom-row disc of your own color</strong> to pop it out from underneath, shifting the entire column down by one! (Note: If a Pop-Out creates 4-in-a-row for both players simultaneously, the player who popped wins.)</p>
+        </div>
+      </div>
+
+      <button id="btn-got-it" type="button"
+        class="mt-5 w-full btn-arcade btn-cyan py-2.5 rounded-xl font-arcade text-xs sm:text-sm font-bold uppercase tracking-wider">
+        Got It, Let's Play
+      </button>
     </div>
   </div>
 
-  <!-- SELFIE & PHOTO-TO-PUZZLE STUDIO MODAL -->
-  <div id="cameraStudioModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-6">
-    <div class="w-full max-w-4xl max-h-[94vh] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-pop">
-      <!-- Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-900/95">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-600 flex items-center justify-center text-white shadow-md">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          </div>
-          <div>
-            <h2 class="font-display font-bold text-lg sm:text-xl text-white">Selfie & Photo Pixel Studio</h2>
-            <p class="text-xs text-slate-400">Snap a selfie or upload a photo, then slide from chunky pixels to thousands of tiles</p>
-          </div>
-        </div>
-        <button id="btnCloseCameraStudio" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+  <!-- Confirmation Modal for Score Reset -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-panel max-w-xs w-full rounded-2xl p-5 border border-slate-700/80 shadow-2xl text-center">
+      <h3 class="font-arcade text-base font-bold text-white">RESET SCOREBOARD?</h3>
+      <p class="mt-2 text-xs sm:text-sm text-slate-300">This will clear all saved wins, draws, and your current win streak.</p>
+      <div class="mt-4 flex items-center gap-2.5">
+        <button id="btn-cancel-reset" type="button"
+          class="flex-1 btn-arcade glass-panel py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white">
+          Cancel
         </button>
-      </div>
-
-      <!-- Body -->
-      <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-        <!-- Left: Live Camera / Captured Preview Viewport -->
-        <div class="flex flex-col items-center">
-          <div class="relative w-full max-w-[340px] aspect-square rounded-2xl bg-slate-950 border-2 border-slate-700/80 overflow-hidden shadow-xl flex items-center justify-center">
-            <!-- Live Webcam Video -->
-            <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] hidden"></video>
-            <!-- Quantized Pixel Preview Canvas -->
-            <canvas id="studioPreviewCanvas" width="360" height="360" class="w-full h-full object-contain"></canvas>
-
-            <!-- Empty / Camera Permission Fallback Overlay -->
-            <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-slate-950/90">
-              <div class="w-14 h-14 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center text-pink-400 mb-3">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              </div>
-              <p id="cameraStatusMsg" class="text-sm font-semibold text-slate-200 mb-1">Camera Ready or Upload a Photo</p>
-              <p class="text-xs text-slate-400 mb-4">Take a live selfie or pick any picture from your device</p>
-              <div class="flex flex-wrap justify-center gap-2">
-                <button id="btnStartCamera" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer">
-                  Enable Camera
-                </button>
-                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold transition cursor-pointer">
-                  Upload Photo
-                  <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
-                </label>
-              </div>
-            </div>
-
-            <!-- Live Badge -->
-            <div id="liveCameraBadge" class="hidden absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[11px] font-bold shadow">
-              <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-              <span>LIVE</span>
-            </div>
-
-            <!-- Pixel Preview Toggle Pill when Live -->
-            <button id="btnToggleLivePixelate" type="button" class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-indigo-300 hover:text-white transition cursor-pointer">
-              Pixel Preview: ON
-            </button>
-          </div>
-
-          <!-- Camera Shutter & Source Action Row -->
-          <div class="flex flex-wrap items-center justify-center gap-2.5 mt-3.5 w-full max-w-[340px]">
-            <button id="btnSnapPhoto" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-bold text-sm shadow-lg shadow-pink-950/50 active:scale-95 transition cursor-pointer flex items-center justify-center gap-2">
-              <span class="w-3.5 h-3.5 rounded-full bg-white ring-4 ring-white/30"></span>
-              <span>Take Picture</span>
-            </button>
-
-            <button id="btnRetakePhoto" type="button" class="hidden py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
-              Retake Selfie
-            </button>
-
-            <button id="btnFlipCamera" type="button" title="Switch Front/Back Camera" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
-            </button>
-
-            <label class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Upload</span>
-              <input id="photoFileInputSecondary" type="file" accept="image/*" class="hidden" />
-            </label>
-          </div>
-        </div>
-
-        <!-- Right: Detail Slider & Color Controls -->
-        <div class="flex flex-col justify-between gap-4 bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4 sm:p-5">
-          <div class="space-y-4">
-            <!-- Puzzle Title Input -->
-            <div>
-              <label for="customPuzzleNameInput" class="block text-xs font-semibold text-slate-300 mb-1">Artwork Name</label>
-              <input id="customPuzzleNameInput" type="text" maxlength="26" value="My Selfie" placeholder="Enter puzzle title..."
-                     class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            </div>
-
-            <!-- DETAIL SLIDER (Small Pixelated -> Thousands of Pixels) -->
-            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Detail Level</span>
-                <span id="detailReadout" class="font-display font-bold text-sm text-white tabular-nums">36 × 36 (1,296 pixels)</span>
-              </div>
-              <input id="detailSlider" type="range" min="12" max="72" step="2" value="36"
-                     class="w-full accent-pink-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
-              <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
-                <span>12×12 (144 px)</span>
-                <span>40×40 (1,600 px)</span>
-                <span class="text-pink-300 font-semibold">72×72 (5,184 px)</span>
-              </div>
-            </div>
-
-            <!-- PALETTE COLORS SLIDER -->
-            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Palette Colors</span>
-                <span id="colorsReadout" class="font-display font-bold text-sm text-white tabular-nums">12 Colors</span>
-              </div>
-              <input id="colorsSlider" type="range" min="6" max="24" step="1" value="12"
-                     class="w-full accent-emerald-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
-              <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
-                <span>6 (Bold Pop-Art)</span>
-                <span>14 (Balanced)</span>
-                <span>24 (Photo Realism)</span>
-              </div>
-            </div>
-
-            <!-- Portrait Contrast / Pop Boost Toggle -->
-            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
-              <div>
-                <div class="text-xs font-semibold text-slate-200">Portrait Contrast Boost</div>
-                <div class="text-[11px] text-slate-400">Sharpens facial features & vibrant tones</div>
-              </div>
-              <button id="btnBoostToggle" type="button" class="w-11 h-6 rounded-full bg-indigo-600 p-0.5 transition cursor-pointer flex items-center justify-end">
-                <span class="w-5 h-5 rounded-full bg-white shadow"></span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Generate & Play CTA -->
-          <button id="btnCreatePhotoPuzzle" type="button" disabled
-                  class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:via-purple-500 hover:to-pink-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-bold text-base shadow-xl shadow-indigo-950/60 active:scale-[0.99] transition cursor-pointer">
-            Start Coloring My Photo!
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- COMPLETION CELEBRATION MODAL -->
-  <div id="celebrationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-6 text-center shadow-2xl animate-pop relative overflow-hidden">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 mb-3">
-        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-      </div>
-      <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">Artwork Complete!</h2>
-      <p id="celebrationSubtitle" class="text-sm text-slate-300 mt-1">You finished Pixel Gem!</p>
-
-      <!-- Preview Canvas of Completed Art -->
-      <div class="my-5 flex justify-center">
-        <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 shadow-inner">
-          <canvas id="celebrationPreviewCanvas" width="180" height="180" class="rounded-lg"></canvas>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2.5 mb-3">
-        <button id="btnTimeLapse" class="flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Watch Replay</span>
-        </button>
-        <button id="btnDownloadPng" class="flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Download PNG</span>
-        </button>
-      </div>
-
-      <div class="flex gap-2.5">
-        <button id="btnNextPuzzle" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-slate-700 transition cursor-pointer">
-          Next Puzzle
-        </button>
-        <button id="btnCloseCelebration" class="py-2.5 px-4 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition cursor-pointer">
-          Close
+        <button id="btn-confirm-reset" type="button"
+          class="flex-1 btn-arcade btn-magenta py-2 rounded-xl text-xs font-bold uppercase">
+          Reset
         </button>
       </div>
     </div>
   </div>
-
-  <!-- CUSTOM CONFIRMATION MODAL (No browser confirm/alert) -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl animate-pop">
-      <h3 id="confirmTitle" class="font-display font-bold text-lg text-white">Reset Artwork?</h3>
-      <p id="confirmMessage" class="text-sm text-slate-300 mt-1.5">This will clear all painted tiles on the current puzzle so you can color it again from scratch.</p>
-      <div class="flex justify-end gap-2.5 mt-5">
-        <button id="btnConfirmCancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition cursor-pointer">Cancel</button>
-        <button id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer">Reset</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CONFETTI OVERLAY CANVAS -->
-  <canvas id="confettiCanvas" class="pointer-events-none fixed inset-0 z-40 w-full h-full"></canvas>
 
   <script>
-    /**
-     * ============================================================================
-     * 1. HANDCRAFTED PIXEL ART PUZZLE LIBRARY (8 Distinct Designs)
-     * 0 = Transparent/Empty background cell
-     * 1..N = Palette color index
-     * ============================================================================
-     */
-    const PUZZLES = [
-      {
-        id: 'pixel-heart-gem',
-        title: 'Ruby Heart',
-        difficulty: 'Easy',
-        size: 10,
-        palette: {
-          1: { name: 'Outline', hex: '#1e1b4b' },
-          2: { name: 'Crimson', hex: '#e11d48' },
-          3: { name: 'Rose', hex: '#fb7185' },
-          4: { name: 'Sparkle', hex: '#fff1f2' }
-        },
-        grid: [
-          [0,0,1,1,0,0,1,1,0,0],
-          [0,1,2,2,1,1,2,2,1,0],
-          [1,2,4,3,2,2,2,2,2,1],
-          [1,2,3,2,2,2,2,2,2,1],
-          [1,2,2,2,2,2,2,2,2,1],
-          [0,1,2,2,2,2,2,2,1,0],
-          [0,0,1,2,2,2,2,1,0,0],
-          [0,0,0,1,2,2,1,0,0,0],
-          [0,0,0,0,1,1,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'pizza-slice',
-        title: 'Cheesy Pizza',
-        difficulty: 'Easy',
-        size: 12,
-        palette: {
-          1: { name: 'Crust Dark', hex: '#92400e' },
-          2: { name: 'Golden Crust', hex: '#f59e0b' },
-          3: { name: 'Melted Cheese', hex: '#fde047' },
-          4: { name: 'Pepperoni', hex: '#dc2626' },
-          5: { name: 'Basil Leaf', hex: '#16a34a' }
-        },
-        grid: [
-          [0,0,1,1,1,1,1,1,1,1,0,0],
-          [0,1,2,2,2,2,2,2,2,2,1,0],
-          [0,1,2,2,2,2,2,2,2,2,1,0],
-          [0,0,1,3,3,4,3,3,3,1,0,0],
-          [0,0,1,3,4,4,3,5,3,1,0,0],
-          [0,0,0,1,3,3,3,3,1,0,0,0],
-          [0,0,0,1,3,3,4,3,1,0,0,0],
-          [0,0,0,0,1,3,4,1,0,0,0,0],
-          [0,0,0,0,1,3,3,1,0,0,0,0],
-          [0,0,0,0,0,1,1,0,0,0,0,0],
-          [0,0,0,0,0,1,1,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'cute-rocket',
-        title: 'Star Rocket',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Hull Outline', hex: '#1e293b' },
-          2: { name: 'Nose & Fins', hex: '#ef4444' },
-          3: { name: 'Rocket White', hex: '#f8fafc' },
-          4: { name: 'Silver Shade', hex: '#cbd5e1' },
-          5: { name: 'Porthole Blue', hex: '#38bdf8' },
-          6: { name: 'Booster Gold', hex: '#facc15' },
-          7: { name: 'Flame Orange', hex: '#f97316' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
-          [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
-          [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
-          [0,0,0,0,0,1,3,3,3,4,1,0,0,0,0,0],
-          [0,0,0,0,1,3,3,1,1,3,4,1,0,0,0,0],
-          [0,0,0,0,1,3,1,5,5,1,4,1,0,0,0,0],
-          [0,0,0,0,1,3,1,5,5,1,4,1,0,0,0,0],
-          [0,0,0,1,1,3,3,1,1,3,4,1,1,0,0,0],
-          [0,0,1,2,1,3,3,3,3,3,4,1,2,1,0,0],
-          [0,1,2,2,1,3,3,3,3,3,4,1,2,2,1,0],
-          [0,1,2,1,1,4,4,4,4,4,4,1,1,2,1,0],
-          [0,1,1,0,0,1,1,1,1,1,1,0,0,1,1,0],
-          [0,0,0,0,0,0,7,6,6,7,0,0,0,0,0,0],
-          [0,0,0,0,0,0,7,6,6,7,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,7,7,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'happy-dino',
-        title: 'Happy Dino',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Ink Outline', hex: '#14532d' },
-          2: { name: 'Dino Green', hex: '#22c55e' },
-          3: { name: 'Lime Belly', hex: '#bef264' },
-          4: { name: 'Back Spikes', hex: '#f97316' },
-          5: { name: 'Eye & Claws', hex: '#ffffff' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0],
-          [0,0,0,0,0,0,1,2,2,2,2,2,1,0,0,0],
-          [0,0,0,0,0,4,1,2,5,1,2,2,2,1,0,0],
-          [0,0,0,0,0,1,2,2,1,1,2,2,2,1,0,0],
-          [0,0,0,0,4,1,2,2,2,2,2,2,1,0,0,0],
-          [0,0,0,0,1,2,2,2,1,1,1,1,0,0,0,0],
-          [0,0,0,4,1,2,2,3,1,0,0,0,0,0,0,0],
-          [0,0,0,1,2,2,3,3,1,1,1,0,0,0,0,0],
-          [0,4,1,2,2,2,3,3,2,2,1,0,0,0,0,0],
-          [1,2,2,2,2,2,3,3,1,0,0,0,0,0,0,0],
-          [1,2,2,2,2,2,3,3,1,0,0,0,0,0,0,0],
-          [0,1,1,2,2,2,2,2,1,0,0,0,0,0,0,0],
-          [0,0,0,1,2,1,1,2,1,0,0,0,0,0,0,0],
-          [0,0,0,1,2,1,1,2,1,0,0,0,0,0,0,0],
-          [0,0,0,1,5,1,1,5,1,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'retro-controller',
-        title: 'Retro Gamepad',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Shell Dark', hex: '#1e293b' },
-          2: { name: 'Classic Gray', hex: '#cbd5e1' },
-          3: { name: 'Center Panel', hex: '#475569' },
-          4: { name: 'D-Pad Black', hex: '#0f172a' },
-          5: { name: 'Button Red', hex: '#ef4444' },
-          6: { name: 'Button Blue', hex: '#3b82f6' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
-          [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
-          [0,1,2,2,2,2,2,2,2,2,2,2,2,2,1,0],
-          [1,2,2,4,2,3,3,3,3,3,3,2,6,2,2,1],
-          [1,2,4,4,4,3,3,3,3,3,3,6,2,5,2,1],
-          [1,2,2,4,2,3,1,3,3,1,3,2,5,2,2,1],
-          [1,2,2,2,2,3,3,3,3,3,3,2,2,2,2,1],
-          [1,2,2,2,1,1,1,1,1,1,1,1,2,2,2,1],
-          [1,2,2,1,0,0,0,0,0,0,0,0,1,2,2,1],
-          [0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'cute-fox',
-        title: 'Woodland Fox',
-        difficulty: 'Medium',
-        size: 16,
-        palette: {
-          1: { name: 'Ear & Nose', hex: '#1e1b18' },
-          2: { name: 'Fox Orange', hex: '#f97316' },
-          3: { name: 'Deep Amber', hex: '#c2410c' },
-          4: { name: 'Cream Cheek', hex: '#fffbeb' },
-          5: { name: 'Inner Ear', hex: '#fed7aa' }
-        },
-        grid: [
-          [0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0],
-          [0,1,5,1,0,0,0,0,0,0,0,0,1,5,1,0],
-          [1,2,5,2,1,0,0,0,0,0,0,1,2,5,2,1],
-          [1,2,2,2,2,1,1,1,1,1,1,2,2,2,2,1],
-          [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
-          [1,2,3,2,2,2,2,2,2,2,2,2,2,3,2,1],
-          [1,2,2,2,1,2,2,2,2,2,2,1,2,2,2,1],
-          [1,4,2,2,1,2,2,2,2,2,2,1,2,2,4,1],
-          [0,1,4,4,2,2,2,2,2,2,2,2,4,4,1,0],
-          [0,1,4,4,4,4,2,1,1,2,4,4,4,4,1,0],
-          [0,0,1,4,4,4,4,1,1,4,4,4,4,1,0,0],
-          [0,0,0,1,4,4,4,4,4,4,4,4,1,0,0,0],
-          [0,0,0,0,1,1,4,4,4,4,1,1,0,0,0,0],
-          [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'tropical-island',
-        title: 'Tropical Island',
-        difficulty: 'Hard',
-        size: 20,
-        palette: {
-          1: { name: 'Sun Gold', hex: '#facc15' },
-          2: { name: 'Palm Emerald', hex: '#10b981' },
-          3: { name: 'Palm Dark', hex: '#047857' },
-          4: { name: 'Trunk Brown', hex: '#92400e' },
-          5: { name: 'Warm Sand', hex: '#fde68a' },
-          6: { name: 'Ocean Blue', hex: '#0284c7' },
-          7: { name: 'Wave Foam', hex: '#7dd3fc' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0],
-          [0,0,0,0,0,0,2,2,0,2,2,0,0,0,1,1,1,1,1,0],
-          [0,0,0,0,2,2,3,2,2,2,3,2,2,0,1,1,1,1,1,0],
-          [0,0,0,2,3,2,2,2,3,2,2,2,3,2,0,1,1,1,0,0],
-          [0,0,2,2,0,0,2,3,4,3,2,0,0,2,2,0,0,0,0,0],
-          [0,2,0,0,0,0,0,0,4,0,0,0,0,0,0,2,0,0,0,0],
-          [0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0],
-          [0,0,5,5,5,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0],
-          [6,7,6,6,5,5,5,5,5,5,5,5,5,6,6,7,6,6,7,6],
-          [6,6,6,7,7,6,6,6,6,6,6,6,7,7,6,6,6,6,6,6],
-          [6,6,6,6,6,6,7,7,6,6,7,7,6,6,6,6,6,7,6,6],
-          [6,7,6,6,6,6,6,6,6,6,6,6,6,6,7,6,6,6,6,6],
-          [6,6,6,6,7,6,6,6,6,6,6,6,6,6,6,6,6,6,7,6],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      },
-      {
-        id: 'magical-castle',
-        title: 'Royal Castle',
-        difficulty: 'Hard',
-        size: 20,
-        palette: {
-          1: { name: 'Pennant Pink', hex: '#ec4899' },
-          2: { name: 'Roof Violet', hex: '#7c3aed' },
-          3: { name: 'Tower Stone', hex: '#e2e8f0' },
-          4: { name: 'Stone Shadow', hex: '#94a3b8' },
-          5: { name: 'Castle Outline', hex: '#1e293b' },
-          6: { name: 'Oak Gate', hex: '#92400e' },
-          7: { name: 'Meadow Grass', hex: '#22c55e' }
-        },
-        grid: [
-          [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,1,0,0,0,0,5,2,5,0,0,0,0,1,0,0,0,0],
-          [0,0,5,2,5,0,0,5,2,2,2,5,0,0,5,2,5,0,0,0],
-          [0,5,2,2,2,5,0,5,2,2,2,5,0,5,2,2,2,5,0,0],
-          [0,5,3,3,4,5,0,5,3,3,4,5,0,5,3,3,4,5,0,0],
-          [0,5,3,5,4,5,5,5,3,5,4,5,5,5,3,5,4,5,0,0],
-          [0,5,3,3,4,5,3,3,3,3,3,3,4,5,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,3,3,3,3,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,3,3,5,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,3,3,3,3,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,3,5,5,3,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,6,6,5,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,6,6,5,3,4,3,3,3,4,5,0,0],
-          [0,5,3,3,4,3,3,5,6,6,5,3,4,3,3,3,4,5,0,0],
-          [7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],
-          [7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        ]
-      }
-    ];
+    (() => {
+      'use strict';
 
-    /**
-     * ============================================================================
-     * 2. WEB AUDIO SYNTHESIZER (Zero External Sound Assets)
-     * ============================================================================
-     */
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-        this.streak = 0;
-        this.lastNoteTime = 0;
-      }
+      /* ==========================================================================
+         CONSTANTS & CONFIGURATION
+         ========================================================================== */
+      const ROWS = 6;
+      const COLS = 7;
+      const EMPTY = 0;
+      const P1 = 1;
+      const P2 = 2;
 
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+      const COLORS = {
+        p1: '#00f5d4',
+        p1Dark: '#00a896',
+        p1Light: '#99f6e4',
+        p1Glow: 'rgba(0, 245, 212, 0.65)',
+        p2: '#ff2a6d',
+        p2Dark: '#be123c',
+        p2Light: '#fda4af',
+        p2Glow: 'rgba(255, 42, 109, 0.65)',
+        boardTop: '#131d36',
+        boardBottom: '#0b1122',
+        boardBorder: '#1e2d52',
+        holeShadow: '#04070f'
+      };
+
+      const STORAGE_KEY = 'neon_connect4_scores_v1';
+
+      /* ==========================================================================
+         WEB AUDIO API SYNTHESIZER (Zero External Assets)
+         ========================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
         }
-      }
 
-      playPop() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        if (now - this.lastNoteTime < 0.8) {
-          this.streak = Math.min(this.streak + 1, 14);
-        } else {
-          this.streak = 0;
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
         }
-        this.lastNoteTime = now;
 
-        // Pentatonic scale ascent for pleasant streak feedback
-        const pentatonic = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33];
-        const baseFreq = 392.0; // G4
-        const freq = baseFreq * Math.pow(2, pentatonic[this.streak] / 12);
+        playHover() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
 
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.08);
-
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.12);
-      }
-
-      playBucketFill() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        [440, 554.37, 659.25].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.035);
-          gain.gain.setValueAtTime(0.12, now + idx * 0.035);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.035 + 0.2);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.035);
-          osc.stop(now + idx * 0.035 + 0.22);
-        });
-      }
-
-      playWrong() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.linearRampToValueAtTime(110, now + 0.11);
-
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.13);
-      }
-
-      playColorComplete() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, i) => {
+          const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * 0.055);
-          gain.gain.setValueAtTime(0.13, now + i * 0.055);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.28);
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.035);
+
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+
           osc.connect(gain);
           gain.connect(this.ctx.destination);
-          osc.start(now + i * 0.055);
-          osc.stop(now + i * 0.055 + 0.3);
-        });
-      }
+          osc.start(now);
+          osc.stop(now + 0.04);
+        }
 
-      playVictoryFanfare() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        playDrop() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
 
-        const now = this.ctx.currentTime;
-        const melody = [
-          { f: 523.25, t: 0.00, d: 0.14 },
-          { f: 659.25, t: 0.12, d: 0.14 },
-          { f: 783.99, t: 0.24, d: 0.14 },
-          { f: 1046.5, t: 0.38, d: 0.45 },
-          { f: 783.99, t: 0.62, d: 0.14 },
-          { f: 1046.5, t: 0.78, d: 0.65 }
-        ];
-        melody.forEach(n => {
+          const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(n.f, now + n.t);
-          gain.gain.setValueAtTime(0.16, now + n.t);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
           osc.connect(gain);
           gain.connect(this.ctx.destination);
-          osc.start(now + n.t);
-          osc.stop(now + n.t + n.d + 0.02);
-        });
-      }
-    }
-
-    const sound = new SoundEngine();
-
-    /**
-     * ============================================================================
-     * 3. GAME STATE & PERSISTENCE
-     * ============================================================================
-     */
-    const STORAGE_KEY = 'pixel_studio_cbn_v1';
-
-    const state = {
-      currentPuzzleId: PUZZLES[0].id,
-      customPuzzles: [], // User-created selfie/photo puzzles saved in localStorage
-      progressMap: {}, // { [puzzleId]: { painted: [[bool]], paintOrder: [{r, c}], completed: bool } }
-      activeColor: 1,
-      bucketMode: false,
-      strictMode: true, // When false, tapping a cell auto-selects its color if unpainted
-      camera: {
-        x: 0,
-        y: 0,
-        zoom: 1
-      },
-      pointer: {
-        isDown: false,
-        isPanning: false,
-        lastX: 0,
-        lastY: 0,
-        pinchDist: 0,
-        pinchMidX: 0,
-        pinchMidY: 0,
-        lastWrongKey: '',
-        lastWrongTime: 0
-      },
-      effects: {
-        popAnimations: [], // { r, c, startTime, colorHex }
-        wrongFlashes: [],  // { r, c, startTime }
-        hintCell: null,    // { r, c, startTime }
-        pulsePhase: 0
-      },
-      replay: {
-        active: false,
-        step: 0,
-        timer: null
-      }
-    };
-
-    function getAllPuzzles() {
-      return [...state.customPuzzles, ...PUZZLES];
-    }
-
-    function loadSavedData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            state.customPuzzles = Array.isArray(parsed.customPuzzles) ? parsed.customPuzzles : [];
-            state.progressMap = parsed.progressMap || {};
-            const all = getAllPuzzles();
-            if (parsed.currentPuzzleId && all.some(p => p.id === parsed.currentPuzzleId)) {
-              state.currentPuzzleId = parsed.currentPuzzleId;
-            }
-            if (typeof parsed.muted === 'boolean') {
-              sound.muted = parsed.muted;
-            }
-            if (typeof parsed.strictMode === 'boolean') {
-              state.strictMode = parsed.strictMode;
-            }
-          }
+          osc.start(now);
+          osc.stop(now + 0.15);
         }
-      } catch (e) {
-        console.warn('Could not read saved progress:', e);
-      }
-    }
 
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          currentPuzzleId: state.currentPuzzleId,
-          customPuzzles: state.customPuzzles,
-          progressMap: state.progressMap,
-          muted: sound.muted,
-          strictMode: state.strictMode
-        }));
-      } catch (e) {
-        console.warn('Could not save progress (storage quota may be full):', e);
-      }
-    }
+        playBounce(intensity = 1) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
 
-    function getCurrentPuzzle() {
-      const all = getAllPuzzles();
-      return all.find(p => p.id === state.currentPuzzleId) || PUZZLES[0];
-    }
+          const now = this.ctx.currentTime;
+          const clamped = Math.min(1, Math.max(0.15, intensity));
 
-    function ensurePuzzleProgress(puzzle) {
-      if (!state.progressMap[puzzle.id]) {
-        const painted = Array.from({ length: puzzle.size }, () => Array(puzzle.size).fill(false));
-        state.progressMap[puzzle.id] = {
-          painted,
-          paintOrder: [],
-          completed: false
-        };
-      }
-      return state.progressMap[puzzle.id];
-    }
+          // Crisp arcade clack
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(190 + clamped * 90, now);
+          osc.frequency.exponentialRampToValueAtTime(68, now + 0.075);
 
-    /**
-     * ============================================================================
-     * 4. HELPER CALCULATIONS & COLOR CONTRAST
-     * ============================================================================
-     */
-    const canvasWrapper = document.getElementById('canvasWrapper');
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const BASE_CELL_SIZE = 32;
+          gain.gain.setValueAtTime(0.16 * clamped, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
 
-    const puzzleTitleEl = document.getElementById('puzzleTitle');
-    const puzzleBadgeEl = document.getElementById('puzzleBadge');
-    const progressBarFill = document.getElementById('progressBarFill');
-    const progressText = document.getElementById('progressText');
-    const paletteContainer = document.getElementById('paletteContainer');
-    const paletteCountBadge = document.getElementById('paletteCountBadge');
-    const completedFloatingBar = document.getElementById('completedFloatingBar');
-
-    let toastTimeout = null;
-    let currentGalleryFilter = 'all';
-
-    function showToast(message, dotColorClass = 'bg-indigo-400') {
-      const banner = document.getElementById('toastBanner');
-      const dot = document.getElementById('toastDot');
-      const text = document.getElementById('toastText');
-      if (!banner || !dot || !text) return;
-
-      dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
-      text.textContent = message;
-      banner.classList.remove('opacity-0');
-      banner.classList.add('opacity-100');
-
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        banner.classList.remove('opacity-100');
-        banner.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    function getContrastTextColor(hex) {
-      const clean = hex.replace('#', '');
-      const r = parseInt(clean.substring(0, 2), 16) || 0;
-      const g = parseInt(clean.substring(2, 4), 16) || 0;
-      const b = parseInt(clean.substring(4, 6), 16) || 0;
-      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      return luminance > 0.58 ? '#0f172a' : '#ffffff';
-    }
-
-    function computePuzzleStats(puzzle, progress) {
-      const colorStats = {};
-      Object.keys(puzzle.palette).forEach(k => {
-        colorStats[Number(k)] = { total: 0, painted: 0 };
-      });
-
-      let totalCells = 0;
-      let paintedCells = 0;
-
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val > 0 && colorStats[val]) {
-            totalCells++;
-            colorStats[val].total++;
-            if (progress.painted[r] && progress.painted[r][c]) {
-              paintedCells++;
-              colorStats[val].painted++;
-            }
-          }
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.085);
         }
-      }
 
-      const percent = totalCells === 0 ? 100 : Math.floor((paintedCells / totalCells) * 100);
-      return { totalCells, paintedCells, percent, colorStats };
-    }
+        playPopOut() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
 
-    /**
-     * ============================================================================
-     * 5. CANVAS SIZING, CAMERA FIT & COORDINATE MAPPING
-     * ============================================================================
-     */
-    function resizeCanvas() {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
 
-    function fitCameraToGrid() {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const puzzle = getCurrentPuzzle();
-      const margin = Math.min(rect.width, rect.height) < 500 ? 28 : 56;
-      const availW = Math.max(80, rect.width - margin * 2);
-      const availH = Math.max(80, rect.height - margin * 2);
-      const rawGridSize = puzzle.size * BASE_CELL_SIZE;
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
 
-      const zoom = Math.min(availW / rawGridSize, availH / rawGridSize);
-      state.camera.zoom = Math.max(0.15, Math.min(4.5, zoom));
-
-      const finalW = rawGridSize * state.camera.zoom;
-      const finalH = rawGridSize * state.camera.zoom;
-      state.camera.x = (rect.width - finalW) / 2;
-      state.camera.y = (rect.height - finalH) / 2;
-    }
-
-    function zoomAtPoint(factor, clientX, clientY) {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const localX = clientX - rect.left;
-      const localY = clientY - rect.top;
-
-      const prevZoom = state.camera.zoom;
-      const nextZoom = Math.max(0.18, Math.min(8.0, prevZoom * factor));
-      const scaleChange = nextZoom / prevZoom;
-
-      state.camera.x = localX - (localX - state.camera.x) * scaleChange;
-      state.camera.y = localY - (localY - state.camera.y) * scaleChange;
-      state.camera.zoom = nextZoom;
-    }
-
-    function screenToGridCell(clientX, clientY) {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const localX = clientX - rect.left;
-      const localY = clientY - rect.top;
-      const puzzle = getCurrentPuzzle();
-      const cellSize = BASE_CELL_SIZE * state.camera.zoom;
-
-      const col = Math.floor((localX - state.camera.x) / cellSize);
-      const row = Math.floor((localY - state.camera.y) / cellSize);
-
-      if (row < 0 || row >= puzzle.size || col < 0 || col >= puzzle.size) {
-        return null;
-      }
-      return { row, col };
-    }
-
-    /**
-     * ============================================================================
-     * 6. PAINTING, FLOOD FILL, HINTS & PUZZLE PROGRESSION
-     * ============================================================================
-     */
-    function selectNextAvailableColor(puzzle, stats) {
-      const nums = Object.keys(puzzle.palette).map(Number).sort((a, b) => a - b);
-      for (const n of nums) {
-        if (stats.colorStats[n] && stats.colorStats[n].painted < stats.colorStats[n].total) {
-          state.activeColor = n;
-          return;
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
         }
-      }
-    }
 
-    function checkAfterPaint(puzzle, progress, paintedColorNum) {
-      const stats = computePuzzleStats(puzzle, progress);
+        playWin() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
 
-      if (stats.paintedCells >= stats.totalCells && !progress.completed) {
-        progress.completed = true;
-        saveData();
-        updateHeaderAndPaletteUI();
-        completedFloatingBar.classList.remove('hidden');
-        triggerPuzzleVictory();
-        return;
-      }
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.09;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
 
-      const cStat = stats.colorStats[paintedColorNum];
-      if (cStat && cStat.painted === cStat.total) {
-        sound.playColorComplete();
-        const swatch = puzzle.palette[paintedColorNum];
-        showToast(`Color #${paintedColorNum} (${swatch.name}) complete!`, 'bg-emerald-400');
-        selectNextAvailableColor(puzzle, stats);
-      }
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
 
-      saveData();
-      updateHeaderAndPaletteUI();
-    }
-
-    function paintSingleCell(row, col, playFeedback = true) {
-      if (state.replay.active) return;
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const targetColor = puzzle.grid[row][col];
-
-      if (targetColor === 0) return;
-      if (progress.painted[row][col]) return;
-
-      // Auto-pick mode selects the tile's color automatically when clicked
-      if (!state.strictMode && targetColor !== state.activeColor) {
-        state.activeColor = targetColor;
-        updateHeaderAndPaletteUI();
-      }
-
-      if (targetColor === state.activeColor) {
-        progress.painted[row][col] = true;
-        progress.paintOrder.push({ r: row, c: col });
-
-        state.effects.popAnimations.push({
-          r: row,
-          c: col,
-          startTime: performance.now(),
-          colorHex: puzzle.palette[targetColor].hex
-        });
-
-        if (playFeedback) sound.playPop();
-        checkAfterPaint(puzzle, progress, targetColor);
-      } else if (playFeedback) {
-        const key = `${row},${col}`;
-        const now = performance.now();
-        if (state.pointer.lastWrongKey !== key || now - state.pointer.lastWrongTime > 450) {
-          state.pointer.lastWrongKey = key;
-          state.pointer.lastWrongTime = now;
-          state.effects.wrongFlashes.push({ r: row, c: col, startTime: now });
-          sound.playWrong();
-          showToast(`Tile is #${targetColor} — select #${targetColor} in palette`, 'bg-rose-400');
-        }
-      }
-    }
-
-    function floodFillConnected(startRow, startCol) {
-      if (state.replay.active) return;
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const targetColor = puzzle.grid[startRow][startCol];
-
-      if (targetColor === 0) return;
-      if (progress.painted[startRow][startCol]) return;
-
-      if (!state.strictMode && targetColor !== state.activeColor) {
-        state.activeColor = targetColor;
-        updateHeaderAndPaletteUI();
-      }
-
-      if (targetColor !== state.activeColor) {
-        state.effects.wrongFlashes.push({ r: startRow, c: startCol, startTime: performance.now() });
-        sound.playWrong();
-        showToast(`Bucket requires #${targetColor} selected`, 'bg-rose-400');
-        return;
-      }
-
-      const visited = Array.from({ length: puzzle.size }, () => Array(puzzle.size).fill(false));
-      const queue = [{ r: startRow, c: startCol }];
-      visited[startRow][startCol] = true;
-      const filled = [];
-
-      while (queue.length > 0) {
-        const { r, c } = queue.shift();
-        if (!progress.painted[r][c] && puzzle.grid[r][c] === targetColor) {
-          progress.painted[r][c] = true;
-          progress.paintOrder.push({ r, c });
-          filled.push({ r, c });
-
-          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          for (const [dr, dc] of dirs) {
-            const nr = r + dr;
-            const nc = c + dc;
-            if (
-              nr >= 0 && nr < puzzle.size &&
-              nc >= 0 && nc < puzzle.size &&
-              !visited[nr][nc] &&
-              !progress.painted[nr][nc] &&
-              puzzle.grid[nr][nc] === targetColor
-            ) {
-              visited[nr][nc] = true;
-              queue.push({ r: nr, c: nc });
-            }
-          }
-        }
-      }
-
-      if (filled.length > 0) {
-        const baseTime = performance.now();
-        const hex = puzzle.palette[targetColor].hex;
-        filled.forEach((cell, idx) => {
-          state.effects.popAnimations.push({
-            r: cell.r,
-            c: cell.c,
-            startTime: baseTime + Math.min(260, idx * 8),
-            colorHex: hex
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
           });
-        });
-        sound.playBucketFill();
-        showToast(`Filled ${filled.length} tile${filled.length > 1 ? 's' : ''}!`, 'bg-amber-400');
-        checkAfterPaint(puzzle, progress, targetColor);
-      }
-    }
+        }
 
-    function triggerHint() {
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const stats = computePuzzleStats(puzzle, progress);
+        playDraw() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
 
-      if (stats.paintedCells >= stats.totalCells) {
-        showToast('Puzzle is already complete!', 'bg-emerald-400');
-        return;
-      }
+          const notes = [440, 392, 349.23];
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.12;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
 
-      // Ensure activeColor still has remaining tiles
-      const activeStat = stats.colorStats[state.activeColor];
-      if (!activeStat || activeStat.painted >= activeStat.total) {
-        selectNextAvailableColor(puzzle, stats);
-      }
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
 
-      // Find first unpainted tile matching activeColor
-      let found = null;
-      for (let r = 0; r < puzzle.size && !found; r++) {
-        for (let c = 0; c < puzzle.size && !found; c++) {
-          if (puzzle.grid[r][c] === state.activeColor && !progress.painted[r][c]) {
-            found = { r, c };
-          }
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.26);
+          });
         }
       }
 
-      if (found) {
-        state.effects.hintCell = { r: found.r, c: found.c, startTime: performance.now() };
-        const rect = canvasWrapper.getBoundingClientRect();
-        const targetZoom = Math.max(state.camera.zoom, puzzle.size >= 36 ? 1.35 : 1.1);
-        state.camera.zoom = targetZoom;
-        const cellSize = BASE_CELL_SIZE * state.camera.zoom;
-        state.camera.x = rect.width / 2 - (found.c + 0.5) * cellSize;
-        state.camera.y = rect.height / 2 - (found.r + 0.5) * cellSize;
+      const sound = new SoundEngine();
 
-        sound.playPop();
-        updateHeaderAndPaletteUI();
-        showToast(`Spotlighted a #${state.activeColor} tile!`, 'bg-sky-400');
-      }
-    }
-
-    function loadPuzzle(puzzleId) {
-      stopReplay();
-      state.currentPuzzleId = puzzleId;
-      state.effects.popAnimations = [];
-      state.effects.wrongFlashes = [];
-      state.effects.hintCell = null;
-
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const stats = computePuzzleStats(puzzle, progress);
-
-      const paletteKeys = Object.keys(puzzle.palette).map(Number).sort((a, b) => a - b);
-      state.activeColor = paletteKeys[0] || 1;
-      selectNextAvailableColor(puzzle, stats);
-
-      if (progress.completed) {
-        completedFloatingBar.classList.remove('hidden');
-      } else {
-        completedFloatingBar.classList.add('hidden');
-      }
-
-      resizeCanvas();
-      fitCameraToGrid();
-      saveData();
-      updateHeaderAndPaletteUI();
-    }
-
-    /**
-     * ============================================================================
-     * 7. HEADER, PALETTE & THUMBNAIL RENDERERS
-     * ============================================================================
-     */
-    function updateHeaderAndPaletteUI() {
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const stats = computePuzzleStats(puzzle, progress);
-
-      puzzleTitleEl.textContent = puzzle.title;
-      const totalPx = puzzle.size * puzzle.size;
-      puzzleBadgeEl.textContent = `${puzzle.difficulty} • ${puzzle.size}×${puzzle.size} (${totalPx.toLocaleString()} px)`;
-      
-      // Difficulty badge colors
-      const diffColors = {
-        Easy: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-        Medium: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-        Hard: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-        Custom: 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+      /* ==========================================================================
+         GAME STATE & PERSISTENT SCOREBOARD
+         ========================================================================== */
+      const state = {
+        board: Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY)),
+        currentPlayer: P1,
+        startingPlayer: P1,
+        mode: '1p', // '1p' | '2p'
+        difficulty: 'medium', // 'easy' | 'medium' | 'hard'
+        popOutEnabled: false,
+        hoverCol: 3,
+        hoverBottomRow: false,
+        gameOver: false,
+        winner: null, // null | P1 | P2 | 'draw'
+        winningCells: [], // Array of {r, c}
+        aiThinking: false,
+        animating: false,
+        fallingDisc: null, // { col, targetRow, player, y, vy, bounces, onComplete }
+        shiftingDiscs: [], // For Pop-Out smooth column collapse
+        particles: [],
+        winLineProgress: 0,
+        pulsePhase: 0,
+        scores: {
+          p1: 0,
+          p2: 0,
+          draws: 0,
+          streak: 0,
+          lastWinner: null
+        }
       };
-      puzzleBadgeEl.className = `hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${diffColors[puzzle.difficulty] || diffColors.Easy}`;
 
-      progressBarFill.style.width = `${stats.percent}%`;
-      progressText.textContent = `${stats.percent}%`;
-
-      // Update Strict / Auto-Pick toggle appearance
-      const modeDot = document.getElementById('modeDot');
-      const modeLabel = document.getElementById('modeLabel');
-      if (modeDot && modeLabel) {
-        modeDot.className = `w-2 h-2 rounded-full ${state.strictMode ? 'bg-emerald-400' : 'bg-sky-400'}`;
-        modeLabel.textContent = state.strictMode ? 'Strict' : 'Auto-Pick';
-      }
-
-      // Render Palette Swatches
-      const nums = Object.keys(puzzle.palette).map(Number).sort((a, b) => a - b);
-      let completedColors = 0;
-      nums.forEach(n => {
-        if (stats.colorStats[n] && stats.colorStats[n].painted >= stats.colorStats[n].total) {
-          completedColors++;
-        }
-      });
-      paletteCountBadge.textContent = `${completedColors}/${nums.length}`;
-
-      paletteContainer.innerHTML = '';
-      nums.forEach(num => {
-        const swatch = puzzle.palette[num];
-        const cStat = stats.colorStats[num] || { total: 0, painted: 0 };
-        const isDone = cStat.painted >= cStat.total && cStat.total > 0;
-        const isSelected = num === state.activeColor;
-        const remaining = Math.max(0, cStat.total - cStat.painted);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = [
-          'flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all shrink-0 cursor-pointer text-left',
-          isSelected
-            ? 'bg-slate-800 border-indigo-400 ring-2 ring-indigo-500/40 scale-[1.02]'
-            : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/70',
-          isDone ? 'opacity-55' : ''
-        ].join(' ');
-
-        const textColor = getContrastTextColor(swatch.hex);
-
-        btn.innerHTML = `
-          <div class="w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-sm shadow-inner border border-black/20 shrink-0"
-               style="background-color: ${swatch.hex}; color: ${textColor};">
-            ${isDone
-              ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
-              : num}
-          </div>
-          <div class="min-w-0 pr-1">
-            <div class="text-xs font-semibold text-white truncate">${swatch.name}</div>
-            <div class="text-[11px] text-slate-400 tabular-nums">${isDone ? 'Done' : `${remaining} left`}</div>
-          </div>
-        `;
-
-        btn.addEventListener('click', () => {
-          sound.init();
-          state.activeColor = num;
-          state.effects.hintCell = null;
-          updateHeaderAndPaletteUI();
-        });
-
-        paletteContainer.appendChild(btn);
-      });
-    }
-
-    function drawThumbnailCanvas(targetCanvas, puzzle, progress) {
-      const tCtx = targetCanvas.getContext('2d');
-      const w = targetCanvas.width;
-      const h = targetCanvas.height;
-      tCtx.clearRect(0, 0, w, h);
-
-      const cell = w / puzzle.size;
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val === 0) continue;
-
-          const isPainted = progress && progress.painted[r] && progress.painted[r][c];
-          if (isPainted) {
-            tCtx.fillStyle = puzzle.palette[val].hex;
-          } else {
-            // Silhouette preview of unpainted tiles
-            tCtx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      function loadScores() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.scores = {
+              p1: Number(parsed.p1) || 0,
+              p2: Number(parsed.p2) || 0,
+              draws: Number(parsed.draws) || 0,
+              streak: Number(parsed.streak) || 0,
+              lastWinner: parsed.lastWinner || null
+            };
           }
-          tCtx.fillRect(c * cell, r * cell, Math.ceil(cell), Math.ceil(cell));
-        }
-      }
-    }
-
-    /**
-     * ============================================================================
-     * 8. GALLERY MODAL RENDERING
-     * ============================================================================
-     */
-    function renderGallery() {
-      const gridEl = document.getElementById('galleryGrid');
-      const starsEl = document.getElementById('galleryStarsTotal');
-      gridEl.innerHTML = '';
-
-      const allPuzzles = getAllPuzzles();
-      let completedCount = 0;
-      allPuzzles.forEach(p => {
-        const prog = ensurePuzzleProgress(p);
-        if (prog.completed) completedCount++;
-      });
-      starsEl.textContent = `${completedCount} / ${allPuzzles.length} Completed`;
-
-      const filtered = currentGalleryFilter === 'all'
-        ? allPuzzles
-        : allPuzzles.filter(p => p.difficulty === currentGalleryFilter);
-
-      if (filtered.length === 0 && currentGalleryFilter === 'Custom') {
-        gridEl.innerHTML = `
-          <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">
-            <p class="font-display font-bold text-lg text-slate-200 mb-1">No Selfie Puzzles Yet!</p>
-            <p class="text-xs text-slate-400 mb-4 max-w-sm">Take a selfie or upload a picture and adjust the detail slider from 144 pixels up to 5,184 pixels.</p>
-            <button id="btnEmptyCustomCta" type="button" class="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold transition cursor-pointer">
-              Open Selfie & Photo Studio
-            </button>
-          </div>
-        `;
-        const cta = document.getElementById('btnEmptyCustomCta');
-        if (cta) {
-          cta.addEventListener('click', () => {
-            closeGallery();
-            openCameraStudio();
-          });
-        }
-        return;
-      }
-
-      filtered.forEach(puzzle => {
-        const progress = ensurePuzzleProgress(puzzle);
-        const stats = computePuzzleStats(puzzle, progress);
-        const isCurrent = puzzle.id === state.currentPuzzleId;
-
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = [
-          'group flex flex-col items-center p-3.5 rounded-2xl border text-left transition-all cursor-pointer bg-slate-800/70 hover:bg-slate-800 hover:-translate-y-0.5',
-          isCurrent ? 'border-indigo-400 ring-2 ring-indigo-500/40' : 'border-slate-700/80'
-        ].join(' ');
-
-        const diffPill = {
-          Easy: 'bg-emerald-500/20 text-emerald-300',
-          Medium: 'bg-amber-500/20 text-amber-300',
-          Hard: 'bg-rose-500/20 text-rose-300',
-          Custom: 'bg-pink-500/20 text-pink-300'
-        }[puzzle.difficulty] || 'bg-indigo-500/20 text-indigo-300';
-
-        card.innerHTML = `
-          <div class="relative w-full aspect-square rounded-xl bg-slate-950/90 border border-slate-700/60 flex items-center justify-center p-3 mb-3 overflow-hidden">
-            <canvas width="140" height="140" class="w-full h-full object-contain"></canvas>
-            ${progress.completed ? `
-              <div class="absolute top-2 right-2 w-7 h-7 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-md">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              </div>
-            ` : ''}
-            ${puzzle.difficulty === 'Custom' ? `
-              <span data-delete-id="${puzzle.id}" title="Delete Custom Photo" class="delete-custom-btn absolute top-2 left-2 w-7 h-7 rounded-full bg-slate-900/90 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center shadow transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              </span>
-            ` : ''}
-          </div>
-          <div class="w-full flex items-center justify-between gap-1 mb-1">
-            <span class="font-display font-bold text-sm sm:text-base text-white truncate">${puzzle.title}</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${diffPill} shrink-0">${puzzle.difficulty}</span>
-          </div>
-          <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-1.5">
-            <span>${puzzle.size}×${puzzle.size} (${(puzzle.size * puzzle.size).toLocaleString()} px)</span>
-            <span class="font-semibold ${progress.completed ? 'text-emerald-400' : 'text-slate-300'}">${stats.percent}%</span>
-          </div>
-          <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-            <div class="h-full ${progress.completed ? 'bg-emerald-400' : 'bg-indigo-500'} rounded-full" style="width: ${stats.percent}%"></div>
-          </div>
-        `;
-
-        const thumbCanvas = card.querySelector('canvas');
-        drawThumbnailCanvas(thumbCanvas, puzzle, progress);
-
-        const delBtn = card.querySelector('.delete-custom-btn');
-        if (delBtn) {
-          delBtn.addEventListener('click', e => {
-            e.stopPropagation();
-            state.customPuzzles = state.customPuzzles.filter(p => p.id !== puzzle.id);
-            delete state.progressMap[puzzle.id];
-            if (state.currentPuzzleId === puzzle.id) {
-              loadPuzzle(PUZZLES[0].id);
-            }
-            saveData();
-            renderGallery();
-            showToast('Custom photo removed', 'bg-rose-400');
-          });
-        }
-
-        card.addEventListener('click', () => {
-          loadPuzzle(puzzle.id);
-          closeGallery();
-        });
-
-        gridEl.appendChild(card);
-      });
-    }
-
-    function openGallery() {
-      renderGallery();
-      const modal = document.getElementById('galleryModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeGallery() {
-      const modal = document.getElementById('galleryModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    /**
-     * ============================================================================
-     * 10. VICTORY CELEBRATION, CONFETTI, TIME-LAPSE REPLAY & PNG EXPORT
-     * ============================================================================
-     */
-    const confettiCanvas = document.getElementById('confettiCanvas');
-    const confettiCtx = confettiCanvas.getContext('2d');
-    let confettiParticles = [];
-    let confettiAnimId = null;
-
-    function launchConfetti() {
-      confettiCanvas.width = window.innerWidth;
-      confettiCanvas.height = window.innerHeight;
-      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#38bdf8', '#a855f7', '#fde047'];
-      confettiParticles = Array.from({ length: 120 }, () => ({
-        x: Math.random() * confettiCanvas.width,
-        y: -20 - Math.random() * confettiCanvas.height * 0.4,
-        w: 7 + Math.random() * 6,
-        h: 4 + Math.random() * 5,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        vx: (Math.random() - 0.5) * 4,
-        vy: 2.5 + Math.random() * 4.5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16
-      }));
-
-      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
-      function stepConfetti() {
-        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-        let active = 0;
-        confettiParticles.forEach(p => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vRot;
-          if (p.y < confettiCanvas.height + 30) {
-            active++;
-            confettiCtx.save();
-            confettiCtx.translate(p.x, p.y);
-            confettiCtx.rotate(p.rot);
-            confettiCtx.fillStyle = p.color;
-            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-            confettiCtx.restore();
-          }
-        });
-        if (active > 0) {
-          confettiAnimId = requestAnimationFrame(stepConfetti);
-        } else {
-          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-        }
-      }
-      stepConfetti();
-    }
-
-    function triggerPuzzleVictory() {
-      sound.playVictoryFanfare();
-      launchConfetti();
-
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      document.getElementById('celebrationSubtitle').textContent = `You completed "${puzzle.title}" (${puzzle.size}×${puzzle.size})!`;
-
-      const prevCanvas = document.getElementById('celebrationPreviewCanvas');
-      drawThumbnailCanvas(prevCanvas, puzzle, progress);
-
-      const modal = document.getElementById('celebrationModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeCelebrationModal() {
-      const modal = document.getElementById('celebrationModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function startTimeLapseReplay() {
-      closeCelebrationModal();
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-
-      // Build playback order (fallback to row-major if paintOrder empty)
-      let order = [...progress.paintOrder];
-      if (order.length === 0) {
-        for (let r = 0; r < puzzle.size; r++) {
-          for (let c = 0; c < puzzle.size; c++) {
-            if (puzzle.grid[r][c] > 0) order.push({ r, c });
-          }
+        } catch (e) {
+          // Ignore storage access errors
         }
       }
 
-      // Temporarily clear visual painted state and step through
-      const savedPainted = progress.painted.map(row => [...row]);
-      progress.painted = Array.from({ length: puzzle.size }, () => Array(puzzle.size).fill(false));
-      state.replay.active = true;
-      state.replay.step = 0;
-      completedFloatingBar.classList.add('hidden');
-      fitCameraToGrid();
-
-      const intervalMs = Math.max(12, Math.min(45, Math.floor(2200 / Math.max(1, order.length))));
-      state.replay.timer = setInterval(() => {
-        if (state.replay.step >= order.length) {
-          progress.painted = savedPainted;
-          stopReplay();
-          updateHeaderAndPaletteUI();
-          launchConfetti();
-          return;
-        }
-        const { r, c } = order[state.replay.step];
-        progress.painted[r][c] = true;
-        const colorNum = puzzle.grid[r][c];
-        state.effects.popAnimations.push({
-          r, c,
-          startTime: performance.now(),
-          colorHex: puzzle.palette[colorNum].hex
-        });
-        state.replay.step++;
-      }, intervalMs);
-    }
-
-    function stopReplay() {
-      if (state.replay.timer) {
-        clearInterval(state.replay.timer);
-        state.replay.timer = null;
-      }
-      state.replay.active = false;
-    }
-
-    function downloadArtworkPng() {
-      const puzzle = getCurrentPuzzle();
-      const scale = puzzle.size >= 48 ? 16 : 32; // Crisp high-res pixel art PNG
-      const padding = 32;
-      const exportCanvas = document.createElement('canvas');
-      exportCanvas.width = puzzle.size * scale + padding * 2;
-      exportCanvas.height = puzzle.size * scale + padding * 2;
-      const eCtx = exportCanvas.getContext('2d');
-
-      // Subtle clean backdrop
-      eCtx.fillStyle = '#0f172a';
-      eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val > 0) {
-            eCtx.fillStyle = puzzle.palette[val].hex;
-            eCtx.fillRect(padding + c * scale, padding + r * scale, scale, scale);
-          }
+      function saveScores() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.scores));
+        } catch (e) {
+          // Ignore storage access errors
         }
       }
 
-      const link = document.createElement('a');
-      link.download = `${puzzle.id}-pixel-art.png`;
-      link.href = exportCanvas.toDataURL('image/png');
-      link.click();
-      showToast('PNG artwork downloaded!', 'bg-emerald-400');
-    }
+      /* ==========================================================================
+         BOARD LOGIC & WIN DETECTION
+         ========================================================================== */
+      function cloneBoard(board) {
+        return board.map(row => row.slice());
+      }
 
-    /**
-     * ============================================================================
-     * 10B. CAMERA CAPTURE, IMAGE QUANTIZATION & DETAIL SLIDER STUDIO
-     * ============================================================================
-     */
-    const studioState = {
-      stream: null,
-      facingMode: 'user',
-      liveMode: false,
-      livePixelPreview: true,
-      liveRafId: null,
-      sourceCanvas: document.createElement('canvas'), // Holds captured or uploaded square source
-      hasSourceImage: false,
-      gridSize: 36,
-      colorCount: 12,
-      contrastBoost: true,
-      latestGeneratedPuzzle: null
-    };
-
-    const cameraVideo = document.getElementById('cameraVideo');
-    const studioPreviewCanvas = document.getElementById('studioPreviewCanvas');
-    const studioPreviewCtx = studioPreviewCanvas.getContext('2d');
-    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
-    const liveCameraBadge = document.getElementById('liveCameraBadge');
-    const btnToggleLivePixelate = document.getElementById('btnToggleLivePixelate');
-    const btnSnapPhoto = document.getElementById('btnSnapPhoto');
-    const btnRetakePhoto = document.getElementById('btnRetakePhoto');
-    const btnFlipCamera = document.getElementById('btnFlipCamera');
-    const btnCreatePhotoPuzzle = document.getElementById('btnCreatePhotoPuzzle');
-
-    function rgbToHex(r, g, b) {
-      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-    }
-
-    function nameColorFromRgb(r, g, b) {
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      const l = (max + min) / 2;
-      const d = max - min;
-
-      if (l < 38) return 'Charcoal';
-      if (l > 228 && d < 28) return 'Snow White';
-      if (d < 22) return l > 140 ? 'Silver Gray' : 'Slate Gray';
-
-      let h = 0;
-      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-      else if (max === g) h = ((b - r) / d + 2) * 60;
-      else h = ((r - g) / d + 4) * 60;
-
-      if (h < 18 || h >= 342) return l > 165 ? 'Soft Rose' : 'Crimson';
-      if (h < 42) return l > 165 ? 'Peach Tone' : 'Warm Amber';
-      if (h < 68) return 'Golden Yellow';
-      if (h < 155) return l > 150 ? 'Mint Green' : 'Forest Green';
-      if (h < 200) return 'Ocean Teal';
-      if (h < 255) return l > 155 ? 'Sky Blue' : 'Cobalt Blue';
-      if (h < 305) return 'Royal Violet';
-      return 'Magenta Pink';
-    }
-
-    /**
-     * Quantizes a square source canvas into a GridSize x GridSize Color-by-Number puzzle
-     * using median-cut / popularity-seeded K-Means color clustering for crisp portraits.
-     */
-    function quantizeCanvasToPuzzle(srcCanvas, gridSize, numColors, boostContrast, titleText) {
-      const workCanvas = document.createElement('canvas');
-      workCanvas.width = gridSize;
-      workCanvas.height = gridSize;
-      const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
-      wCtx.imageSmoothingEnabled = true;
-      wCtx.imageSmoothingQuality = 'medium';
-      wCtx.drawImage(srcCanvas, 0, 0, gridSize, gridSize);
-
-      const imgData = wCtx.getImageData(0, 0, gridSize, gridSize).data;
-      const totalPixels = gridSize * gridSize;
-      const pixels = new Array(totalPixels);
-
-      for (let i = 0; i < totalPixels; i++) {
-        let r = imgData[i * 4];
-        let g = imgData[i * 4 + 1];
-        let b = imgData[i * 4 + 2];
-
-        if (boostContrast) {
-          // Gentle contrast + saturation enhancement for recognizable pixel portraits
-          const factor = 1.16;
-          r = (r - 128) * factor + 128;
-          g = (g - 128) * factor + 128;
-          b = (b - 128) * factor + 128;
-
-          const avg = (r + g + b) / 3;
-          const sat = 1.15;
-          r = avg + (r - avg) * sat;
-          g = avg + (g - avg) * sat;
-          b = avg + (b - avg) * sat;
+      function getAvailableRow(board, col) {
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (board[r][col] === EMPTY) return r;
         }
+        return -1;
+      }
 
-        pixels[i] = [
-          Math.max(0, Math.min(255, r)),
-          Math.max(0, Math.min(255, g)),
-          Math.max(0, Math.min(255, b))
+      function canPopOut(board, col, player) {
+        return state.popOutEnabled && board[ROWS - 1][col] === player;
+      }
+
+      function applyPopOutToBoard(board, col) {
+        const next = cloneBoard(board);
+        for (let r = ROWS - 1; r > 0; r--) {
+          next[r][col] = next[r - 1][col];
+        }
+        next[0][col] = EMPTY;
+        return next;
+      }
+
+      function findWinningCells(board, player) {
+        const dirs = [
+          [0, 1],  // Horizontal
+          [1, 0],  // Vertical
+          [1, 1],  // Diagonal down-right
+          [1, -1]  // Diagonal down-left
         ];
-      }
 
-      // K-Means++ deterministic-ish farthest-point seeding for well-separated palette colors
-      const k = Math.min(numColors, totalPixels);
-      const centroids = [];
-      centroids.push([...pixels[Math.floor(totalPixels / 2)]]);
+        const winSet = new Map();
 
-      const minDistSq = new Float32Array(totalPixels).fill(Infinity);
-      for (let c = 1; c < k; c++) {
-        const last = centroids[c - 1];
-        let farthestIdx = 0;
-        let maxD = -1;
-        for (let i = 0; i < totalPixels; i++) {
-          const dr = pixels[i][0] - last[0];
-          const dg = pixels[i][1] - last[1];
-          const db = pixels[i][2] - last[2];
-          const d = dr * dr + dg * dg + db * db;
-          if (d < minDistSq[i]) minDistSq[i] = d;
-          if (minDistSq[i] > maxD) {
-            maxD = minDistSq[i];
-            farthestIdx = i;
-          }
-        }
-        centroids.push([...pixels[farthestIdx]]);
-      }
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (board[r][c] !== player) continue;
 
-      // Run 7 fast K-Means iterations (takes < 8ms even at 72x72 = 5,184 pixels)
-      const assignments = new Uint8Array(totalPixels);
-      for (let iter = 0; iter < 7; iter++) {
-        const sumR = new Float64Array(k);
-        const sumG = new Float64Array(k);
-        const sumB = new Float64Array(k);
-        const counts = new Uint32Array(k);
-
-        for (let i = 0; i < totalPixels; i++) {
-          const pr = pixels[i][0];
-          const pg = pixels[i][1];
-          const pb = pixels[i][2];
-          let bestIdx = 0;
-          let bestDist = Infinity;
-
-          for (let c = 0; c < k; c++) {
-            const dr = pr - centroids[c][0];
-            const dg = pg - centroids[c][1];
-            const db = pb - centroids[c][2];
-            // Weighted perceptual Euclidean distance
-            const dist = dr * dr * 0.30 + dg * dg * 0.59 + db * db * 0.11;
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestIdx = c;
+            for (const [dr, dc] of dirs) {
+              const cells = [{ r, c }];
+              let nr = r + dr;
+              let nc = c + dc;
+              while (
+                nr >= 0 && nr < ROWS &&
+                nc >= 0 && nc < COLS &&
+                board[nr][nc] === player
+              ) {
+                cells.push({ r: nr, c: nc });
+                nr += dr;
+                nc += dc;
+              }
+              if (cells.length >= 4) {
+                for (const cell of cells) {
+                  winSet.set(`${cell.r},${cell.c}`, cell);
+                }
+              }
             }
           }
-          assignments[i] = bestIdx;
-          sumR[bestIdx] += pr;
-          sumG[bestIdx] += pg;
-          sumB[bestIdx] += pb;
-          counts[bestIdx]++;
         }
 
-        for (let c = 0; c < k; c++) {
-          if (counts[c] > 0) {
-            centroids[c][0] = sumR[c] / counts[c];
-            centroids[c][1] = sumG[c] / counts[c];
-            centroids[c][2] = sumB[c] / counts[c];
+        return Array.from(winSet.values());
+      }
+
+      function isBoardFull(board) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[0][c] === EMPTY) return false;
+        }
+        return true;
+      }
+
+      /* ==========================================================================
+         MINIMAX AI WITH ALPHA-BETA PRUNING & HEURISTIC EVALUATION
+         ========================================================================== */
+      const COL_ORDER = [3, 2, 4, 1, 5, 0, 6]; // Center-first move ordering for optimal pruning
+
+      function evaluateWindow(windowArr, aiPlayer) {
+        const oppPlayer = aiPlayer === P2 ? P1 : P2;
+        let aiCount = 0;
+        let oppCount = 0;
+        let emptyCount = 0;
+
+        for (let i = 0; i < 4; i++) {
+          if (windowArr[i] === aiPlayer) aiCount++;
+          else if (windowArr[i] === oppPlayer) oppCount++;
+          else emptyCount++;
+        }
+
+        if (aiCount === 4) return 10000;
+        if (oppCount === 4) return -10000;
+        if (aiCount === 3 && emptyCount === 1) return 18;
+        if (aiCount === 2 && emptyCount === 2) return 5;
+        if (oppCount === 3 && emptyCount === 1) return -22; // Slightly prioritize blocking threats
+        if (oppCount === 2 && emptyCount === 2) return -4;
+        return 0;
+      }
+
+      function scorePosition(board, aiPlayer) {
+        let score = 0;
+
+        // Center column control preference
+        const centerCol = Math.floor(COLS / 2);
+        let centerCount = 0;
+        for (let r = 0; r < ROWS; r++) {
+          if (board[r][centerCol] === aiPlayer) centerCount++;
+        }
+        score += centerCount * 6;
+
+        // Horizontal windows
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c <= COLS - 4; c++) {
+            score += evaluateWindow([board[r][c], board[r][c + 1], board[r][c + 2], board[r][c + 3]], aiPlayer);
           }
         }
-      }
 
-      // Compact used clusters and sort by luminance (dark outlines first -> bright highlights last)
-      const usedMap = new Map();
-      for (let i = 0; i < totalPixels; i++) {
-        const cIdx = assignments[i];
-        usedMap.set(cIdx, (usedMap.get(cIdx) || 0) + 1);
-      }
-
-      const activeClusters = Array.from(usedMap.keys()).map(cIdx => {
-        const [r, g, b] = centroids[cIdx];
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        return { oldIdx: cIdx, r, g, b, lum };
-      });
-      activeClusters.sort((a, b) => a.lum - b.lum);
-
-      const oldToNewNum = new Map();
-      const palette = {};
-      activeClusters.forEach((cl, idx) => {
-        const num = idx + 1;
-        oldToNewNum.set(cl.oldIdx, num);
-        palette[num] = {
-          name: nameColorFromRgb(cl.r, cl.g, cl.b),
-          hex: rgbToHex(cl.r, cl.g, cl.b)
-        };
-      });
-
-      const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(0));
-      for (let r = 0; r < gridSize; r++) {
-        for (let c = 0; c < gridSize; c++) {
-          const idx = r * gridSize + c;
-          grid[r][c] = oldToNewNum.get(assignments[idx]) || 1;
-        }
-      }
-
-      return {
-        id: 'custom-photo-' + Date.now(),
-        title: titleText.trim() || 'My Selfie',
-        difficulty: 'Custom',
-        size: gridSize,
-        palette,
-        grid
-      };
-    }
-
-    function renderStudioPreviewPuzzle(puzzle) {
-      const w = studioPreviewCanvas.width;
-      const h = studioPreviewCanvas.height;
-      studioPreviewCtx.clearRect(0, 0, w, h);
-
-      const cell = w / puzzle.size;
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const val = puzzle.grid[r][c];
-          if (val > 0 && puzzle.palette[val]) {
-            studioPreviewCtx.fillStyle = puzzle.palette[val].hex;
-            studioPreviewCtx.fillRect(c * cell, r * cell, Math.ceil(cell), Math.ceil(cell));
+        // Vertical windows
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r <= ROWS - 4; r++) {
+            score += evaluateWindow([board[r][c], board[r + 1][c], board[r + 2][c], board[r + 3][c]], aiPlayer);
           }
         }
-      }
 
-      // Draw subtle grid lines if cell size is big enough so user sees pixel density
-      if (cell >= 6) {
-        studioPreviewCtx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
-        studioPreviewCtx.lineWidth = 1;
-        for (let i = 1; i < puzzle.size; i++) {
-          const pos = Math.round(i * cell) + 0.5;
-          studioPreviewCtx.beginPath();
-          studioPreviewCtx.moveTo(pos, 0);
-          studioPreviewCtx.lineTo(pos, h);
-          studioPreviewCtx.stroke();
-
-          studioPreviewCtx.beginPath();
-          studioPreviewCtx.moveTo(0, pos);
-          studioPreviewCtx.lineTo(w, pos);
-          studioPreviewCtx.stroke();
-        }
-      }
-    }
-
-    function regenerateStudioPreview() {
-      if (!studioState.hasSourceImage) return;
-      const title = document.getElementById('customPuzzleNameInput').value;
-      const puzzle = quantizeCanvasToPuzzle(
-        studioState.sourceCanvas,
-        studioState.gridSize,
-        studioState.colorCount,
-        studioState.contrastBoost,
-        title
-      );
-      studioState.latestGeneratedPuzzle = puzzle;
-      renderStudioPreviewPuzzle(puzzle);
-      btnCreatePhotoPuzzle.disabled = false;
-    }
-
-    function drawSquareCenterCrop(sourceEl, srcW, srcH, mirrorHorizontal = false) {
-      const size = Math.min(srcW, srcH);
-      const sx = (srcW - size) / 2;
-      const sy = (srcH - size) / 2;
-
-      studioState.sourceCanvas.width = 256;
-      studioState.sourceCanvas.height = 256;
-      const sCtx = studioState.sourceCanvas.getContext('2d');
-      sCtx.save();
-      if (mirrorHorizontal) {
-        sCtx.translate(256, 0);
-        sCtx.scale(-1, 1);
-      }
-      sCtx.drawImage(sourceEl, sx, sy, size, size, 0, 0, 256, 256);
-      sCtx.restore();
-      studioState.hasSourceImage = true;
-    }
-
-    let lastLiveQuantizeTime = 0;
-    function stepLiveCameraLoop(now) {
-      if (!studioState.liveMode) return;
-
-      if (cameraVideo.readyState >= 2) {
-        if (studioState.livePixelPreview) {
-          cameraVideo.classList.add('hidden');
-          studioPreviewCanvas.classList.remove('hidden');
-          // Throttle live quantization to ~18fps so even 72x72 runs effortlessly
-          if (now - lastLiveQuantizeTime > 55) {
-            lastLiveQuantizeTime = now;
-            drawSquareCenterCrop(
-              cameraVideo,
-              cameraVideo.videoWidth,
-              cameraVideo.videoHeight,
-              studioState.facingMode === 'user'
-            );
-            const quickPuzzle = quantizeCanvasToPuzzle(
-              studioState.sourceCanvas,
-              studioState.gridSize,
-              studioState.colorCount,
-              studioState.contrastBoost,
-              'Live Preview'
-            );
-            renderStudioPreviewPuzzle(quickPuzzle);
+        // Positive diagonal
+        for (let r = 0; r <= ROWS - 4; r++) {
+          for (let c = 0; c <= COLS - 4; c++) {
+            score += evaluateWindow([board[r][c], board[r + 1][c + 1], board[r + 2][c + 2], board[r + 3][c + 3]], aiPlayer);
           }
-        } else {
-          cameraVideo.classList.remove('hidden');
-          studioPreviewCanvas.classList.add('hidden');
         }
-      }
 
-      studioState.liveRafId = requestAnimationFrame(stepLiveCameraLoop);
-    }
-
-    async function startWebcamStream() {
-      stopWebcamStream();
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Camera API unavailable');
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: studioState.facingMode, width: { ideal: 640 }, height: { ideal: 640 } },
-          audio: false
-        });
-        studioState.stream = stream;
-        studioState.liveMode = true;
-        cameraVideo.srcObject = stream;
-        cameraVideo.style.transform = studioState.facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-        await cameraVideo.play();
-
-        cameraPlaceholder.classList.add('hidden');
-        liveCameraBadge.classList.remove('hidden');
-        btnToggleLivePixelate.classList.remove('hidden');
-        btnSnapPhoto.classList.remove('hidden');
-        btnFlipCamera.classList.remove('hidden');
-        btnRetakePhoto.classList.add('hidden');
-        btnCreatePhotoPuzzle.disabled = true;
-
-        studioState.liveRafId = requestAnimationFrame(stepLiveCameraLoop);
-      } catch (err) {
-        studioState.liveMode = false;
-        cameraPlaceholder.classList.remove('hidden');
-        document.getElementById('cameraStatusMsg').textContent = 'Camera Unavailable — Upload a Photo!';
-        showToast('Camera blocked or unavailable; you can upload any photo!', 'bg-amber-400');
-      }
-    }
-
-    function stopWebcamStream() {
-      studioState.liveMode = false;
-      if (studioState.liveRafId) {
-        cancelAnimationFrame(studioState.liveRafId);
-        studioState.liveRafId = null;
-      }
-      if (studioState.stream) {
-        studioState.stream.getTracks().forEach(t => t.stop());
-        studioState.stream = null;
-      }
-      cameraVideo.srcObject = null;
-      liveCameraBadge.classList.add('hidden');
-      btnToggleLivePixelate.classList.add('hidden');
-    }
-
-    function captureWebcamSnapshot() {
-      if (!studioState.liveMode || cameraVideo.readyState < 2) return;
-      drawSquareCenterCrop(
-        cameraVideo,
-        cameraVideo.videoWidth,
-        cameraVideo.videoHeight,
-        studioState.facingMode === 'user'
-      );
-      stopWebcamStream();
-      cameraVideo.classList.add('hidden');
-      studioPreviewCanvas.classList.remove('hidden');
-      btnSnapPhoto.classList.add('hidden');
-      btnFlipCamera.classList.add('hidden');
-      btnRetakePhoto.classList.remove('hidden');
-      sound.playPop();
-      regenerateStudioPreview();
-    }
-
-    function handleUploadedPhotoFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          stopWebcamStream();
-          cameraPlaceholder.classList.add('hidden');
-          cameraVideo.classList.add('hidden');
-          studioPreviewCanvas.classList.remove('hidden');
-          btnSnapPhoto.classList.add('hidden');
-          btnFlipCamera.classList.add('hidden');
-          btnRetakePhoto.classList.remove('hidden');
-
-          drawSquareCenterCrop(img, img.width, img.height, false);
-          sound.playPop();
-          regenerateStudioPreview();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function openCameraStudio() {
-      const modal = document.getElementById('cameraStudioModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (!studioState.hasSourceImage) {
-        startWebcamStream();
-      }
-    }
-
-    function closeCameraStudio() {
-      stopWebcamStream();
-      const modal = document.getElementById('cameraStudioModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // Bind Camera Studio Controls
-    document.getElementById('btnOpenCameraStudio').addEventListener('click', openCameraStudio);
-    document.getElementById('btnGalleryNewPhoto').addEventListener('click', () => {
-      closeGallery();
-      openCameraStudio();
-    });
-    document.getElementById('btnCloseCameraStudio').addEventListener('click', closeCameraStudio);
-    document.getElementById('btnStartCamera').addEventListener('click', startWebcamStream);
-    btnSnapPhoto.addEventListener('click', captureWebcamSnapshot);
-    btnRetakePhoto.addEventListener('click', () => {
-      studioState.hasSourceImage = false;
-      startWebcamStream();
-    });
-    btnFlipCamera.addEventListener('click', () => {
-      studioState.facingMode = studioState.facingMode === 'user' ? 'environment' : 'user';
-      startWebcamStream();
-    });
-    btnToggleLivePixelate.addEventListener('click', () => {
-      studioState.livePixelPreview = !studioState.livePixelPreview;
-      btnToggleLivePixelate.textContent = `Pixel Preview: ${studioState.livePixelPreview ? 'ON' : 'OFF'}`;
-    });
-
-    document.getElementById('photoFileInput').addEventListener('change', e => {
-      handleUploadedPhotoFile(e.target.files[0]);
-      e.target.value = '';
-    });
-    document.getElementById('photoFileInputSecondary').addEventListener('change', e => {
-      handleUploadedPhotoFile(e.target.files[0]);
-      e.target.value = '';
-    });
-
-    // Detail Slider (12x12 = 144 px up to 72x72 = 5,184 px)
-    const detailSlider = document.getElementById('detailSlider');
-    const detailReadout = document.getElementById('detailReadout');
-    detailSlider.addEventListener('input', () => {
-      const val = Number(detailSlider.value);
-      studioState.gridSize = val;
-      const totalPx = val * val;
-      detailReadout.textContent = `${val} × ${val} (${totalPx.toLocaleString()} pixels)`;
-      if (studioState.hasSourceImage && !studioState.liveMode) {
-        regenerateStudioPreview();
-      }
-    });
-
-    // Palette Colors Slider
-    const colorsSlider = document.getElementById('colorsSlider');
-    const colorsReadout = document.getElementById('colorsReadout');
-    colorsSlider.addEventListener('input', () => {
-      const val = Number(colorsSlider.value);
-      studioState.colorCount = val;
-      colorsReadout.textContent = `${val} Colors`;
-      if (studioState.hasSourceImage && !studioState.liveMode) {
-        regenerateStudioPreview();
-      }
-    });
-
-    // Portrait Contrast Boost Toggle
-    const btnBoostToggle = document.getElementById('btnBoostToggle');
-    btnBoostToggle.addEventListener('click', () => {
-      studioState.contrastBoost = !studioState.contrastBoost;
-      if (studioState.contrastBoost) {
-        btnBoostToggle.className = 'w-11 h-6 rounded-full bg-indigo-600 p-0.5 transition cursor-pointer flex items-center justify-end';
-      } else {
-        btnBoostToggle.className = 'w-11 h-6 rounded-full bg-slate-700 p-0.5 transition cursor-pointer flex items-center justify-start';
-      }
-      if (studioState.hasSourceImage && !studioState.liveMode) {
-        regenerateStudioPreview();
-      }
-    });
-
-    // Start Coloring Generated Photo Puzzle
-    btnCreatePhotoPuzzle.addEventListener('click', () => {
-      if (!studioState.latestGeneratedPuzzle) return;
-      const customName = document.getElementById('customPuzzleNameInput').value.trim();
-      if (customName) {
-        studioState.latestGeneratedPuzzle.title = customName;
-      }
-
-      // Keep up to 12 custom photo puzzles so localStorage stays healthy
-      state.customPuzzles.unshift(studioState.latestGeneratedPuzzle);
-      if (state.customPuzzles.length > 12) {
-        const removed = state.customPuzzles.pop();
-        if (removed) delete state.progressMap[removed.id];
-      }
-
-      const newId = studioState.latestGeneratedPuzzle.id;
-      closeCameraStudio();
-      loadPuzzle(newId);
-      sound.playColorComplete();
-      showToast(`Created ${studioState.gridSize}×${studioState.gridSize} (${(studioState.gridSize ** 2).toLocaleString()} px) puzzle!`, 'bg-pink-400');
-    });
-
-    /**
-     * ============================================================================
-     * 11. MAIN 60FPS CANVAS RENDER LOOP (Optimized for 5,000+ Tiles)
-     * ============================================================================
-     */
-    function renderCanvas(now) {
-      const rect = canvasWrapper.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-
-      const puzzle = getCurrentPuzzle();
-      const progress = ensurePuzzleProgress(puzzle);
-      const cellSize = BASE_CELL_SIZE * state.camera.zoom;
-      const gridPixelW = puzzle.size * cellSize;
-      const gridPixelH = puzzle.size * cellSize;
-
-      // Subtle studio card backing behind the pixel grid
-      const pad = Math.max(8, cellSize * 0.25);
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(state.camera.x - pad, state.camera.y - pad, gridPixelW + pad * 2, gridPixelH + pad * 2, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-
-      // Pulse value for highlighting matching unpainted cells
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0055);
-      const hideGridLines = progress.completed && !state.replay.active;
-
-      // Compute visible row/col bounds for fast O(visible) rendering on 72x72 grids
-      const startCol = Math.max(0, Math.floor(-state.camera.x / cellSize));
-      const endCol = Math.min(puzzle.size - 1, Math.ceil((rect.width - state.camera.x) / cellSize));
-      const startRow = Math.max(0, Math.floor(-state.camera.y / cellSize));
-      const endRow = Math.min(puzzle.size - 1, Math.ceil((rect.height - state.camera.y) / cellSize));
-
-      const showNumbers = cellSize >= 12.5;
-      const showBorders = !hideGridLines && cellSize >= 5.5;
-      if (showNumbers) {
-        const fontSize = Math.max(8, Math.floor(cellSize * 0.45));
-        ctx.font = `700 ${fontSize}px Inter, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-      }
-
-      // Draw Visible Grid Cells
-      for (let r = startRow; r <= endRow; r++) {
-        const y = state.camera.y + r * cellSize;
-        for (let c = startCol; c <= endCol; c++) {
-          const val = puzzle.grid[r][c];
-          const x = state.camera.x + c * cellSize;
-
-          if (val === 0) {
-            if (!hideGridLines && cellSize >= 8) {
-              ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
-              ctx.fillRect(x + cellSize * 0.45, y + cellSize * 0.45, cellSize * 0.1, cellSize * 0.1);
-            }
-            continue;
+        // Negative diagonal
+        for (let r = 3; r < ROWS; r++) {
+          for (let c = 0; c <= COLS - 4; c++) {
+            score += evaluateWindow([board[r][c], board[r - 1][c + 1], board[r - 2][c + 2], board[r - 3][c + 3]], aiPlayer);
           }
+        }
 
-          const isPainted = progress.painted[r][c];
-          const swatch = puzzle.palette[val];
+        return score;
+      }
 
-          if (isPainted) {
-            ctx.fillStyle = swatch.hex;
-            ctx.fillRect(x, y, cellSize + 0.55, cellSize + 0.55);
+      function getValidMoves(board, player) {
+        const moves = [];
+        for (const c of COL_ORDER) {
+          const r = getAvailableRow(board, c);
+          if (r !== -1) {
+            moves.push({ type: 'drop', col: c, row: r });
+          }
+          if (state.popOutEnabled && board[ROWS - 1][c] === player) {
+            moves.push({ type: 'pop', col: c });
+          }
+        }
+        return moves;
+      }
 
-            if (showBorders) {
-              ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-              ctx.lineWidth = 1;
-              ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
-            }
-          } else {
-            const isMatch = val === state.activeColor;
-            if (isMatch) {
-              ctx.fillStyle = `rgba(129, 140, 248, ${0.28 + pulse * 0.24})`;
+      function minimax(board, depth, alpha, beta, maximizingPlayer, aiPlayer) {
+        const oppPlayer = aiPlayer === P2 ? P1 : P2;
+
+        const aiWins = findWinningCells(board, aiPlayer).length > 0;
+        const oppWins = findWinningCells(board, oppPlayer).length > 0;
+
+        if (aiWins) return { score: 100000 + depth * 100 };
+        if (oppWins) return { score: -100000 - depth * 100 };
+
+        const currentTurnPlayer = maximizingPlayer ? aiPlayer : oppPlayer;
+        const validMoves = getValidMoves(board, currentTurnPlayer);
+
+        if (validMoves.length === 0) {
+          return { score: 0 };
+        }
+        if (depth === 0) {
+          return { score: scorePosition(board, aiPlayer) };
+        }
+
+        if (maximizingPlayer) {
+          let maxEval = -Infinity;
+          let bestMove = validMoves[0];
+
+          for (const move of validMoves) {
+            let nextBoard;
+            if (move.type === 'drop') {
+              nextBoard = cloneBoard(board);
+              nextBoard[move.row][move.col] = aiPlayer;
             } else {
-              ctx.fillStyle = 'rgba(241, 245, 249, 0.90)';
+              nextBoard = applyPopOutToBoard(board, move.col);
             }
 
-            ctx.fillRect(x + 0.4, y + 0.4, cellSize - 0.8, cellSize - 0.8);
-
-            if (showBorders) {
-              ctx.strokeStyle = isMatch ? 'rgba(129, 140, 248, 0.85)' : 'rgba(100, 116, 139, 0.32)';
-              ctx.lineWidth = isMatch ? 1.4 : 0.8;
-              ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+            const evaluation = minimax(nextBoard, depth - 1, alpha, beta, false, aiPlayer).score;
+            if (evaluation > maxEval) {
+              maxEval = evaluation;
+              bestMove = move;
             }
-
-            if (showNumbers) {
-              ctx.fillStyle = isMatch ? '#ffffff' : '#1e293b';
-              ctx.fillText(String(val), x + cellSize / 2, y + cellSize / 2 + 0.5);
-            }
+            alpha = Math.max(alpha, evaluation);
+            if (beta <= alpha) break;
           }
+          return { move: bestMove, score: maxEval };
+        } else {
+          let minEval = Infinity;
+          let bestMove = validMoves[0];
+
+          for (const move of validMoves) {
+            let nextBoard;
+            if (move.type === 'drop') {
+              nextBoard = cloneBoard(board);
+              nextBoard[move.row][move.col] = oppPlayer;
+            } else {
+              nextBoard = applyPopOutToBoard(board, move.col);
+            }
+
+            const evaluation = minimax(nextBoard, depth - 1, alpha, beta, true, aiPlayer).score;
+            if (evaluation < minEval) {
+              minEval = evaluation;
+              bestMove = move;
+            }
+            beta = Math.min(beta, evaluation);
+            if (beta <= alpha) break;
+          }
+          return { move: bestMove, score: minEval };
         }
       }
 
-      // Render Pop-In Scale Animations
-      state.effects.popAnimations = state.effects.popAnimations.filter(anim => {
-        const elapsed = now - anim.startTime;
-        if (elapsed < 0) return true;
-        const duration = 220;
-        if (elapsed > duration) return false;
+      function chooseAIMove() {
+        const validMoves = getValidMoves(state.board, P2);
+        if (validMoves.length === 0) return null;
 
-        const t = elapsed / duration;
-        const scale = 1 + Math.sin(t * Math.PI) * 0.24;
-        const x = state.camera.x + (anim.c + 0.5) * cellSize;
-        const y = state.camera.y + (anim.r + 0.5) * cellSize;
-        const size = cellSize * scale;
+        // Easy: Mostly random with occasional immediate win/block check
+        if (state.difficulty === 'easy') {
+          // 35% chance to notice an immediate winning move
+          if (Math.random() < 0.35) {
+            for (const m of validMoves) {
+              const testBoard = m.type === 'drop'
+                ? (() => { const b = cloneBoard(state.board); b[m.row][m.col] = P2; return b; })()
+                : applyPopOutToBoard(state.board, m.col);
+              if (findWinningCells(testBoard, P2).length > 0) return m;
+            }
+          }
+          return validMoves[Math.floor(Math.random() * validMoves.length)];
+        }
 
-        ctx.fillStyle = anim.colorHex;
-        ctx.fillRect(x - size / 2, y - size / 2, size, size);
-        return true;
-      });
+        // Medium: Depth 3 with slight tactical randomness
+        if (state.difficulty === 'medium') {
+          if (Math.random() < 0.14) {
+            return validMoves[Math.floor(Math.random() * validMoves.length)];
+          }
+          const result = minimax(state.board, 3, -Infinity, Infinity, true, P2);
+          return result.move || validMoves[0];
+        }
 
-      // Render Wrong-Tile Red Flash Feedback
-      state.effects.wrongFlashes = state.effects.wrongFlashes.filter(flash => {
-        const elapsed = now - flash.startTime;
-        const duration = 260;
-        if (elapsed > duration) return false;
+        // Hard: Deep Alpha-Beta pruning (Depth 5, or 4 when Pop-Out increases branching factor)
+        const searchDepth = state.popOutEnabled ? 4 : 5;
+        const result = minimax(state.board, searchDepth, -Infinity, Infinity, true, P2);
+        return result.move || validMoves[0];
+      }
 
-        const alpha = (1 - elapsed / duration) * 0.65;
-        const x = state.camera.x + flash.c * cellSize;
-        const y = state.camera.y + flash.r * cellSize;
+      /* ==========================================================================
+         CANVAS RENDERING & PHYSICS ENGINE
+         ========================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
 
-        ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
-        ctx.fillRect(x, y, cellSize, cellSize);
-        return true;
-      });
+      let metrics = {
+        width: 630,
+        height: 643,
+        dpr: 1,
+        headerHeight: 0,
+        boardX: 0,
+        boardY: 0,
+        boardW: 0,
+        boardH: 0,
+        cellW: 0,
+        cellH: 0,
+        discRadius: 0
+      };
 
-      // Render Magic Hint Spotlight Ring
-      if (state.effects.hintCell) {
-        const h = state.effects.hintCell;
-        const elapsed = now - h.startTime;
-        if (elapsed > 5000 || progress.painted[h.r][h.c]) {
-          state.effects.hintCell = null;
-        } else {
-          const cx = state.camera.x + (h.c + 0.5) * cellSize;
-          const cy = state.camera.y + (h.r + 0.5) * cellSize;
-          const radius = cellSize * (0.65 + 0.22 * Math.sin(now * 0.01));
+      function resizeCanvas() {
+        const wrapper = document.getElementById('board-wrapper');
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
-          ctx.save();
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 3;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+
+        metrics.width = rect.width;
+        metrics.height = rect.height;
+        metrics.dpr = dpr;
+
+        const padX = rect.width * 0.025;
+        metrics.headerHeight = rect.height * 0.135;
+        metrics.boardX = padX;
+        metrics.boardY = metrics.headerHeight;
+        metrics.boardW = rect.width - padX * 2;
+        metrics.boardH = rect.height - metrics.headerHeight - padX * 0.8;
+        metrics.cellW = metrics.boardW / COLS;
+        metrics.cellH = metrics.boardH / ROWS;
+        metrics.discRadius = Math.min(metrics.cellW, metrics.cellH) * 0.395;
+      }
+
+      function getCellCenter(row, col) {
+        return {
+          x: metrics.boardX + (col + 0.5) * metrics.cellW,
+          y: metrics.boardY + (row + 0.5) * metrics.cellH
+        };
+      }
+
+      function drawNeonDisc(x, y, radius, player, alpha = 1, isWinning = false) {
+        if (alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const isP1 = player === P1;
+        const mainColor = isP1 ? COLORS.p1 : COLORS.p2;
+        const darkColor = isP1 ? COLORS.p1Dark : COLORS.p2Dark;
+        const lightColor = isP1 ? COLORS.p1Light : COLORS.p2Light;
+        const glowColor = isP1 ? COLORS.p1Glow : COLORS.p2Glow;
+
+        // Outer neon glow
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = isWinning ? 24 + Math.sin(state.pulsePhase * 4) * 8 : 14;
+
+        // Base radial gradient
+        const grad = ctx.createRadialGradient(
+          x - radius * 0.3,
+          y - radius * 0.32,
+          radius * 0.1,
+          x,
+          y,
+          radius
+        );
+        grad.addColorStop(0, lightColor);
+        grad.addColorStop(0.35, mainColor);
+        grad.addColorStop(1, darkColor);
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Reset shadow for crisp inner details
+        ctx.shadowBlur = 0;
+
+        // Recessed inner ring (arcade token detail)
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.72, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = Math.max(1.5, radius * 0.06);
+        ctx.stroke();
+
+        // Inner core sheen
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.52, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(4, 7, 15, 0.25)';
+        ctx.lineWidth = Math.max(1, radius * 0.04);
+        ctx.stroke();
+
+        // Specular highlight arc
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.84, -Math.PI * 0.78, -Math.PI * 0.22);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.lineWidth = Math.max(1.5, radius * 0.065);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Winning pulse halo
+        if (isWinning) {
+          const pulseScale = 1.08 + Math.sin(state.pulsePhase * 5) * 0.05;
           ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.arc(x, y, radius * pulseScale, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(2.5, radius * 0.1);
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 16;
           ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function spawnConfetti(winner) {
+        const palette = winner === P1
+          ? ['#00f5d4', '#38bdf8', '#a7f3d0', '#ffffff']
+          : ['#ff2a6d', '#f472b6', '#fb7185', '#fde047'];
+
+        for (let i = 0; i < 85; i++) {
+          const startX = metrics.boardX + Math.random() * metrics.boardW;
+          const startY = metrics.boardY + Math.random() * (metrics.boardH * 0.55);
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+          const speed = 120 + Math.random() * 280;
+
+          state.particles.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 60,
+            size: 4 + Math.random() * 5,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 10,
+            life: 1.0,
+            decay: 0.45 + Math.random() * 0.45
+          });
+        }
+      }
+
+      function spawnImpactSparks(x, y, player) {
+        const color = player === P1 ? COLORS.p1 : COLORS.p2;
+        for (let i = 0; i < 12; i++) {
+          const angle = Math.PI + Math.random() * Math.PI;
+          const speed = 40 + Math.random() * 110;
+          state.particles.push({
+            x,
+            y: y + metrics.discRadius * 0.85,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed * 0.5,
+            size: 2.5 + Math.random() * 2.5,
+            color,
+            rotation: 0,
+            vRot: 0,
+            life: 0.7,
+            decay: 1.6
+          });
+        }
+      }
+
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function renderScene() {
+        ctx.save();
+        ctx.scale(metrics.dpr, metrics.dpr);
+        ctx.clearRect(0, 0, metrics.width, metrics.height);
+
+        const isHumanTurn = !state.gameOver && !state.aiThinking && !(state.mode === '1p' && state.currentPlayer === P2);
+
+        // 1. Hover Column Highlight & Floating Preview Disc
+        if (!state.gameOver && isHumanTurn && state.hoverCol >= 0 && state.hoverCol < COLS) {
+          const colX = metrics.boardX + state.hoverCol * metrics.cellW;
+          const colGrad = ctx.createLinearGradient(0, metrics.headerHeight * 0.3, 0, metrics.boardY + metrics.boardH);
+          const highlightTint = state.currentPlayer === P1
+            ? 'rgba(0, 245, 212, 0.08)'
+            : 'rgba(255, 42, 109, 0.09)';
+          colGrad.addColorStop(0, 'rgba(0,0,0,0)');
+          colGrad.addColorStop(0.25, highlightTint);
+          colGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          ctx.fillStyle = colGrad;
+          ctx.fillRect(colX + 2, metrics.headerHeight * 0.35, metrics.cellW - 4, metrics.boardH + metrics.headerHeight * 0.6);
+
+          // Draw preview disc above column if dropping is valid & not animating
+          const canDropHere = getAvailableRow(state.board, state.hoverCol) !== -1;
+          const isPopHover = state.hoverBottomRow && canPopOut(state.board, state.hoverCol, state.currentPlayer);
+
+          if (!state.animating && canDropHere && !isPopHover) {
+            const previewX = metrics.boardX + (state.hoverCol + 0.5) * metrics.cellW;
+            const hoverBob = Math.sin(state.pulsePhase * 4) * 3;
+            const previewY = metrics.headerHeight * 0.5 + hoverBob;
+            drawNeonDisc(previewX, previewY, metrics.discRadius * 0.92, state.currentPlayer, 0.78);
+          }
+        }
+
+        // 2. Dark Backplate behind Holes
+        drawRoundedRectPath(ctx, metrics.boardX, metrics.boardY, metrics.boardW, metrics.boardH, 18);
+        ctx.fillStyle = '#040711';
+        ctx.fill();
+
+        // 3. Static Placed Discs
+        const winLookup = new Set(state.winningCells.map(cell => `${cell.r},${cell.c}`));
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const val = state.board[r][c];
+            if (val === EMPTY) continue;
+
+            // Skip cells currently being animated by Pop-Out shift
+            const shifting = state.shiftingDiscs.find(d => d.targetRow === r && d.col === c);
+            if (shifting) continue;
+
+            const center = getCellCenter(r, c);
+            const isWinCell = winLookup.has(`${r},${c}`);
+            drawNeonDisc(center.x, center.y, metrics.discRadius, val, 1, isWinCell);
+          }
+        }
+
+        // 4. Shifting Discs (Pop-Out collapse animation)
+        for (const d of state.shiftingDiscs) {
+          const x = metrics.boardX + (d.col + 0.5) * metrics.cellW;
+          drawNeonDisc(x, d.y, metrics.discRadius, d.player, 1, false);
+        }
+
+        // 5. Active Gravity-Falling Disc
+        if (state.fallingDisc) {
+          const fd = state.fallingDisc;
+          const x = metrics.boardX + (fd.col + 0.5) * metrics.cellW;
+          drawNeonDisc(x, fd.y, metrics.discRadius, fd.player, 1, false);
+        }
+
+        // 6. Board Front Frame with Cutout Holes (using evenodd winding)
+        ctx.save();
+        ctx.beginPath();
+        // Outer rounded rectangle (clockwise)
+        const bx = metrics.boardX;
+        const by = metrics.boardY;
+        const bw = metrics.boardW;
+        const bh = metrics.boardH;
+        const br = 18;
+        ctx.moveTo(bx + br, by);
+        ctx.lineTo(bx + bw - br, by);
+        ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + br);
+        ctx.lineTo(bx + bw, by + bh - br);
+        ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - br, by + bh);
+        ctx.lineTo(bx + br, by + bh);
+        ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - br);
+        ctx.lineTo(bx, by + br);
+        ctx.quadraticCurveTo(bx, by, bx + br, by);
+        ctx.closePath();
+
+        // Circular cutouts
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const center = getCellCenter(r, c);
+            ctx.moveTo(center.x + metrics.discRadius, center.y);
+            ctx.arc(center.x, center.y, metrics.discRadius, 0, Math.PI * 2, true);
+          }
+        }
+
+        const frameGrad = ctx.createLinearGradient(0, by, 0, by + bh);
+        frameGrad.addColorStop(0, COLORS.boardTop);
+        frameGrad.addColorStop(1, COLORS.boardBottom);
+        ctx.fillStyle = frameGrad;
+        ctx.fill('evenodd');
+
+        // Subtle outer border highlight on board frame
+        drawRoundedRectPath(ctx, bx, by, bw, bh, br);
+        ctx.strokeStyle = COLORS.boardBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // 7. Inner Cutout Rim Shadows & Pop-Out Bottom Indicators
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const center = getCellCenter(r, c);
+
+            // Recessed bezel ring
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, metrics.discRadius + 1, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(2, 6, 18, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Subtle lower rim highlight for 3D depth
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, metrics.discRadius + 1.5, Math.PI * 0.15, Math.PI * 0.85);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Pop-Out Actionable Ring on Bottom Row
+            if (
+              r === ROWS - 1 &&
+              !state.gameOver &&
+              !state.animating &&
+              isHumanTurn &&
+              canPopOut(state.board, c, state.currentPlayer)
+            ) {
+              const isTargeted = state.hoverCol === c && state.hoverBottomRow;
+              const ringPulse = 0.55 + Math.sin(state.pulsePhase * 5) * 0.35;
+              ctx.beginPath();
+              ctx.arc(center.x, center.y, metrics.discRadius + (isTargeted ? 5 : 3), 0, Math.PI * 2);
+              ctx.strokeStyle = isTargeted ? '#fbbf24' : `rgba(251, 191, 36, ${ringPulse})`;
+              ctx.lineWidth = isTargeted ? 3 : 2;
+              ctx.setLineDash([5, 4]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          }
+        }
+
+        // 8. Connecting Laser Line Across Winning Discs
+        if (state.winningCells.length >= 4 && state.winLineProgress > 0) {
+          drawWinningLaser();
+        }
+
+        // 9. Confetti & Impact Particles
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
           ctx.restore();
         }
+
+        ctx.restore();
       }
 
-      requestAnimationFrame(renderCanvas);
-    }
+      function drawWinningLaser() {
+        // Find endpoints of the winning line (sort by col then row)
+        const sorted = [...state.winningCells].sort((a, b) => (a.c - b.c) || (a.r - b.r));
+        const first = getCellCenter(sorted[0].r, sorted[0].c);
+        const last = getCellCenter(sorted[sorted.length - 1].r, sorted[sorted.length - 1].c);
 
-    /**
-     * ============================================================================
-     * 12. POINTER, TOUCH & WHEEL INTERACTION HANDLERS
-     * ============================================================================
-     */
-    // Mouse Events
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
+        const curX = first.x + (last.x - first.x) * state.winLineProgress;
+        const curY = first.y + (last.y - first.y) * state.winLineProgress;
 
-    canvas.addEventListener('mousedown', e => {
-      sound.init();
-      // Right click or middle click or spacebar -> Pan
-      if (e.button === 2 || e.button === 1) {
-        state.pointer.isPanning = true;
-        state.pointer.lastX = e.clientX;
-        state.pointer.lastY = e.clientY;
-        canvas.classList.add('panning');
-        return;
+        const beamColor = state.winner === P1 ? COLORS.p1 : COLORS.p2;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // Outer neon aura
+        ctx.beginPath();
+        ctx.moveTo(first.x, first.y);
+        ctx.lineTo(curX, curY);
+        ctx.strokeStyle = beamColor;
+        ctx.lineWidth = 10;
+        ctx.shadowColor = beamColor;
+        ctx.shadowBlur = 22;
+        ctx.stroke();
+
+        // White-hot inner core
+        ctx.beginPath();
+        ctx.moveTo(first.x, first.y);
+        ctx.lineTo(curX, curY);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+
+        ctx.restore();
       }
 
-      if (e.button === 0) {
-        const cell = screenToGridCell(e.clientX, e.clientY);
-        if (!cell) {
-          // Clicking outside the grid pans smoothly
-          state.pointer.isPanning = true;
-          state.pointer.lastX = e.clientX;
-          state.pointer.lastY = e.clientY;
-          canvas.classList.add('panning');
-          return;
+      /* ==========================================================================
+         ANIMATION LOOP & PHYSICS UPDATE
+         ========================================================================== */
+      let lastTimestamp = 0;
+
+      function updatePhysics(dt) {
+        state.pulsePhase += dt;
+
+        // Gravity-accelerated disc drop with realistic bounce
+        if (state.fallingDisc) {
+          const fd = state.fallingDisc;
+          const targetCenter = getCellCenter(fd.targetRow, fd.col);
+          const gravity = 2850; // px/s^2
+          const restitution = 0.34; // bounce elasticity
+
+          fd.vy += gravity * dt;
+          fd.y += fd.vy * dt;
+
+          if (fd.y >= targetCenter.y) {
+            fd.y = targetCenter.y;
+
+            if (fd.bounces === 0) {
+              sound.playBounce(1.0);
+              spawnImpactSparks(targetCenter.x, targetCenter.y, fd.player);
+            } else if (fd.bounces === 1 && Math.abs(fd.vy) > 140) {
+              sound.playBounce(0.38);
+            }
+
+            if (Math.abs(fd.vy) > 165 && fd.bounces < 2) {
+              fd.vy = -fd.vy * restitution;
+              fd.bounces++;
+            } else {
+              // Settle into slot
+              const callback = fd.onComplete;
+              state.fallingDisc = null;
+              state.animating = false;
+              if (callback) callback();
+            }
+          }
         }
 
-        state.pointer.isDown = true;
-        if (state.bucketMode) {
-          floodFillConnected(cell.row, cell.col);
-        } else {
-          paintSingleCell(cell.row, cell.col, true);
-        }
-      }
-    });
+        // Pop-out shifting discs physics
+        if (state.shiftingDiscs.length > 0) {
+          let allSettled = true;
+          const gravity = 2400;
 
-    window.addEventListener('mousemove', e => {
-      if (state.pointer.isPanning) {
-        const dx = e.clientX - state.pointer.lastX;
-        const dy = e.clientY - state.pointer.lastY;
-        state.camera.x += dx;
-        state.camera.y += dy;
-        state.pointer.lastX = e.clientX;
-        state.pointer.lastY = e.clientY;
-        return;
-      }
+          for (const d of state.shiftingDiscs) {
+            if (d.settled) continue;
+            d.vy += gravity * dt;
+            d.y += d.vy * dt;
 
-      if (state.pointer.isDown && !state.bucketMode) {
-        const cell = screenToGridCell(e.clientX, e.clientY);
-        if (cell) {
-          paintSingleCell(cell.row, cell.col, true);
-        }
-      }
-    });
+            if (d.y >= d.targetY) {
+              d.y = d.targetY;
+              if (Math.abs(d.vy) > 150 && d.bounces < 1) {
+                d.vy = -d.vy * 0.28;
+                d.bounces++;
+                allSettled = false;
+              } else {
+                d.settled = true;
+              }
+            } else {
+              allSettled = false;
+            }
+          }
 
-    window.addEventListener('mouseup', () => {
-      state.pointer.isDown = false;
-      state.pointer.isPanning = false;
-      canvas.classList.remove('panning');
-    });
-
-    // Wheel Zoom
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      zoomAtPoint(factor, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // Touch Events (1-finger paint, 2-finger pinch-to-zoom & pan)
-    function getTouchDistance(t1, t2) {
-      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-    }
-
-    canvas.addEventListener('touchstart', e => {
-      e.preventDefault();
-      sound.init();
-
-      if (e.touches.length === 2) {
-        state.pointer.isDown = false;
-        state.pointer.isPanning = true;
-        state.pointer.pinchDist = getTouchDistance(e.touches[0], e.touches[1]);
-        state.pointer.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        state.pointer.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        return;
-      }
-
-      if (e.touches.length === 1) {
-        const touch = e.touches[0];
-        const cell = screenToGridCell(touch.clientX, touch.clientY);
-        if (!cell) {
-          state.pointer.isPanning = true;
-          state.pointer.lastX = touch.clientX;
-          state.pointer.lastY = touch.clientY;
-          return;
+          if (allSettled) {
+            const onDone = state.onShiftComplete;
+            state.shiftingDiscs = [];
+            state.onShiftComplete = null;
+            state.animating = false;
+            sound.playBounce(0.65);
+            if (onDone) onDone();
+          }
         }
 
-        state.pointer.isDown = true;
-        state.pointer.isPanning = false;
-        if (state.bucketMode) {
-          floodFillConnected(cell.row, cell.col);
-        } else {
-          paintSingleCell(cell.row, cell.col, true);
-        }
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', e => {
-      e.preventDefault();
-
-      if (e.touches.length === 2) {
-        const newDist = getTouchDistance(e.touches[0], e.touches[1]);
-        const newMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const newMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-
-        // Pan by midpoint delta
-        state.camera.x += newMidX - state.pointer.pinchMidX;
-        state.camera.y += newMidY - state.pointer.pinchMidY;
-
-        // Zoom by pinch ratio
-        if (state.pointer.pinchDist > 10) {
-          const factor = newDist / state.pointer.pinchDist;
-          zoomAtPoint(factor, newMidX, newMidY);
+        // Winning laser beam sweep
+        if (state.winningCells.length >= 4 && state.winLineProgress < 1) {
+          state.winLineProgress = Math.min(1, state.winLineProgress + dt * 3.4);
         }
 
-        state.pointer.pinchDist = newDist;
-        state.pointer.pinchMidX = newMidX;
-        state.pointer.pinchMidY = newMidY;
-        return;
-      }
-
-      if (e.touches.length === 1) {
-        const touch = e.touches[0];
-        if (state.pointer.isPanning) {
-          state.camera.x += touch.clientX - state.pointer.lastX;
-          state.camera.y += touch.clientY - state.pointer.lastY;
-          state.pointer.lastX = touch.clientX;
-          state.pointer.lastY = touch.clientY;
-        } else if (state.pointer.isDown && !state.bucketMode) {
-          const cell = screenToGridCell(touch.clientX, touch.clientY);
-          if (cell) {
-            paintSingleCell(cell.row, cell.col, true);
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.vy += 420 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rotation += p.vRot * dt;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
           }
         }
       }
-    }, { passive: false });
 
-    canvas.addEventListener('touchend', e => {
-      if (e.touches.length === 0) {
-        state.pointer.isDown = false;
-        state.pointer.isPanning = false;
+      function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        updatePhysics(dt);
+        renderScene();
+        requestAnimationFrame(gameLoop);
       }
-    });
 
-    /**
-     * ============================================================================
-     * 13. BUTTON BINDINGS & INITIALIZATION
-     * ============================================================================
-     */
-    document.getElementById('btnGallery').addEventListener('click', openGallery);
-    document.getElementById('btnCloseGallery').addEventListener('click', closeGallery);
+      /* ==========================================================================
+         TURN EXECUTION & GAME FLOW
+         ========================================================================== */
+      function executeDrop(col, player) {
+        if (state.gameOver || state.animating) return false;
+        const targetRow = getAvailableRow(state.board, col);
+        if (targetRow === -1) return false;
 
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentGalleryFilter = btn.dataset.filter;
-        document.querySelectorAll('.filter-btn').forEach(b => {
-          b.className = 'filter-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
-        });
-        btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer';
-        renderGallery();
+        state.animating = true;
+        sound.playDrop();
+
+        state.fallingDisc = {
+          col,
+          targetRow,
+          player,
+          y: metrics.headerHeight * 0.5,
+          vy: 80,
+          bounces: 0,
+          onComplete: () => {
+            state.board[targetRow][col] = player;
+            evaluatePostMove(player);
+          }
+        };
+
+        return true;
+      }
+
+      function executePopOut(col, player) {
+        if (state.gameOver || state.animating) return false;
+        if (!canPopOut(state.board, col, player)) return false;
+
+        state.animating = true;
+        sound.playPopOut();
+
+        // Prepare shifting discs above row ROWS - 1
+        const shifting = [];
+        for (let r = ROWS - 2; r >= 0; r--) {
+          if (state.board[r][col] !== EMPTY) {
+            const startCenter = getCellCenter(r, col);
+            const targetCenter = getCellCenter(r + 1, col);
+            shifting.push({
+              col,
+              targetRow: r + 1,
+              player: state.board[r][col],
+              y: startCenter.y,
+              targetY: targetCenter.y,
+              vy: 0,
+              bounces: 0,
+              settled: false
+            });
+          }
+        }
+
+        // Apply logical pop-out immediately so static renderer skips animated cells cleanly
+        state.board = applyPopOutToBoard(state.board, col);
+
+        if (shifting.length === 0) {
+          state.animating = false;
+          evaluatePostMove(player);
+        } else {
+          state.shiftingDiscs = shifting;
+          state.onShiftComplete = () => {
+            evaluatePostMove(player);
+          };
+        }
+
+        return true;
+      }
+
+      function evaluatePostMove(activePlayer) {
+        const opponent = activePlayer === P1 ? P2 : P1;
+        const activeWins = findWinningCells(state.board, activePlayer);
+        const oppWins = findWinningCells(state.board, opponent);
+
+        // Standard Pop-Out rule: if both players get 4-in-a-row simultaneously, the player who popped wins
+        if (activeWins.length >= 4) {
+          finishGame(activePlayer, activeWins);
+          return;
+        }
+        if (oppWins.length >= 4) {
+          finishGame(opponent, oppWins);
+          return;
+        }
+
+        // Check draw (only when no drops AND no pop-outs are available)
+        const hasAnyDrop = !isBoardFull(state.board);
+        const nextPlayer = opponent;
+        let hasAnyPop = false;
+        if (state.popOutEnabled) {
+          for (let c = 0; c < COLS; c++) {
+            if (state.board[ROWS - 1][c] === nextPlayer) {
+              hasAnyPop = true;
+              break;
+            }
+          }
+        }
+
+        if (!hasAnyDrop && !hasAnyPop) {
+          finishGame('draw', []);
+          return;
+        }
+
+        // Advance turn
+        state.currentPlayer = nextPlayer;
+        updateUI();
+
+        // Trigger AI turn if 1P mode and it's P2's turn
+        if (state.mode === '1p' && state.currentPlayer === P2 && !state.gameOver) {
+          state.aiThinking = true;
+          updateUI();
+          const thinkDelay = state.difficulty === 'easy' ? 320 : 440;
+          setTimeout(() => {
+            state.aiThinking = false;
+            if (state.gameOver || state.mode !== '1p' || state.currentPlayer !== P2) return;
+            const aiMove = chooseAIMove();
+            if (aiMove) {
+              if (aiMove.type === 'pop') {
+                executePopOut(aiMove.col, P2);
+              } else {
+                executeDrop(aiMove.col, P2);
+              }
+            }
+          }, thinkDelay);
+        }
+      }
+
+      function finishGame(result, winCells) {
+        state.gameOver = true;
+        state.winner = result;
+        state.winningCells = winCells;
+        state.winLineProgress = 0;
+
+        if (result === P1) {
+          state.scores.p1++;
+          if (state.scores.lastWinner === P1) {
+            state.scores.streak++;
+          } else {
+            state.scores.streak = 1;
+            state.scores.lastWinner = P1;
+          }
+          sound.playWin();
+          spawnConfetti(P1);
+        } else if (result === P2) {
+          state.scores.p2++;
+          if (state.scores.lastWinner === P2) {
+            state.scores.streak++;
+          } else {
+            state.scores.streak = 1;
+            state.scores.lastWinner = P2;
+          }
+          sound.playWin();
+          spawnConfetti(P2);
+        } else {
+          state.scores.draws++;
+          state.scores.streak = 0;
+          state.scores.lastWinner = null;
+          sound.playDraw();
+        }
+
+        saveScores();
+        updateUI();
+      }
+
+      function resetBoard(alternateStarter = false) {
+        if (alternateStarter) {
+          state.startingPlayer = state.startingPlayer === P1 ? P2 : P1;
+        }
+        state.board = Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY));
+        state.currentPlayer = state.startingPlayer;
+        state.gameOver = false;
+        state.winner = null;
+        state.winningCells = [];
+        state.aiThinking = false;
+        state.animating = false;
+        state.fallingDisc = null;
+        state.shiftingDiscs = [];
+        state.particles = [];
+        state.winLineProgress = 0;
+
+        updateUI();
+
+        // If AI starts, trigger its first move
+        if (state.mode === '1p' && state.currentPlayer === P2) {
+          state.aiThinking = true;
+          updateUI();
+          setTimeout(() => {
+            state.aiThinking = false;
+            if (state.gameOver || state.mode !== '1p' || state.currentPlayer !== P2) return;
+            const aiMove = chooseAIMove();
+            if (aiMove) executeDrop(aiMove.col, P2);
+          }, 420);
+        }
+      }
+
+      /* ==========================================================================
+         UI SYNCHRONIZATION
+         ========================================================================== */
+      function updateUI() {
+        const p1Card = document.getElementById('card-p1');
+        const p2Card = document.getElementById('card-p2');
+        const p1Badge = document.getElementById('p1-turn-badge');
+        const p2Badge = document.getElementById('p2-turn-badge');
+        const p2Name = document.getElementById('p2-name');
+        const statusText = document.getElementById('status-text');
+        const newGameLabel = document.getElementById('label-new-game');
+
+        // Player 2 label
+        if (state.mode === '1p') {
+          const diffShort = state.difficulty === 'easy' ? 'Easy' : state.difficulty === 'medium' ? 'Med' : 'Hard';
+          p2Name.textContent = `AI (${diffShort})`;
+        } else {
+          p2Name.textContent = 'Player 2';
+        }
+
+        // Score numbers
+        document.getElementById('score-p1').textContent = state.scores.p1;
+        document.getElementById('score-p2').textContent = state.scores.p2;
+        document.getElementById('score-draws').textContent = state.scores.draws;
+        document.getElementById('score-streak').textContent = state.scores.streak;
+
+        // New Game / Play Again button text
+        newGameLabel.textContent = state.gameOver ? 'Play Again' : 'New Game';
+
+        // Turn & Victory Status Banner
+        if (state.gameOver) {
+          p1Badge.classList.add('hidden');
+          p2Badge.classList.add('hidden');
+
+          if (state.winner === P1) {
+            p1Card.classList.remove('opacity-75');
+            p1Card.classList.add('border-cyan-400', 'shadow-[0_0_24px_rgba(0,245,212,0.28)]');
+            p2Card.classList.add('opacity-60');
+            p2Card.classList.remove('border-rose-400', 'shadow-[0_0_24px_rgba(255,42,109,0.28)]');
+            statusText.textContent = 'PLAYER 1 WINS!';
+            statusText.className = 'font-arcade text-xs sm:text-sm font-extrabold tracking-wide text-cyan-300 leading-snug';
+          } else if (state.winner === P2) {
+            p2Card.classList.remove('opacity-75');
+            p2Card.classList.add('border-rose-400', 'shadow-[0_0_24px_rgba(255,42,109,0.28)]');
+            p1Card.classList.add('opacity-60');
+            p1Card.classList.remove('border-cyan-400', 'shadow-[0_0_24px_rgba(0,245,212,0.28)]');
+            statusText.textContent = state.mode === '1p' ? 'AI WINS!' : 'PLAYER 2 WINS!';
+            statusText.className = 'font-arcade text-xs sm:text-sm font-extrabold tracking-wide text-rose-400 leading-snug';
+          } else {
+            p1Card.classList.remove('opacity-60', 'opacity-75');
+            p2Card.classList.remove('opacity-60', 'opacity-75');
+            statusText.textContent = 'DRAW GAME!';
+            statusText.className = 'font-arcade text-xs sm:text-sm font-extrabold tracking-wide text-amber-300 leading-snug';
+          }
+        } else {
+          // Active Game Turn Highlighting
+          p1Card.classList.remove('opacity-60');
+          p2Card.classList.remove('opacity-60');
+
+          if (state.currentPlayer === P1) {
+            p1Card.classList.remove('opacity-75');
+            p1Card.classList.add('border-cyan-400/60', 'shadow-[0_0_20px_rgba(0,245,212,0.18)]');
+            p2Card.classList.add('opacity-75');
+            p2Card.classList.remove('border-rose-400/60', 'shadow-[0_0_20px_rgba(255,42,109,0.18)]');
+
+            p1Badge.classList.remove('hidden');
+            p2Badge.classList.add('hidden');
+
+            statusText.textContent = "PLAYER 1'S TURN";
+            statusText.className = 'font-arcade text-xs sm:text-sm font-bold tracking-wide text-cyan-300 leading-snug';
+          } else {
+            p2Card.classList.remove('opacity-75');
+            p2Card.classList.add('border-rose-400/60', 'shadow-[0_0_20px_rgba(255,42,109,0.18)]');
+            p1Card.classList.add('opacity-75');
+            p1Card.classList.remove('border-cyan-400/60', 'shadow-[0_0_20px_rgba(0,245,212,0.18)]');
+
+            p2Badge.classList.remove('hidden');
+            p1Badge.classList.add('hidden');
+
+            if (state.mode === '1p') {
+              statusText.textContent = state.aiThinking ? 'AI THINKING...' : "AI'S TURN";
+            } else {
+              statusText.textContent = "PLAYER 2'S TURN";
+            }
+            statusText.className = 'font-arcade text-xs sm:text-sm font-bold tracking-wide text-rose-400 leading-snug';
+          }
+        }
+      }
+
+      /* ==========================================================================
+         INPUT HANDLERS (Mouse, Touch, Keyboard, UI Controls)
+         ========================================================================== */
+      function getPointerBoardCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        const relX = x - metrics.boardX;
+        const col = Math.floor(relX / metrics.cellW);
+        const clampedCol = Math.max(0, Math.min(COLS - 1, col));
+
+        const bottomRowTop = metrics.boardY + (ROWS - 1) * metrics.cellH;
+        const bottomRowBottom = metrics.boardY + metrics.boardH;
+        const isBottomRow = y >= bottomRowTop && y <= bottomRowBottom;
+
+        return { col: clampedCol, isBottomRow };
+      }
+
+      function handleColumnAction(col, isBottomRowClick = false) {
+        if (state.gameOver || state.animating || state.aiThinking) return;
+        if (state.mode === '1p' && state.currentPlayer === P2) return;
+
+        // If Pop-Out is enabled and user clicked their own bottom-row disc, pop it out
+        if (isBottomRowClick && canPopOut(state.board, col, state.currentPlayer)) {
+          executePopOut(col, state.currentPlayer);
+          return;
+        }
+
+        // Otherwise drop into column
+        executeDrop(col, state.currentPlayer);
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const { col, isBottomRow } = getPointerBoardCoords(e.clientX, e.clientY);
+        if (col !== state.hoverCol) {
+          state.hoverCol = col;
+          if (!state.gameOver && !state.animating && !state.aiThinking) {
+            sound.playHover();
+          }
+        }
+        state.hoverBottomRow = isBottomRow;
       });
-    });
 
-    // Zoom Buttons
-    document.getElementById('btnZoomIn').addEventListener('click', () => {
-      const rect = canvasWrapper.getBoundingClientRect();
-      zoomAtPoint(1.25, rect.left + rect.width / 2, rect.top + rect.height / 2);
-    });
-    document.getElementById('btnZoomOut').addEventListener('click', () => {
-      const rect = canvasWrapper.getBoundingClientRect();
-      zoomAtPoint(0.8, rect.left + rect.width / 2, rect.top + rect.height / 2);
-    });
-    document.getElementById('btnZoomFit').addEventListener('click', () => {
-      fitCameraToGrid();
-      showToast('View fitted to screen');
-    });
-    document.getElementById('btnMobileFit').addEventListener('click', () => {
-      fitCameraToGrid();
-      showToast('View fitted to screen');
-    });
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.init();
+        const { col, isBottomRow } = getPointerBoardCoords(e.clientX, e.clientY);
+        state.hoverCol = col;
+        state.hoverBottomRow = isBottomRow;
+        handleColumnAction(col, isBottomRow);
+      });
 
-    // Paint Bucket Toggle
-    const btnBucket = document.getElementById('btnBucket');
-    btnBucket.addEventListener('click', () => {
-      state.bucketMode = !state.bucketMode;
-      if (state.bucketMode) {
-        btnBucket.classList.remove('bg-slate-800', 'border-slate-700/70', 'text-slate-200');
-        btnBucket.classList.add('bg-amber-500/20', 'border-amber-400', 'text-amber-300');
-        showToast('Paint Bucket ON: Tap a region to fill!', 'bg-amber-400');
-      } else {
-        btnBucket.classList.add('bg-slate-800', 'border-slate-700/70', 'text-slate-200');
-        btnBucket.classList.remove('bg-amber-500/20', 'border-amber-400', 'text-amber-300');
-        showToast('Brush Mode ON: Drag to paint', 'bg-indigo-400');
-      }
-    });
+      // Keyboard Controls: Left/Right arrows, Space/Enter to drop, 1-7 direct drop, P to pop-out
+      window.addEventListener('keydown', (e) => {
+        // Ignore if modal is open
+        if (!document.getElementById('rules-modal').classList.contains('hidden') ||
+            !document.getElementById('confirm-modal').classList.contains('hidden')) {
+          if (e.key === 'Escape') {
+            document.getElementById('rules-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.add('hidden');
+          }
+          return;
+        }
 
-    // Hint Button
-    document.getElementById('btnHint').addEventListener('click', triggerHint);
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          state.hoverCol = (state.hoverCol + COLS - 1) % COLS;
+          state.hoverBottomRow = false;
+          sound.playHover();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          state.hoverCol = (state.hoverCol + 1) % COLS;
+          state.hoverBottomRow = false;
+          sound.playHover();
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          if (state.gameOver) {
+            resetBoard(true);
+          } else {
+            handleColumnAction(state.hoverCol, false);
+          }
+        } else if (e.key >= '1' && e.key <= '7') {
+          e.preventDefault();
+          const col = parseInt(e.key, 10) - 1;
+          state.hoverCol = col;
+          state.hoverBottomRow = false;
+          handleColumnAction(col, false);
+        } else if (e.key.toLowerCase() === 'p') {
+          if (canPopOut(state.board, state.hoverCol, state.currentPlayer)) {
+            handleColumnAction(state.hoverCol, true);
+          }
+        }
+      });
 
-    // Strict vs Auto-Pick Toggle
-    document.getElementById('btnMode').addEventListener('click', () => {
-      state.strictMode = !state.strictMode;
-      saveData();
-      updateHeaderAndPaletteUI();
-      showToast(
-        state.strictMode
-          ? 'Strict Mode: Match selected color number'
-          : 'Auto-Pick Mode: Tapping any tile selects its color',
-        state.strictMode ? 'bg-emerald-400' : 'bg-sky-400'
-      );
-    });
+      // Mode Toggle Buttons
+      const btnMode1P = document.getElementById('mode-1p');
+      const btnMode2P = document.getElementById('mode-2p');
+      const diffGroup = document.getElementById('difficulty-group');
 
-    // Sound Mute Toggle
-    function updateSoundIcon() {
-      const onIcon = document.getElementById('iconSoundOn');
-      const offIcon = document.getElementById('iconSoundOff');
-      if (sound.muted) {
-        onIcon.classList.add('hidden');
-        offIcon.classList.remove('hidden');
-      } else {
-        onIcon.classList.remove('hidden');
-        offIcon.classList.add('hidden');
-      }
-    }
+      btnMode1P.addEventListener('click', () => {
+        if (state.mode === '1p') return;
+        state.mode = '1p';
+        btnMode1P.classList.add('pill-active-p1');
+        btnMode1P.classList.remove('text-slate-400');
+        btnMode2P.classList.remove('pill-active-p2');
+        btnMode2P.classList.add('text-slate-400');
+        diffGroup.classList.remove('opacity-40', 'pointer-events-none');
+        state.startingPlayer = P1;
+        resetBoard(false);
+      });
 
-    document.getElementById('btnSound').addEventListener('click', () => {
-      sound.muted = !sound.muted;
-      saveData();
-      updateSoundIcon();
-      if (!sound.muted) sound.playPop();
-    });
+      btnMode2P.addEventListener('click', () => {
+        if (state.mode === '2p') return;
+        state.mode = '2p';
+        btnMode2P.classList.add('pill-active-p2');
+        btnMode2P.classList.remove('text-slate-400');
+        btnMode1P.classList.remove('pill-active-p1');
+        btnMode1P.classList.add('text-slate-400');
+        diffGroup.classList.add('opacity-40', 'pointer-events-none');
+        state.startingPlayer = P1;
+        resetBoard(false);
+      });
 
-    // Custom Confirmation Modal for Reset
-    const confirmModal = document.getElementById('confirmModal');
-    document.getElementById('btnReset').addEventListener('click', () => {
-      confirmModal.classList.remove('hidden');
-      confirmModal.classList.add('flex');
-    });
-    document.getElementById('btnConfirmCancel').addEventListener('click', () => {
-      confirmModal.classList.add('hidden');
-      confirmModal.classList.remove('flex');
-    });
-    document.getElementById('btnConfirmOk').addEventListener('click', () => {
-      confirmModal.classList.add('hidden');
-      confirmModal.classList.remove('flex');
-      const puzzle = getCurrentPuzzle();
-      delete state.progressMap[puzzle.id];
-      loadPuzzle(puzzle.id);
-      showToast('Canvas reset!', 'bg-rose-400');
-    });
+      // Difficulty Buttons
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const diff = btn.dataset.diff;
+          if (!diff || state.difficulty === diff) return;
+          state.difficulty = diff;
 
-    // Celebration & Floating Completed Bar Buttons
-    document.getElementById('btnTimeLapse').addEventListener('click', startTimeLapseReplay);
-    document.getElementById('btnReplayMini').addEventListener('click', startTimeLapseReplay);
-    document.getElementById('btnDownloadPng').addEventListener('click', downloadArtworkPng);
-    document.getElementById('btnDownloadMini').addEventListener('click', downloadArtworkPng);
-    document.getElementById('btnCloseCelebration').addEventListener('click', closeCelebrationModal);
-    document.getElementById('btnNextPuzzle').addEventListener('click', () => {
-      closeCelebrationModal();
-      const all = getAllPuzzles();
-      const idx = all.findIndex(p => p.id === state.currentPuzzleId);
-      const next = all[(idx + 1) % all.length];
-      loadPuzzle(next.id);
-    });
+          document.querySelectorAll('.diff-btn').forEach(b => {
+            b.classList.remove('pill-active-p2');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('pill-active-p2');
+          btn.classList.remove('text-slate-400');
 
-    // Handle Window Resize cleanly
-    window.addEventListener('resize', () => {
-      resizeCanvas();
-      fitCameraToGrid();
-    });
+          state.startingPlayer = P1;
+          resetBoard(false);
+        });
+      });
 
-    // Boot Application
-    window.addEventListener('load', () => {
-      loadSavedData();
-      updateSoundIcon();
-      loadPuzzle(state.currentPuzzleId);
-      requestAnimationFrame(renderCanvas);
-    });
+      // Pop-Out Variant Toggle
+      const btnPopOut = document.getElementById('btn-popout-toggle');
+      const popTrack = document.getElementById('popout-track');
+      const popThumb = document.getElementById('popout-thumb');
+      const popHint = document.getElementById('popout-hint');
+
+      btnPopOut.addEventListener('click', () => {
+        state.popOutEnabled = !state.popOutEnabled;
+        btnPopOut.setAttribute('aria-checked', String(state.popOutEnabled));
+
+        if (state.popOutEnabled) {
+          popTrack.classList.remove('bg-slate-800', 'border-slate-700');
+          popTrack.classList.add('bg-amber-500/30', 'border-amber-400');
+          popThumb.classList.remove('bg-slate-400');
+          popThumb.classList.add('bg-amber-300', 'translate-x-4');
+          popHint.classList.remove('hidden');
+        } else {
+          popTrack.classList.add('bg-slate-800', 'border-slate-700');
+          popTrack.classList.remove('bg-amber-500/30', 'border-amber-400');
+          popThumb.classList.add('bg-slate-400');
+          popThumb.classList.remove('bg-amber-300', 'translate-x-4');
+          popHint.classList.add('hidden');
+        }
+
+        resetBoard(false);
+      });
+
+      // Mute / Unmute Button
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        const isMuted = sound.toggleMute();
+        document.getElementById('icon-sound-on').classList.toggle('hidden', isMuted);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', !isMuted);
+      });
+
+      // New Game / Play Again Button
+      document.getElementById('btn-new-game').addEventListener('click', () => {
+        resetBoard(state.gameOver);
+      });
+
+      // Reset Scores Modal Flow
+      const confirmModal = document.getElementById('confirm-modal');
+      document.getElementById('btn-reset-scores').addEventListener('click', () => {
+        confirmModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state.scores = { p1: 0, p2: 0, draws: 0, streak: 0, lastWinner: null };
+        saveScores();
+        updateUI();
+        confirmModal.classList.add('hidden');
+      });
+
+      // Rules Modal Flow
+      const rulesModal = document.getElementById('rules-modal');
+      document.getElementById('btn-rules').addEventListener('click', () => {
+        rulesModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-rules').addEventListener('click', () => {
+        rulesModal.classList.add('hidden');
+      });
+      document.getElementById('btn-got-it').addEventListener('click', () => {
+        rulesModal.classList.add('hidden');
+      });
+      rulesModal.addEventListener('click', (e) => {
+        if (e.target === rulesModal) rulesModal.classList.add('hidden');
+      });
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) confirmModal.classList.add('hidden');
+      });
+
+      /* ==========================================================================
+         INITIALIZATION
+         ========================================================================== */
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = () => {
+        loadScores();
+        resizeCanvas();
+        updateUI();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
   </script>
 </body>
 </html>
