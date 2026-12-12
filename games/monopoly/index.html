@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capital City: Property Tycoon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --felt-bg: #113a2b;
+      --felt-light: #194d3a;
+      --board-cream: #f4f1ea;
+      --board-border: #1e293b;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Classic 11x11 Monopoly Board Grid */
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;
+      grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: min(86vh, 840px);
+      background: var(--felt-bg);
+      border: 4px solid #0f172a;
+      border-radius: 10px;
+      box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.75), inset 0 0 45px rgba(0,0,0,0.45);
+      position: relative;
+    }
+
+    .board-tile {
+      background-color: var(--board-cream);
+      border: 1px solid #334155;
+      color: #0f172a;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .board-tile:hover {
+      filter: brightness(0.95);
+      z-index: 15;
+    }
+    .board-tile.mortgaged {
+      background-color: #cbd5e1;
+      opacity: 0.85;
+    }
+    .board-tile.mortgaged::after {
+      content: 'MORTGAGED';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.55);
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 7px;
+      letter-spacing: 0.06em;
+      transform: rotate(-28deg);
+      pointer-events: none;
+    }
+
+    /* Center Felt Area */
+    .board-center {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      background: radial-gradient(circle at center, #1b5640 0%, #0f3628 100%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border: 2px solid #0f172a;
+      overflow: hidden;
+    }
+
+    /* Color Bars depending on side */
+    .side-bottom .color-bar { height: 22%; width: 100%; border-bottom: 1.5px solid #1e293b; }
+    .side-top .color-bar { height: 22%; width: 100%; border-top: 1.5px solid #1e293b; order: 3; }
+    .side-left { flex-direction: row; }
+    .side-left .color-bar { width: 22%; height: 100%; border-left: 1.5px solid #1e293b; order: 3; }
+    .side-right { flex-direction: row; }
+    .side-right .color-bar { width: 22%; height: 100%; border-right: 1.5px solid #1e293b; order: 1; }
+
+    /* Building indicators inside color bar */
+    .buildings-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5px;
+      width: 100%;
+      height: 100%;
+      padding: 1px;
+    }
+    .side-left .buildings-wrap, .side-right .buildings-wrap {
+      flex-direction: column;
+    }
+    .house-pip {
+      width: 7px;
+      height: 7px;
+      background: #16a34a;
+      border: 1px solid #052e16;
+      border-radius: 1.5px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.4);
+    }
+    .hotel-pip {
+      width: 14px;
+      height: 8px;
+      background: #dc2626;
+      border: 1px solid #450a0a;
+      border-radius: 2px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+    .side-left .hotel-pip, .side-right .hotel-pip {
+      width: 8px;
+      height: 14px;
+    }
+
+    /* Owner indicator strip */
+    .owner-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+      z-index: 6;
+    }
+    .side-bottom .owner-dot { bottom: 2px; right: 2px; }
+    .side-top .owner-dot { top: 2px; right: 2px; }
+    .side-left .owner-dot { top: 2px; left: 2px; }
+    .side-right .owner-dot { top: 2px; right: 2px; }
+
+    /* Player Tokens on Board */
+    .tokens-container {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .player-token {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.65);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .player-token.active-hop {
+      transform: scale(1.38) translateY(-5px);
+      z-index: 30;
+    }
+
+    /* 3D Dice Styling */
+    .die-cube {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      border-radius: 9px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.45), inset 0 -2px 4px rgba(0,0,0,0.15), inset 0 2px 3px #ffffff;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 6px;
+      gap: 2px;
+      border: 1px solid #cbd5e1;
+    }
+    .die-rolling {
+      animation: diceShake 0.42s ease-in-out infinite;
+    }
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1.06); }
+      25% { transform: rotate(-16deg) scale(1.12) translateY(-4px); }
+      50% { transform: rotate(14deg) scale(1.08); }
+      75% { transform: rotate(-10deg) scale(1.12) translateY(-3px); }
+      100% { transform: rotate(0deg) scale(1.06); }
+    }
+    .pip {
+      width: 7px;
+      height: 7px;
+      background: #0f172a;
+      border-radius: 50%;
+      align-self: center;
+      justify-self: center;
+      box-shadow: inset 0 1px 1px rgba(0,0,0,0.6);
+    }
+    .pip.red {
+      background: #dc2626;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Responsive Typography inside tiny tiles */
+    .tile-title {
+      font-size: clamp(6.5px, 0.72vw, 9.5px);
+      line-height: 1.08;
+      font-weight: 700;
+      text-align: center;
+      padding: 1px 2px;
+      word-break: break-word;
+    }
+    .tile-price {
+      font-size: clamp(6.5px, 0.68vw, 9px);
+      font-weight: 600;
+      text-align: center;
+      color: #334155;
+      padding-bottom: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40 backdrop-blur">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg border border-emerald-300/30 text-xl">
+        🏙️
+      </div>
+      <div>
+        <h1 class="font-display font-black text-base sm:text-lg tracking-wide text-amber-300 leading-none">
+          CAPITAL CITY
+        </h1>
+        <p class="text-[10px] sm:text-xs font-semibold tracking-widest uppercase text-emerald-400">
+          Property Tycoon
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-rules" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+        📖 Rules
+      </button>
+      <button id="btn-sound" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+        🔊 SFX On
+      </button>
+      <button id="btn-new-game" class="px-3 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold shadow transition">
+        New Game
+      </button>
+    </div>
+  </header>
+
+  <!-- SETUP MODAL / SCREEN -->
+  <div id="setup-screen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-auto">
+      <div class="text-center mb-5">
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold tracking-wider uppercase mb-2">
+          Classic Real Estate Trading
+        </span>
+        <h2 class="font-display text-2xl sm:text-4xl font-black text-amber-300">
+          Capital City: Property Tycoon
+        </h2>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">
+          Acquire neighborhoods, build skylines, negotiate trades, and bankrupt your rivals.
+        </p>
+      </div>
+
+      <!-- Resume Saved Game Banner (shown if localStorage save exists) -->
+      <div id="resume-banner" class="hidden mb-5 p-3.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-bold text-emerald-300">Saved Empire Found!</p>
+          <p id="resume-info" class="text-xs text-slate-300">Continue your previous session right where you left off.</p>
+        </div>
+        <button id="btn-resume-save" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg transition">
+          ▶ Resume Saved Game
+        </button>
+      </div>
+
+      <!-- Game Settings Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <div class="bg-slate-800/70 p-3 rounded-xl border border-slate-700">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Players</label>
+          <div class="grid grid-cols-3 gap-1.5" id="player-count-selector">
+            <button data-count="2" class="count-btn py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600">2P</button>
+            <button data-count="3" class="count-btn py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600">3P</button>
+            <button data-count="4" class="count-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">4P</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/70 p-3 rounded-xl border border-slate-700">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Starting Capital</label>
+          <select id="starting-cash-select" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-amber-400">
+            <option value="1500">$1,500 (Standard)</option>
+            <option value="2000">$2,000 (Fast Tycoon)</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-800/70 p-3 rounded-xl border border-slate-700 flex flex-col justify-between">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">House Rule</label>
+          <label class="flex items-center gap-2 cursor-pointer mt-auto">
+            <input id="jackpot-rule-checkbox" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded" />
+            <span class="text-xs font-semibold text-slate-200">Free Parking Jackpot</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Player Slots Configuration -->
+      <div class="space-y-2.5 mb-6" id="player-setup-rows"></div>
+
+      <button id="btn-start-game" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-base tracking-wide shadow-xl transition transform active:scale-[0.99]">
+        🎲 LAUNCH CAPITAL CITY
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN GAME ARENA -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-2 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT SIDEBAR: PLAYERS & PROPERTY PORTFOLIO (3 cols on lg) -->
+    <section class="lg:col-span-3 space-y-3 order-2 lg:order-1">
+      <!-- Player Standings -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Tycoon Standings</h2>
+          <span id="turn-counter-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300">Turn 1</span>
+        </div>
+        <div id="players-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Quick Portfolio & Deed Inspector -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Deed Inspector</h2>
+          <span class="text-[10px] text-slate-500">Click any board space</span>
+        </div>
+        <div id="deed-inspector" class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 min-h-[210px] flex flex-col justify-center">
+          <p class="text-center text-slate-500">Select or hover over any property on the board to inspect rent tiers, mortgage value, and owner.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: 40-SPACE BOARD (6 cols on lg) -->
+    <section class="lg:col-span-6 flex flex-col items-center justify-center order-1 lg:order-2">
+      <div id="board-grid" class="board-grid">
+        <!-- Center Felt Table Hub -->
+        <div class="board-center rounded-sm">
+          <!-- Top Card Decks Row -->
+          <div class="w-full flex items-center justify-between gap-2 px-1">
+            <!-- Civic Fund Deck -->
+            <div class="flex-1 bg-sky-900/75 border-2 border-sky-400/50 rounded-lg p-1.5 sm:p-2 text-center shadow-lg transform -rotate-2">
+              <div class="text-base sm:text-xl">🏛️</div>
+              <div class="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-sky-200">Civic Fund</div>
+              <div class="text-[8px] sm:text-[10px] text-sky-300/80" id="civic-deck-count">16 Cards</div>
+            </div>
+
+            <!-- Free Parking Jackpot Display -->
+            <div id="jackpot-center-box" class="px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-amber-400/40 text-center shadow-inner">
+              <div class="text-[8px] sm:text-[10px] uppercase tracking-wider font-bold text-amber-300/90">🅿️ Jackpot Pool</div>
+              <div id="jackpot-amount" class="text-xs sm:text-base font-black text-amber-400">$500</div>
+            </div>
+
+            <!-- Fortune Deck -->
+            <div class="flex-1 bg-amber-900/75 border-2 border-amber-400/50 rounded-lg p-1.5 sm:p-2 text-center shadow-lg transform rotate-2">
+              <div class="text-base sm:text-xl">❓</div>
+              <div class="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-amber-200">Fortune</div>
+              <div class="text-[8px] sm:text-[10px] text-amber-300/80" id="fortune-deck-count">16 Cards</div>
+            </div>
+          </div>
+
+          <!-- Center Title & Dice Arena -->
+          <div class="flex flex-col items-center justify-center my-auto text-center px-2">
+            <div class="px-3 py-1 rounded-md bg-rose-700/90 border-2 border-amber-300/80 shadow-xl mb-2">
+              <h2 class="font-display font-black text-sm sm:text-xl md:text-2xl tracking-widest text-white drop-shadow">
+                CAPITAL CITY
+              </h2>
+            </div>
+
+            <!-- 3D Dice Display -->
+            <div class="flex items-center gap-3 my-1.5">
+              <div id="die-1" class="die-cube"></div>
+              <div id="die-2" class="die-cube"></div>
+            </div>
+            <div id="dice-status-text" class="text-[11px] sm:text-xs font-bold text-emerald-200 h-4">
+              Ready to roll!
+            </div>
+          </div>
+
+          <!-- Current Turn Banner inside Board -->
+          <div id="board-turn-banner" class="w-full bg-slate-950/85 border border-slate-700/80 rounded-lg px-3 py-1.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 truncate">
+              <span id="active-player-token" class="text-base">🎩</span>
+              <span id="active-player-name" class="text-xs sm:text-sm font-extrabold text-white truncate">Player 1</span>
+              <span id="active-player-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">YOUR TURN</span>
+            </div>
+            <span id="active-player-cash" class="text-xs sm:text-sm font-black text-amber-300">$1,500</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: ACTION CONSOLE & LIVE LOG (3 cols on lg) -->
+    <section class="lg:col-span-3 space-y-3 order-3">
+      <!-- Primary Action Console -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">Command Console</h2>
+
+        <!-- Contextual Prompt Box -->
+        <div id="action-prompt" class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-3 text-xs text-slate-200 leading-relaxed">
+          Welcome to Capital City! Roll the dice to start your turn.
+        </div>
+
+        <!-- Dynamic Action Buttons -->
+        <div id="primary-actions" class="grid grid-cols-2 gap-2 mb-2.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Empire Management Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+          <button id="btn-open-manage" class="py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+            🏗️ Build / Manage
+          </button>
+          <button id="btn-open-trade" class="py-2 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+            🤝 Trade Deal
+          </button>
+        </div>
+      </div>
+
+      <!-- Live City Ticker / Log -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl flex flex-col h-[310px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">City Ticker Log</h2>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        </div>
+        <div id="game-log" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CARD DRAW (FORTUNE / CIVIC FUND) -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="card-modal-box" class="max-w-sm w-full rounded-2xl p-6 text-center shadow-2xl border-4 transform transition-all">
+      <div id="card-modal-icon" class="text-4xl mb-2">❓</div>
+      <div id="card-modal-deck" class="text-xs font-black uppercase tracking-widest mb-3">FORTUNE CARD</div>
+      <p id="card-modal-text" class="text-base font-bold leading-snug mb-5"></p>
+      <button id="btn-card-ok" class="w-full py-2.5 rounded-xl font-extrabold text-sm shadow-lg transition">
+        Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: AUCTION -->
+  <div id="auction-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black uppercase tracking-wider">🔨 Live Property Auction</span>
+        <span id="auction-list-price" class="text-xs text-slate-400 font-semibold">List: $200</span>
+      </div>
+      <div id="auction-property-card" class="mb-4"></div>
+
+      <div class="bg-slate-950 rounded-xl p-3.5 border border-slate-800 text-center mb-4">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Highest Current Bid</div>
+        <div id="auction-high-bid" class="text-3xl font-black text-emerald-400 my-0.5">$10</div>
+        <div id="auction-high-bidder" class="text-xs font-bold text-amber-300">No bids yet</div>
+      </div>
+
+      <div id="auction-turn-controls" class="space-y-2">
+        <p id="auction-active-bidder-prompt" class="text-xs font-bold text-center text-slate-200 mb-2"></p>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-inc="10" class="auction-bid-btn py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">+$10</button>
+          <button data-inc="25" class="auction-bid-btn py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">+$25</button>
+          <button data-inc="50" class="auction-bid-btn py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">+$50</button>
+        </div>
+        <button id="btn-auction-pass" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 font-bold text-xs border border-slate-700 transition">
+          Pass / Drop Out of Auction
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROPERTY MANAGEMENT (BUILD / SELL / MORTGAGE) -->
+  <div id="manage-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-amber-300">🏗️ Real Estate Portfolio</h3>
+          <p id="manage-subtitle" class="text-xs text-slate-400">Build houses/hotels on monopolies or mortgage deeds to raise cash.</p>
+        </div>
+        <button id="btn-close-manage" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="manage-properties-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYER-TO-PLAYER / AI TRADING -->
+  <div id="trade-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-amber-300">🤝 Executive Trade Desk</h3>
+          <p class="text-xs text-slate-400">Propose property, cash, and Get Out of Jail card swaps.</p>
+        </div>
+        <button id="btn-close-trade" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 space-y-4">
+        <div class="flex items-center gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <span class="text-xs font-bold text-slate-400">Trade Partner:</span>
+          <select id="trade-partner-select" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-bold text-white"></select>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Your Offer -->
+          <div class="bg-slate-950/70 border border-emerald-500/30 rounded-xl p-3.5">
+            <h4 id="trade-left-title" class="text-xs font-black uppercase tracking-wider text-emerald-400 mb-2">You Offer</h4>
+            <div class="mb-3">
+              <label class="text-[11px] text-slate-400 block mb-1">Cash Amount ($): <span id="trade-offer-cash-max" class="text-slate-500"></span></label>
+              <input id="trade-offer-cash" type="number" min="0" step="10" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white" />
+            </div>
+            <div id="trade-offer-jail-wrap" class="hidden mb-3">
+              <label class="flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                <input id="trade-offer-jail" type="checkbox" class="accent-amber-500" />
+                Include Get Out of Jail Free Card
+              </label>
+            </div>
+            <div class="text-[11px] font-bold text-slate-400 mb-1.5">Select Properties to Give:</div>
+            <div id="trade-offer-props" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Their Request -->
+          <div class="bg-slate-950/70 border border-amber-500/30 rounded-xl p-3.5">
+            <h4 id="trade-right-title" class="text-xs font-black uppercase tracking-wider text-amber-400 mb-2">You Request</h4>
+            <div class="mb-3">
+              <label class="text-[11px] text-slate-400 block mb-1">Cash Amount ($): <span id="trade-req-cash-max" class="text-slate-500"></span></label>
+              <input id="trade-req-cash" type="number" min="0" step="10" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white" />
+            </div>
+            <div id="trade-req-jail-wrap" class="hidden mb-3">
+              <label class="flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                <input id="trade-req-jail" type="checkbox" class="accent-amber-500" />
+                Request Get Out of Jail Free Card
+              </label>
+            </div>
+            <div class="text-[11px] font-bold text-slate-400 mb-1.5">Select Properties to Receive:</div>
+            <div id="trade-req-props" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <div id="trade-feedback-banner" class="hidden p-3 rounded-xl text-xs font-bold text-center"></div>
+      </div>
+
+      <div class="p-4 border-t border-slate-800 flex justify-end gap-2">
+        <button id="btn-cancel-trade" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Cancel</button>
+        <button id="btn-submit-trade" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg">Propose Deal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INCOMING HUMAN-TO-HUMAN TRADE APPROVAL -->
+  <div id="human-trade-review-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 class="font-display font-bold text-lg text-amber-300 mb-1">🤝 Incoming Trade Offer</h3>
+      <p id="human-trade-subtitle" class="text-xs text-slate-300 mb-4"></p>
+      <div id="human-trade-summary" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2 mb-4"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-reject-human-trade" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Decline</button>
+        <button id="btn-accept-human-trade" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Accept Deal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RULES GUIDE -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-amber-300">📖 Tycoon Rulebook</h3>
+        <button id="btn-close-rules" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto text-xs text-slate-300 space-y-3 leading-relaxed">
+        <p><strong class="text-white">Objective:</strong> Become the wealthiest real estate tycoon in Capital City by buying properties, collecting rent, building houses & hotels, and driving opponents into bankruptcy.</p>
+        <p><strong class="text-amber-300">Movement & Doubles:</strong> Roll 2 dice each turn. Passing or landing on <strong>GO</strong> collects <strong>$200</strong>. Rolling doubles lets you roll again, but <strong>3 consecutive doubles</strong> sends you straight to Jail!</p>
+        <p><strong class="text-emerald-300">Buying & Auctions:</strong> When landing on an unowned property, station, or utility, you may buy it at list price. If you decline, it immediately goes to an open <strong>Auction</strong> starting at $10.</p>
+        <p><strong class="text-sky-300">Monopolies & Building:</strong> Own all properties in a color group to double base unimproved rent and unlock <strong>Houses (1–4)</strong> and <strong>Hotels</strong>. Houses must be built evenly across a color group.</p>
+        <p><strong class="text-rose-300">Jail & Debt:</strong> Escape Jail by paying $50, using a <em>Get Out of Jail Free</em> card, or rolling doubles within 3 turns. If you owe more cash than you have, mortgage properties or sell houses at 50% value—otherwise declare bankruptcy!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VICTORY SCREEN -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl">
+      <div class="text-6xl mb-3">🏆</div>
+      <div class="text-xs font-black uppercase tracking-widest text-amber-400 mb-1">Supreme Property Tycoon</div>
+      <h2 id="winner-name" class="font-display text-3xl font-black text-white mb-2">Player 1 Wins!</h2>
+      <p id="winner-stats" class="text-xs text-slate-300 mb-6"></p>
+      <button id="btn-victory-restart" class="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-xl transition">
+        Play Another Match
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * CAPITAL CITY: PROPERTY TYCOON
+     * Complete single-file implementation with 40-space board, AI opponents,
+     * auctions, monopolies, even-building houses/hotels, trading, and Web Audio SFX.
+     */
+
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO ENGINE (NO EXTERNAL AUDIO FILES)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playTone(freq, type, duration, delay = 0, gainVal = 0.14) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+        gain.gain.setValueAtTime(gainVal, this.ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(this.ctx.currentTime + delay);
+        osc.stop(this.ctx.currentTime + delay + duration);
+      }
+      dice() {
+        for (let i = 0; i < 6; i++) {
+          this.playTone(180 + Math.random() * 240, 'triangle', 0.05, i * 0.055, 0.12);
+        }
+      }
+      hop() {
+        this.playTone(420, 'sine', 0.07, 0, 0.1);
+      }
+      cash() {
+        this.playTone(987.77, 'sine', 0.12, 0, 0.14);
+        this.playTone(1318.51, 'sine', 0.25, 0.09, 0.15);
+      }
+      pay() {
+        this.playTone(340, 'sawtooth', 0.12, 0, 0.1);
+        this.playTone(250, 'sawtooth', 0.2, 0.1, 0.1);
+      }
+      build() {
+        this.playTone(220, 'square', 0.09, 0, 0.12);
+        this.playTone(330, 'square', 0.14, 0.08, 0.12);
+      }
+      siren() {
+        this.playTone(580, 'sawtooth', 0.22, 0, 0.12);
+        this.playTone(420, 'sawtooth', 0.25, 0.22, 0.12);
+        this.playTone(580, 'sawtooth', 0.22, 0.47, 0.12);
+      }
+      card() {
+        this.playTone(523.25, 'triangle', 0.1, 0, 0.12);
+        this.playTone(659.25, 'triangle', 0.14, 0.08, 0.12);
+      }
+      fanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => this.playTone(n, 'triangle', 0.28, idx * 0.12, 0.18));
+      }
+    }
+    const sfx = new SoundEngine();
+
+    // =========================================================================
+    // 2. BOARD DATA & CLASSIC 40-SPACE CONFIGURATION
+    // =========================================================================
+    const COLOR_GROUPS = {
+      brown:    { name: 'Old Town',       hex: '#78350f', text: '#ffffff', houseCost: 50 },
+      lightblue:{ name: 'Harbor Ward',    hex: '#38bdf8', text: '#0f172a', houseCost: 50 },
+      pink:     { name: 'Arts District',  hex: '#ec4899', text: '#ffffff', houseCost: 100 },
+      orange:   { name: 'Market Quarter', hex: '#f97316', text: '#0f172a', houseCost: 100 },
+      red:      { name: 'Midtown',        hex: '#ef4444', text: '#ffffff', houseCost: 150 },
+      yellow:   { name: 'Theater Row',    hex: '#eab308', text: '#0f172a', houseCost: 150 },
+      green:    { name: 'Financial Core', hex: '#16a34a', text: '#ffffff', houseCost: 200 },
+      darkblue: { name: 'Skyline Heights',hex: '#1d4ed8', text: '#ffffff', houseCost: 200 }
+    };
+
+    // Classic 40 spaces ordered clockwise from 0 (GO) to 39
+    const BOARD_SPACES = [
+      { id: 0,  name: 'GO', type: 'go', sub: 'Collect $200' },
+      { id: 1,  name: 'Canal Alley', type: 'property', group: 'brown', price: 60, rent: [2, 10, 30, 90, 160, 250], mortgage: 30 },
+      { id: 2,  name: 'Civic Fund', type: 'civic', sub: 'Draw Card' },
+      { id: 3,  name: 'Brickyard Lane', type: 'property', group: 'brown', price: 60, rent: [4, 20, 60, 180, 320, 450], mortgage: 30 },
+      { id: 4,  name: 'Income Tax', type: 'tax', amount: 200, sub: 'Pay $200' },
+      { id: 5,  name: 'South Metro Terminal', type: 'station', price: 200, mortgage: 100 },
+      { id: 6,  name: 'Pierfront Ave', type: 'property', group: 'lightblue', price: 100, rent: [6, 30, 90, 270, 400, 550], mortgage: 50 },
+      { id: 7,  name: 'Fortune', type: 'fortune', sub: 'Draw Card' },
+      { id: 8,  name: 'Lighthouse Rd', type: 'property', group: 'lightblue', price: 100, rent: [6, 30, 90, 270, 400, 550], mortgage: 50 },
+      { id: 9,  name: 'Harbor Gate', type: 'property', group: 'lightblue', price: 120, rent: [8, 40, 100, 300, 450, 600], mortgage: 60 },
+
+      { id: 10, name: 'Jail / Just Visiting', type: 'jail', sub: 'Visiting' },
+      { id: 11, name: 'Gallery Square', type: 'property', group: 'pink', price: 140, rent: [10, 50, 150, 450, 625, 750], mortgage: 70 },
+      { id: 12, name: 'Electric Grid', type: 'utility', price: 150, mortgage: 75 },
+      { id: 13, name: 'Symphony Row', type: 'property', group: 'pink', price: 140, rent: [10, 50, 150, 450, 625, 750], mortgage: 70 },
+      { id: 14, name: 'Bohemian Blvd', type: 'property', group: 'pink', price: 160, rent: [12, 60, 180, 500, 700, 900], mortgage: 80 },
+      { id: 15, name: 'Westside Rail Hub', type: 'station', price: 200, mortgage: 100 },
+      { id: 16, name: 'Foundry Street', type: 'property', group: 'orange', price: 180, rent: [14, 70, 200, 550, 750, 950], mortgage: 90 },
+      { id: 17, name: 'Civic Fund', type: 'civic', sub: 'Draw Card' },
+      { id: 18, name: 'Granite Terrace', type: 'property', group: 'orange', price: 180, rent: [14, 70, 200, 550, 750, 950], mortgage: 90 },
+      { id: 19, name: 'Grand Bazaar', type: 'property', group: 'orange', price: 200, rent: [16, 80, 220, 600, 800, 1000], mortgage: 100 },
+
+      { id: 20, name: 'Free Parking', type: 'parking', sub: 'Rest Stop' },
+      { id: 21, name: 'Civic Plaza', type: 'property', group: 'red', price: 220, rent: [18, 90, 250, 700, 875, 1050], mortgage: 110 },
+      { id: 22, name: 'Fortune', type: 'fortune', sub: 'Draw Card' },
+      { id: 23, name: 'Liberty Avenue', type: 'property', group: 'red', price: 220, rent: [18, 90, 250, 700, 875, 1050], mortgage: 110 },
+      { id: 24, name: 'Capitol Promenade', type: 'property', group: 'red', price: 240, rent: [20, 100, 300, 750, 925, 1100], mortgage: 120 },
+      { id: 25, name: 'Northgate Station', type: 'station', price: 200, mortgage: 100 },
+      { id: 26, name: 'Marquee Way', type: 'property', group: 'yellow', price: 260, rent: [22, 110, 330, 800, 975, 1150], mortgage: 130 },
+      { id: 27, name: 'Encore Boulevard', type: 'property', group: 'yellow', price: 260, rent: [22, 110, 330, 800, 975, 1150], mortgage: 130 },
+      { id: 28, name: 'Water Works', type: 'utility', price: 150, mortgage: 75 },
+      { id: 29, name: 'Starlight Gardens', type: 'property', group: 'yellow', price: 280, rent: [24, 120, 360, 850, 1025, 1200], mortgage: 140 },
+
+      { id: 30, name: 'Go To Jail', type: 'gotojail', sub: 'Directly to Jail' },
+      { id: 31, name: 'Emerald Park', type: 'property', group: 'green', price: 300, rent: [26, 130, 390, 900, 1100, 1275], mortgage: 150 },
+      { id: 32, name: 'Commerce Tower', type: 'property', group: 'green', price: 300, rent: [26, 130, 390, 900, 1100, 1275], mortgage: 150 },
+      { id: 33, name: 'Civic Fund', type: 'civic', sub: 'Draw Card' },
+      { id: 34, name: 'Bankers Row', type: 'property', group: 'green', price: 320, rent: [28, 150, 450, 1000, 1200, 1400], mortgage: 160 },
+      { id: 35, name: 'Eastbound Express', type: 'station', price: 200, mortgage: 100 },
+      { id: 36, name: 'Fortune', type: 'fortune', sub: 'Draw Card' },
+      { id: 37, name: 'Crown Summit', type: 'property', group: 'darkblue', price: 350, rent: [35, 175, 500, 1100, 1300, 1500], mortgage: 175 },
+      { id: 38, name: 'Luxury Tax', type: 'tax', amount: 100, sub: 'Pay $100' },
+      { id: 39, name: 'Imperial Point', type: 'property', group: 'darkblue', price: 400, rent: [50, 200, 600, 1400, 1700, 2000], mortgage: 200 }
+    ];
+
+    // 16 Fortune Cards
+    const FORTUNE_DECK_TEMPLATE = [
+      { text: 'Advance to GO! Collect $200.', action: 'move_to', target: 0, collectGo: true },
+      { text: 'Advance to Capitol Promenade. If you pass GO, collect $200.', action: 'move_to', target: 24, collectGo: true },
+      { text: 'Advance to Gallery Square. If you pass GO, collect $200.', action: 'move_to', target: 11, collectGo: true },
+      { text: 'Take a trip to South Metro Terminal. If you pass GO, collect $200.', action: 'move_to', target: 5, collectGo: true },
+      { text: 'Advance to the nearest Transit Station. If unowned, you may buy it; if owned, pay double rent!', action: 'nearest_station' },
+      { text: 'Advance to the nearest Transit Station. If unowned, you may buy it; if owned, pay double rent!', action: 'nearest_station' },
+      { text: 'Advance to the nearest Utility. If unowned, you may buy it; if owned, throw dice and pay owner 10x total!', action: 'nearest_utility' },
+      { text: 'Take a walk on Imperial Point! Advance directly to space 39.', action: 'move_to', target: 39, collectGo: true },
+      { text: 'Bank pays you a quarterly dividend of $50.', action: 'cash', amount: 50 },
+      { text: 'Get Out of Jail Free! Keep this card until needed or trade it.', action: 'jail_card' },
+      { text: 'Go Back 3 Spaces.', action: 'move_rel', delta: -3 },
+      { text: 'Go directly to Jail! Do not pass GO, do not collect $200.', action: 'go_jail' },
+      { text: 'Make general repairs on all your buildings: Pay $25 per House and $100 per Hotel.', action: 'repairs', house: 25, hotel: 100 },
+      { text: 'Speeding fine! Pay $15 into the Civic Pool.', action: 'pay_pool', amount: 15 },
+      { text: 'You have been elected Chairman of the Board. Pay each rival player $50.', action: 'pay_each', amount: 50 },
+      { text: 'Your real estate investment trust matures! Collect $150.', action: 'cash', amount: 150 }
+    ];
+
+    // 16 Civic Fund Cards
+    const CIVIC_DECK_TEMPLATE = [
+      { text: 'Advance to GO! Collect $200.', action: 'move_to', target: 0, collectGo: true },
+      { text: 'Bank error in your favor! Collect $200.', action: 'cash', amount: 200 },
+      { text: 'Emergency clinic fee. Pay $50.', action: 'pay_pool', amount: 50 },
+      { text: 'From sale of municipal bonds, you get $50.', action: 'cash', amount: 50 },
+      { text: 'Get Out of Jail Free! Keep this card until needed or trade it.', action: 'jail_card' },
+      { text: 'Go directly to Jail! Do not pass GO, do not collect $200.', action: 'go_jail' },
+      { text: 'Grand Opera Gala Night! Collect $50 from every player for opening night seats.', action: 'collect_each', amount: 50 },
+      { text: 'Holiday Trust Fund matures! Receive $100.', action: 'cash', amount: 100 },
+      { text: 'Income tax refund! Collect $20.', action: 'cash', amount: 20 },
+      { text: 'It is your birthday! Collect $10 from every player.', action: 'collect_each', amount: 10 },
+      { text: 'Life insurance dividend matures. Collect $100.', action: 'cash', amount: 100 },
+      { text: 'City hospital fees. Pay $100.', action: 'pay_pool', amount: 100 },
+      { text: 'University endowment contribution. Pay $50.', action: 'pay_pool', amount: 50 },
+      { text: 'Receive $25 consultancy fee.', action: 'cash', amount: 25 },
+      { text: 'You are assessed for street repairs: Pay $40 per House and $115 per Hotel.', action: 'repairs', house: 40, hotel: 115 },
+      { text: 'You won second prize in an architecture contest! Collect $10.', action: 'cash', amount: 10 }
+    ];
+
+    const TOKENS = [
+      { id: 'hat', icon: '🎩', label: 'Top Hat', color: '#3b82f6' },
+      { id: 'car', icon: '🏎️', label: 'Roadster', color: '#ef4444' },
+      { id: 'ship', icon: '🚢', label: 'Battleship', color: '#10b981' },
+      { id: 'dog', icon: '🐕', label: 'Scottie Dog', color: '#f59e0b' },
+      { id: 'rocket', icon: '🚀', label: 'Rocket', color: '#a855f7' },
+      { id: 'anchor', icon: '⚓', label: 'Anchor', color: '#06b6d4' }
+    ];
+
+    const SAVE_KEY = 'capital_city_tycoon_save_v1';
+
+    // =========================================================================
+    // 3. GAME STATE & SETUP CONFIGURATION
+    // =========================================================================
+    let setupConfig = {
+      playerCount: 4,
+      startingCash: 1500,
+      freeParkingJackpot: true,
+      slots: [
+        { name: 'Tycoon Alex', type: 'human', tokenIdx: 0 },
+        { name: 'Baroness Ada (AI)', type: 'ai', tokenIdx: 1 },
+        { name: 'Mogul Vance (AI)', type: 'ai', tokenIdx: 2 },
+        { name: 'Duchess Cleo (AI)', type: 'ai', tokenIdx: 3 }
+      ]
+    };
+
+    let state = null;
+    let selectedTileId = 1;
+    let pendingCardCallback = null;
+    let pendingHumanTrade = null;
+
+    function createInitialState() {
+      const players = [];
+      for (let i = 0; i < setupConfig.playerCount; i++) {
+        const slot = setupConfig.slots[i];
+        const tok = TOKENS[slot.tokenIdx];
+        players.push({
+          id: i,
+          name: slot.name.trim() || `Player ${i + 1}`,
+          isAI: slot.type === 'ai',
+          token: tok.icon,
+          tokenLabel: tok.label,
+          color: tok.color,
+          cash: Number(setupConfig.startingCash),
+          pos: 0,
+          inJail: false,
+          jailTurns: 0,
+          jailCards: 0,
+          bankrupt: false
+        });
+      }
+
+      // Property state keyed by space id
+      const properties = {};
+      BOARD_SPACES.forEach(sp => {
+        if (sp.type === 'property' || sp.type === 'station' || sp.type === 'utility') {
+          properties[sp.id] = {
+            ownerId: null,
+            houses: 0, // 0..4 houses, 5 = hotel
+            mortgaged: false
+          };
+        }
+      });
+
+      return {
+        players,
+        properties,
+        currentPlayerIdx: 0,
+        turnNumber: 1,
+        doublesCount: 0,
+        lastDice: [1, 1],
+        phase: 'ROLL', // ROLL, MOVING, LANDED_DECISION, END_TURN, DEBT_RESOLUTION, AUCTION, GAME_OVER
+        freeParkingJackpot: setupConfig.freeParkingJackpot,
+        jackpotPool: setupConfig.freeParkingJackpot ? 500 : 0,
+        fortuneDeck: shuffleArray(FORTUNE_DECK_TEMPLATE.map((c, idx) => ({ ...c, uid: idx }))),
+        civicDeck: shuffleArray(CIVIC_DECK_TEMPLATE.map((c, idx) => ({ ...c, uid: idx }))),
+        debt: null, // { debtorId, creditorId (null = bank), amount, reason, onPaidAction }
+        auction: null, // { spaceId, highBid, highBidderId, activeBidders: [], turnIdx }
+        logs: []
+      };
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function saveGame() {
+      if (!state || state.phase === 'GAME_OVER' || state.phase === 'MOVING') return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================================
+    // 4. HELPER QUERIES & FINANCIAL CALCULATIONS
+    // =========================================================================
+    function getCurrentPlayer() {
+      return state.players[state.currentPlayerIdx];
+    }
+
+    function getActivePlayers() {
+      return state.players.filter(p => !p.bankrupt);
+    }
+
+    function getGroupSpaces(group) {
+      return BOARD_SPACES.filter(s => s.group === group);
+    }
+
+    function hasFullMonopoly(playerId, group) {
+      if (!group) return false;
+      const groupSpaces = getGroupSpaces(group);
+      return groupSpaces.every(sp => {
+        const prop = state.properties[sp.id];
+        return prop && prop.ownerId === playerId && !prop.mortgaged;
+      });
+    }
+
+    function ownsAllInGroup(playerId, group) {
+      if (!group) return false;
+      return getGroupSpaces(group).every(sp => state.properties[sp.id]?.ownerId === playerId);
+    }
+
+    function countStationsOwned(playerId) {
+      return [5, 15, 25, 35].filter(id => state.properties[id]?.ownerId === playerId && !state.properties[id]?.mortgaged).length;
+    }
+
+    function countUtilitiesOwned(playerId) {
+      return [12, 28].filter(id => state.properties[id]?.ownerId === playerId && !state.properties[id]?.mortgaged).length;
+    }
+
+    function calculateRent(spaceId, diceTotal = 7, forceMultiplier = 1) {
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      if (!prop || prop.ownerId === null || prop.mortgaged) return 0;
+
+      if (sp.type === 'property') {
+        if (prop.houses === 0) {
+          const base = sp.rent[0];
+          const mono = hasFullMonopoly(prop.ownerId, sp.group);
+          return (mono ? base * 2 : base) * forceMultiplier;
+        }
+        return sp.rent[prop.houses] * forceMultiplier;
+      }
+
+      if (sp.type === 'station') {
+        const count = countStationsOwned(prop.ownerId);
+        const table = [0, 25, 50, 100, 200];
+        return (table[count] || 25) * forceMultiplier;
+      }
+
+      if (sp.type === 'utility') {
+        const count = countUtilitiesOwned(prop.ownerId);
+        if (forceMultiplier > 1) return diceTotal * 10;
+        return diceTotal * (count >= 2 ? 10 : 4);
+      }
+      return 0;
+    }
+
+    function calculateNetWorth(playerId) {
+      const p = state.players[playerId];
+      if (!p || p.bankrupt) return 0;
+      let total = p.cash;
+      Object.entries(state.properties).forEach(([idStr, prop]) => {
+        if (prop.ownerId === playerId) {
+          const sp = BOARD_SPACES[Number(idStr)];
+          total += prop.mortgaged ? sp.mortgage : sp.price;
+          if (sp.type === 'property' && prop.houses > 0) {
+            total += prop.houses * COLOR_GROUPS[sp.group].houseCost;
+          }
+        }
+      });
+      return total;
+    }
+
+    function addLog(msg, badge = '') {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.logs.unshift({ msg, badge, time });
+      if (state.logs.length > 75) state.logs.pop();
+      renderLog();
+    }
+
+    // =========================================================================
+    // 5. BOARD GRID RENDERING & 3D DICE
+    // =========================================================================
+    function getGridCoords(spaceId) {
+      // Bottom row: 0 (bottom-right: col 11, row 11) -> 10 (bottom-left: col 1, row 11)
+      if (spaceId >= 0 && spaceId <= 10) {
+        return { col: 11 - spaceId, row: 11, side: 'bottom' };
+      }
+      // Left col: 11 (col 1, row 10) -> 20 (top-left: col 1, row 1)
+      if (spaceId >= 11 && spaceId <= 20) {
+        return { col: 1, row: 11 - (spaceId - 10), side: 'left' };
+      }
+      // Top row: 21 (col 2, row 1) -> 30 (top-right: col 11, row 1)
+      if (spaceId >= 21 && spaceId <= 30) {
+        return { col: 1 + (spaceId - 20), row: 1, side: 'top' };
+      }
+      // Right col: 31 (col 11, row 2) -> 39 (col 11, row 10)
+      return { col: 11, row: 1 + (spaceId - 30), side: 'right' };
+    }
+
+    function buildBoardDOM() {
+      const grid = document.getElementById('board-grid');
+      // Remove existing tiles if rebuilding
+      grid.querySelectorAll('.board-tile').forEach(el => el.remove());
+
+      BOARD_SPACES.forEach(sp => {
+        const { col, row, side } = getGridCoords(sp.id);
+        const tile = document.createElement('div');
+        tile.id = `tile-${sp.id}`;
+        tile.style.gridColumn = col;
+        tile.style.gridRow = row;
+
+        const isCorner = [0, 10, 20, 30].includes(sp.id);
+        tile.className = `board-tile ${isCorner ? 'p-1 items-center justify-center text-center' : `side-${side}`}`;
+
+        if (isCorner) {
+          let cornerIcon = '🏁';
+          let bgTint = 'bg-amber-50';
+          if (sp.id === 10) { cornerIcon = '⛓️'; bgTint = 'bg-slate-200'; }
+          if (sp.id === 20) { cornerIcon = '🅿️'; bgTint = 'bg-emerald-50'; }
+          if (sp.id === 30) { cornerIcon = '🚓'; bgTint = 'bg-rose-100'; }
+          tile.classList.add(bgTint);
+          tile.innerHTML = `
+            <div class="text-base sm:text-2xl leading-none">${cornerIcon}</div>
+            <div class="font-black text-[8px] sm:text-[10px] uppercase tracking-tight leading-tight mt-0.5">${sp.name}</div>
+            <div class="text-[7px] sm:text-[8.5px] font-semibold text-slate-600">${sp.sub}</div>
+            <div id="tokens-${sp.id}" class="tokens-container"></div>
+          `;
+        } else if (sp.type === 'property') {
+          const grp = COLOR_GROUPS[sp.group];
+          tile.innerHTML = `
+            <div class="color-bar" style="background-color: ${grp.hex};">
+              <div id="buildings-${sp.id}" class="buildings-wrap"></div>
+            </div>
+            <div class="flex-1 flex flex-col justify-between py-0.5 px-0.5 order-2">
+              <div class="tile-title">${sp.name}</div>
+              <div class="tile-price">$${sp.price}</div>
+            </div>
+            <div id="owner-dot-${sp.id}" class="owner-dot hidden"></div>
+            <div id="tokens-${sp.id}" class="tokens-container"></div>
+          `;
+        } else {
+          let icon = '🚆';
+          if (sp.type === 'civic') icon = '🏛️';
+          if (sp.type === 'fortune') icon = '❓';
+          if (sp.type === 'tax') icon = '💸';
+          if (sp.id === 12) icon = '⚡';
+          if (sp.id === 28) icon = '🚰';
+          const priceLabel = sp.price ? `$${sp.price}` : (sp.sub || '');
+          tile.innerHTML = `
+            <div class="flex-1 flex flex-col items-center justify-between py-1 px-0.5">
+              <div class="tile-title">${sp.name}</div>
+              <div class="text-xs sm:text-base leading-none">${icon}</div>
+              <div class="tile-price">${priceLabel}</div>
+            </div>
+            <div id="owner-dot-${sp.id}" class="owner-dot hidden"></div>
+            <div id="tokens-${sp.id}" class="tokens-container"></div>
+          `;
+        }
+
+        tile.addEventListener('click', () => {
+          selectedTileId = sp.id;
+          renderDeedInspector(sp.id);
+        });
+        tile.addEventListener('mouseenter', () => {
+          renderDeedInspector(sp.id);
+        });
+        tile.addEventListener('mouseleave', () => {
+          renderDeedInspector(selectedTileId);
+        });
+
+        grid.appendChild(tile);
+      });
+    }
+
+    function renderDieFace(el, val, rolling = false) {
+      el.className = `die-cube ${rolling ? 'die-rolling' : ''}`;
+      // 3x3 grid indices (0..8) for pips
+      const maps = {
+        1: [4],
+        2: [2, 6],
+        3: [2, 4, 6],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+      };
+      const active = maps[val] || [4];
+      let html = '';
+      for (let i = 0; i < 9; i++) {
+        if (active.includes(i)) {
+          const isAce = val === 1;
+          html += `<span class="pip ${isAce ? 'red' : ''}"></span>`;
+        } else {
+          html += `<span></span>`;
+        }
+      }
+      el.innerHTML = html;
+    }
+
+    function updateBoardVisuals() {
+      // Clear all token containers
+      BOARD_SPACES.forEach(sp => {
+        const tc = document.getElementById(`tokens-${sp.id}`);
+        if (tc) tc.innerHTML = '';
+
+        const prop = state.properties[sp.id];
+        const tileEl = document.getElementById(`tile-${sp.id}`);
+        if (prop && tileEl) {
+          tileEl.classList.toggle('mortgaged', prop.mortgaged);
+          const dot = document.getElementById(`owner-dot-${sp.id}`);
+          if (dot) {
+            if (prop.ownerId !== null) {
+              dot.classList.remove('hidden');
+              dot.style.backgroundColor = state.players[prop.ownerId].color;
+            } else {
+              dot.classList.add('hidden');
+            }
+          }
+          const bWrap = document.getElementById(`buildings-${sp.id}`);
+          if (bWrap) {
+            if (prop.houses === 5) {
+              bWrap.innerHTML = `<span class="hotel-pip" title="Hotel"></span>`;
+            } else if (prop.houses > 0) {
+              bWrap.innerHTML = Array(prop.houses).fill(`<span class="house-pip" title="House"></span>`).join('');
+            } else {
+              bWrap.innerHTML = '';
+            }
+          }
+        }
+      });
+
+      // Place active player tokens
+      state.players.forEach(p => {
+        if (p.bankrupt) return;
+        const tc = document.getElementById(`tokens-${p.pos}`);
+        if (tc) {
+          const badge = document.createElement('div');
+          badge.className = 'player-token';
+          badge.style.backgroundColor = p.color;
+          badge.title = `${p.name}${p.inJail ? ' (In Jail)' : ''}`;
+          badge.textContent = p.token;
+          tc.appendChild(badge);
+        }
+      });
+
+      // Update jackpot display
+      const jpBox = document.getElementById('jackpot-center-box');
+      if (state.freeParkingJackpot) {
+        jpBox.classList.remove('opacity-40');
+        document.getElementById('jackpot-amount').textContent = `$${state.jackpotPool.toLocaleString()}`;
+      } else {
+        jpBox.classList.add('opacity-40');
+        document.getElementById('jackpot-amount').textContent = 'OFF';
+      }
+
+      document.getElementById('fortune-deck-count').textContent = `${state.fortuneDeck.length} Cards`;
+      document.getElementById('civic-deck-count').textContent = `${state.civicDeck.length} Cards`;
+    }
+
+    // =========================================================================
+    // 6. SIDEBAR & INSPECTOR RENDERING
+    // =========================================================================
+    function renderPlayersList() {
+      const container = document.getElementById('players-list');
+      container.innerHTML = '';
+
+      state.players.forEach((p, idx) => {
+        const isTurn = idx === state.currentPlayerIdx && !p.bankrupt;
+        const net = calculateNetWorth(p.id);
+        const propCount = Object.values(state.properties).filter(pr => pr.ownerId === p.id).length;
+
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl border transition ${
+          p.bankrupt
+            ? 'bg-slate-950/50 border-slate-800/60 opacity-45'
+            : isTurn
+              ? 'bg-slate-800/95 border-amber-400 shadow-lg'
+              : 'bg-slate-950/70 border-slate-800'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-sm border border-white/60 shrink-0" style="background:${p.color}">${p.token}</span>
+              <div class="truncate">
+                <div class="text-xs font-extrabold text-white truncate flex items-center gap-1">
+                  ${p.name}
+                  ${p.inJail ? '<span class="text-[9px] px-1 rounded bg-rose-500/30 text-rose-300">JAIL</span>' : ''}
+                  ${p.bankrupt ? '<span class="text-[9px] px-1 rounded bg-slate-700 text-slate-300">OUT</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-400">
+                  Deeds: <strong class="text-slate-200">${propCount}</strong> · Net: <strong class="text-slate-200">$${net.toLocaleString()}</strong>
+                  ${p.jailCards > 0 ? ` · 🎟️×${p.jailCards}` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-black ${p.cash < 100 && !p.bankrupt ? 'text-rose-400' : 'text-emerald-400'}">
+                $${p.cash.toLocaleString()}
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const cur = getCurrentPlayer();
+      document.getElementById('turn-counter-badge').textContent = `Turn ${state.turnNumber}`;
+      document.getElementById('active-player-token').textContent = cur.token;
+      document.getElementById('active-player-name').textContent = cur.name;
+      document.getElementById('active-player-cash').textContent = `$${cur.cash.toLocaleString()}`;
+      const badge = document.getElementById('active-player-badge');
+      badge.textContent = cur.isAI ? 'CPU AI' : 'HUMAN';
+      badge.className = `text-[10px] px-1.5 py-0.5 rounded font-bold ${
+        cur.isAI ? 'bg-purple-500/20 text-purple-300' : 'bg-emerald-500/20 text-emerald-300'
+      }`;
+    }
+
+    function renderDeedInspector(spaceId) {
+      const box = document.getElementById('deed-inspector');
+      const sp = BOARD_SPACES[spaceId];
+      if (!sp) return;
+
+      const prop = state.properties[spaceId];
+      if (!prop) {
+        box.innerHTML = `
+          <div class="text-center space-y-2">
+            <div class="text-xs font-black uppercase tracking-wider text-amber-300">${sp.name}</div>
+            <p class="text-slate-300">${sp.sub || 'Special Board Space'}</p>
+            <p class="text-[11px] text-slate-500">Space #${sp.id} on Capital City Loop</p>
+          </div>
+        `;
+        return;
+      }
+
+      const owner = prop.ownerId !== null ? state.players[prop.ownerId] : null;
+      const ownerHtml = owner
+        ? `<span class="font-bold" style="color:${owner.color}">${owner.token} ${owner.name}</span>`
+        : `<span class="text-emerald-400 font-bold">Available ($${sp.price})</span>`;
+
+      if (sp.type === 'property') {
+        const grp = COLOR_GROUPS[sp.group];
+        box.innerHTML = `
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900">
+            <div class="px-2.5 py-1.5 font-black text-center text-xs uppercase tracking-wide" style="background:${grp.hex}; color:${grp.text}">
+              ${sp.name}
+            </div>
+            <div class="p-2.5 space-y-1 text-[11px]">
+              <div class="flex justify-between"><span>Owner:</span> ${ownerHtml}</div>
+              <div class="flex justify-between text-slate-400"><span>Base Rent:</span> <strong class="text-white">$${sp.rent[0]}</strong></div>
+              <div class="flex justify-between text-slate-400"><span>Monopoly Rent:</span> <strong class="text-amber-300">$${sp.rent[0]*2}</strong></div>
+              <div class="flex justify-between text-slate-400"><span>1 / 2 Houses:</span> <span>$${sp.rent[1]} / $${sp.rent[2]}</span></div>
+              <div class="flex justify-between text-slate-400"><span>3 / 4 Houses:</span> <span>$${sp.rent[3]} / $${sp.rent[4]}</span></div>
+              <div class="flex justify-between text-slate-400"><span>Hotel Rent:</span> <strong class="text-rose-400">$${sp.rent[5]}</strong></div>
+              <div class="border-t border-slate-800 pt-1 mt-1 flex justify-between text-slate-400">
+                <span>House Cost: $${grp.houseCost}</span>
+                <span>Mortgage: $${sp.mortgage}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (sp.type === 'station') {
+        box.innerHTML = `
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900 p-2.5 space-y-1.5 text-[11px]">
+            <div class="font-black text-center text-xs text-white border-b border-slate-800 pb-1">🚆 ${sp.name}</div>
+            <div class="flex justify-between"><span>Owner:</span> ${ownerHtml}</div>
+            <div class="flex justify-between text-slate-400"><span>1 Station Owned:</span> <strong class="text-white">$25</strong></div>
+            <div class="flex justify-between text-slate-400"><span>2 Stations Owned:</span> <strong class="text-white">$50</strong></div>
+            <div class="flex justify-between text-slate-400"><span>3 Stations Owned:</span> <strong class="text-white">$100</strong></div>
+            <div class="flex justify-between text-slate-400"><span>4 Stations Owned:</span> <strong class="text-amber-300">$200</strong></div>
+            <div class="border-t border-slate-800 pt-1 flex justify-between text-slate-400">
+              <span>Price: $${sp.price}</span><span>Mortgage: $${sp.mortgage}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-900 p-2.5 space-y-1.5 text-[11px]">
+            <div class="font-black text-center text-xs text-white border-b border-slate-800 pb-1">⚡ ${sp.name}</div>
+            <div class="flex justify-between"><span>Owner:</span> ${ownerHtml}</div>
+            <p class="text-slate-300 leading-snug">If 1 Utility is owned, rent is <strong>4×</strong> dice roll. If both Utilities are owned, rent is <strong>10×</strong> dice roll.</p>
+            <div class="border-t border-slate-800 pt-1 flex justify-between text-slate-400">
+              <span>Price: $${sp.price}</span><span>Mortgage: $${sp.mortgage}</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderLog() {
+      const logEl = document.getElementById('game-log');
+      logEl.innerHTML = state.logs.map(item => `
+        <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-2.5 py-1.5 flex items-start justify-between gap-2">
+          <span class="text-slate-200 leading-snug">${item.msg}</span>
+          <span class="text-[9px] text-slate-500 shrink-0">${item.time}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. TURN ENGINE, DICE, MOVEMENT & LANDING RESOLUTION
+    // =========================================================================
+    function renderActionControls() {
+      const cur = getCurrentPlayer();
+      const promptEl = document.getElementById('action-prompt');
+      const actionsEl = document.getElementById('primary-actions');
+      const btnManage = document.getElementById('btn-open-manage');
+      const btnTrade = document.getElementById('btn-open-trade');
+
+      actionsEl.innerHTML = '';
+
+      // Disable portfolio/trade buttons during animation, auction, or AI turn
+      const humanCanManage = !cur.isAI && ['ROLL', 'END_TURN', 'DEBT_RESOLUTION', 'LANDED_DECISION'].includes(state.phase);
+      btnManage.disabled = !humanCanManage;
+      btnTrade.disabled = !humanCanManage || state.phase === 'DEBT_RESOLUTION';
+
+      if (state.phase === 'GAME_OVER') {
+        promptEl.innerHTML = `<strong class="text-amber-300">Match Completed!</strong>`;
+        return;
+      }
+
+      if (cur.isAI) {
+        promptEl.innerHTML = `<span class="text-purple-300 font-bold">${cur.token} ${cur.name}</span> is thinking...`;
+        return;
+      }
+
+      if (state.phase === 'ROLL') {
+        if (cur.inJail) {
+          promptEl.innerHTML = `You are in <strong>Jail</strong> (Attempt ${cur.jailTurns + 1}/3). Roll doubles to break free, pay $50 bail, or use a card.`;
+          actionsEl.innerHTML = `
+            <button id="act-roll" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg">
+              🎲 Roll for Doubles
+            </button>
+            <button id="act-bail" ${cur.cash < 50 ? 'disabled' : ''} class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs">
+              💵 Pay $50 Bail
+            </button>
+            <button id="act-jailcard" ${cur.jailCards <= 0 ? 'disabled' : ''} class="py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs">
+              🎟️ Use Card (${cur.jailCards})
+            </button>
+          `;
+          document.getElementById('act-roll').onclick = () => handleRollDice();
+          document.getElementById('act-bail').onclick = () => payJailBail(cur);
+          document.getElementById('act-jailcard').onclick = () => useJailCard(cur);
+        } else {
+          promptEl.innerHTML = `<strong>${cur.name}</strong>, roll the dice to advance around Capital City!`;
+          actionsEl.innerHTML = `
+            <button id="act-roll" class="col-span-2 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-sm shadow-lg transition transform active:scale-95">
+              🎲 Roll Dice
+            </button>
+          `;
+          document.getElementById('act-roll').onclick = () => handleRollDice();
+        }
+      } else if (state.phase === 'LANDED_DECISION') {
+        const sp = BOARD_SPACES[cur.pos];
+        const canAfford = cur.cash >= sp.price;
+        promptEl.innerHTML = `You landed on <strong class="text-amber-300">${sp.name}</strong>! Purchase for <strong>$${sp.price}</strong> or send to auction?`;
+        actionsEl.innerHTML = `
+          <button id="act-buy" ${!canAfford ? 'disabled' : ''} class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-black text-xs shadow">
+            💰 Buy ($${sp.price})
+          </button>
+          <button id="act-auction" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow">
+            🔨 Auction
+          </button>
+        `;
+        document.getElementById('act-buy').onclick = () => buyCurrentProperty(cur, sp.id);
+        document.getElementById('act-auction').onclick = () => startAuction(sp.id);
+      } else if (state.phase === 'DEBT_RESOLUTION') {
+        const d = state.debt;
+        const creditorName = d.creditorId !== null ? state.players[d.creditorId].name : 'the Bank / City';
+        promptEl.innerHTML = `<span class="text-rose-400 font-bold">⚠️ Debt Alert!</span> You owe <strong>$${d.amount}</strong> to <strong>${creditorName}</strong> (${d.reason}). Raise cash via Build/Manage or declare bankruptcy.`;
+        const canPayNow = cur.cash >= d.amount;
+        actionsEl.innerHTML = `
+          <button id="act-pay-debt" ${!canPayNow ? 'disabled' : ''} class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-black text-xs">
+            ✅ Pay $${d.amount}
+          </button>
+          <button id="act-bankrupt" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs">
+            🏳️ Declare Bankruptcy
+          </button>
+        `;
+        document.getElementById('act-pay-debt').onclick = () => settleDebt();
+        document.getElementById('act-bankrupt').onclick = () => executeBankruptcy(cur.id, d.creditorId);
+      } else if (state.phase === 'END_TURN') {
+        const rolledDoublesAgain = state.doublesCount > 0 && !cur.inJail;
+        promptEl.innerHTML = rolledDoublesAgain
+          ? `Doubles bonus! Manage your properties or roll again.`
+          : `Turn actions complete. Manage properties, propose trades, or end your turn.`;
+        actionsEl.innerHTML = `
+          <button id="act-end-turn" class="col-span-2 py-2.5 rounded-xl ${rolledDoublesAgain ? 'bg-emerald-500 text-slate-950' : 'bg-sky-500 hover:bg-sky-400 text-slate-950'} font-black text-xs shadow-lg">
+            ${rolledDoublesAgain ? '🎲 Roll Doubles Again' : '⏭️ End Turn'}
+          </button>
+        `;
+        document.getElementById('act-end-turn').onclick = () => {
+          if (rolledDoublesAgain) {
+            state.phase = 'ROLL';
+            renderActionControls();
+          } else {
+            advanceToNextPlayer();
+          }
+        };
+      }
+    }
+
+    function payJailBail(player) {
+      if (player.cash < 50) return;
+      player.cash -= 50;
+      if (state.freeParkingJackpot) state.jackpotPool += 50;
+      player.inJail = false;
+      player.jailTurns = 0;
+      sfx.cash();
+      addLog(`${player.token} ${player.name} paid $50 bail to leave Jail.`);
+      updateAllUI();
+    }
+
+    function useJailCard(player) {
+      if (player.jailCards <= 0) return;
+      player.jailCards -= 1;
+      player.inJail = false;
+      player.jailTurns = 0;
+      sfx.card();
+      addLog(`${player.token} ${player.name} used a Get Out of Jail Free card!`);
+      updateAllUI();
+    }
+
+    async function handleRollDice() {
+      if (state.phase !== 'ROLL') return;
+      const cur = getCurrentPlayer();
+      state.phase = 'MOVING';
+      renderActionControls();
+
+      sfx.dice();
+      const d1El = document.getElementById('die-1');
+      const d2El = document.getElementById('die-2');
+      renderDieFace(d1El, Math.ceil(Math.random() * 6), true);
+      renderDieFace(d2El, Math.ceil(Math.random() * 6), true);
+      document.getElementById('dice-status-text').textContent = 'Rolling...';
+
+      await sleep(460);
+
+      const d1 = Math.ceil(Math.random() * 6);
+      const d2 = Math.ceil(Math.random() * 6);
+      const total = d1 + d2;
+      const isDoubles = d1 === d2;
+      state.lastDice = [d1, d2];
+
+      renderDieFace(d1El, d1, false);
+      renderDieFace(d2El, d2, false);
+      document.getElementById('dice-status-text').textContent = `${d1} + ${d2} = ${total}${isDoubles ? ' (DOUBLES!)' : ''}`;
+
+      // Jail roll handling
+      if (cur.inJail) {
+        if (isDoubles) {
+          cur.inJail = false;
+          cur.jailTurns = 0;
+          state.doublesCount = 0; // Rolling doubles out of jail doesn't grant extra roll
+          addLog(`${cur.token} ${cur.name} rolled doubles (${d1}-${d2}) and escaped Jail!`);
+          await movePlayerSteps(cur, total);
+        } else {
+          cur.jailTurns += 1;
+          addLog(`${cur.token} ${cur.name} failed to roll doubles in Jail (${d1}-${d2}).`);
+          if (cur.jailTurns >= 3) {
+            addLog(`${cur.token} ${cur.name} served 3 turns and must pay $50 bail.`);
+            cur.inJail = false;
+            cur.jailTurns = 0;
+            await chargePlayer(cur, 50, null, 'Mandatory Jail Bail', async () => {
+              await movePlayerSteps(cur, total);
+            });
+          } else {
+            state.phase = 'END_TURN';
+            updateAllUI();
+            triggerAIIfNeeded();
+          }
+        }
+        return;
+      }
+
+      // Normal doubles tracking
+      if (isDoubles) {
+        state.doublesCount += 1;
+        if (state.doublesCount >= 3) {
+          addLog(`🚨 ${cur.token} ${cur.name} rolled 3 consecutive doubles and is sent straight to Jail!`);
+          sendPlayerToJail(cur);
+          return;
+        }
+      } else {
+        state.doublesCount = 0;
+      }
+
+      addLog(`${cur.token} ${cur.name} rolled ${d1} + ${d2} = ${total}${isDoubles ? ' (Doubles!)' : ''}.`);
+      await movePlayerSteps(cur, total);
+    }
+
+    async function movePlayerSteps(player, steps) {
+      const dir = steps >= 0 ? 1 : -1;
+      const count = Math.abs(steps);
+
+      for (let i = 0; i < count; i++) {
+        const nextPos = (player.pos + dir + 40) % 40;
+        if (dir === 1 && nextPos === 0) {
+          player.cash += 200;
+          sfx.cash();
+          addLog(`💵 ${player.token} ${player.name} passed GO and collected $200!`);
+        }
+        player.pos = nextPos;
+        sfx.hop();
+        updateBoardVisuals();
+        renderPlayersList();
+
+        // Hop highlight
+        const tokContainer = document.getElementById(`tokens-${player.pos}`);
+        if (tokContainer && tokContainer.lastChild) {
+          tokContainer.lastChild.classList.add('active-hop');
+        }
+        await sleep(135);
+      }
+
+      selectedTileId = player.pos;
+      renderDeedInspector(player.pos);
+      await resolveLanding(player);
+    }
+
+    async function movePlayerDirectTo(player, targetPos, collectGo = true) {
+      if (collectGo && targetPos < player.pos) {
+        player.cash += 200;
+        sfx.cash();
+        addLog(`💵 ${player.token} ${player.name} passed GO and collected $200!`);
+      }
+      player.pos = targetPos;
+      sfx.hop();
+      updateAllUI();
+      selectedTileId = targetPos;
+      renderDeedInspector(targetPos);
+      await resolveLanding(player);
+    }
+
+    function sendPlayerToJail(player) {
+      sfx.siren();
+      player.pos = 10;
+      player.inJail = true;
+      player.jailTurns = 0;
+      state.doublesCount = 0;
+      state.phase = 'END_TURN';
+      updateAllUI();
+      saveGame();
+      triggerAIIfNeeded();
+    }
+
+    async function resolveLanding(player, rentMultiplier = 1) {
+      const sp = BOARD_SPACES[player.pos];
+
+      if (sp.type === 'go' || sp.type === 'jail') {
+        state.phase = 'END_TURN';
+        updateAllUI();
+        saveGame();
+        triggerAIIfNeeded();
+        return;
+      }
+
+      if (sp.type === 'gotojail') {
+        addLog(`🚓 ${player.token} ${player.name} landed on Go To Jail!`);
+        sendPlayerToJail(player);
+        return;
+      }
+
+      if (sp.type === 'parking') {
+        if (state.freeParkingJackpot && state.jackpotPool > 0) {
+          const won = state.jackpotPool;
+          player.cash += won;
+          state.jackpotPool = 500; // Reset baseline pool
+          sfx.fanfare();
+          addLog(`🎉 ${player.token} ${player.name} hit Free Parking and won the $${won} Jackpot!`);
+        } else {
+          addLog(`${player.token} ${player.name} rested at Free Parking.`);
+        }
+        state.phase = 'END_TURN';
+        updateAllUI();
+        saveGame();
+        triggerAIIfNeeded();
+        return;
+      }
+
+      if (sp.type === 'tax') {
+        addLog(`💸 ${player.token} ${player.name} landed on ${sp.name} ($${sp.amount}).`);
+        await chargePlayer(player, sp.amount, null, sp.name, () => {
+          state.phase = 'END_TURN';
+          updateAllUI();
+          saveGame();
+          triggerAIIfNeeded();
+        });
+        return;
+      }
+
+      if (sp.type === 'fortune' || sp.type === 'civic') {
+        await drawAndExecuteCard(player, sp.type);
+        return;
+      }
+
+      // Property, Station, or Utility
+      const prop = state.properties[sp.id];
+      if (prop.ownerId === null) {
+        state.phase = 'LANDED_DECISION';
+        updateAllUI();
+        saveGame();
+        if (player.isAI) {
+          await sleep(600);
+          aiDecidePurchase(player, sp);
+        }
+        return;
+      }
+
+      if (prop.ownerId === player.id) {
+        addLog(`${player.token} ${player.name} visited their own property, ${sp.name}.`);
+        state.phase = 'END_TURN';
+        updateAllUI();
+        saveGame();
+        triggerAIIfNeeded();
+        return;
+      }
+
+      if (prop.mortgaged) {
+        addLog(`${sp.name} is mortgaged — no rent owed!`);
+        state.phase = 'END_TURN';
+        updateAllUI();
+        saveGame();
+        triggerAIIfNeeded();
+        return;
+      }
+
+      // Owe rent to owner
+      const owner = state.players[prop.ownerId];
+      const diceSum = state.lastDice[0] + state.lastDice[1];
+      const rent = calculateRent(sp.id, diceSum, rentMultiplier);
+      addLog(`🏠 ${player.token} ${player.name} landed on ${sp.name} and owes $${rent} rent to ${owner.name}.`);
+
+      await chargePlayer(player, rent, owner.id, `Rent at ${sp.name}`, () => {
+        state.phase = 'END_TURN';
+        updateAllUI();
+        saveGame();
+        triggerAIIfNeeded();
+      });
+    }
+
+    function buyCurrentProperty(player, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      if (!prop || prop.ownerId !== null || player.cash < sp.price) return;
+
+      player.cash -= sp.price;
+      prop.ownerId = player.id;
+      sfx.cash();
+      addLog(`🏷️ ${player.token} ${player.name} purchased ${sp.name} for $${sp.price}!`);
+      state.phase = 'END_TURN';
+      updateAllUI();
+      saveGame();
+      triggerAIIfNeeded();
+    }
+
+    // =========================================================================
+    // 8. FORTUNE & CIVIC FUND CARD DECKS
+    // =========================================================================
+    async function drawAndExecuteCard(player, deckType) {
+      sfx.card();
+      let deck = deckType === 'fortune' ? state.fortuneDeck : state.civicDeck;
+      if (deck.length === 0) {
+        const template = deckType === 'fortune' ? FORTUNE_DECK_TEMPLATE : CIVIC_DECK_TEMPLATE;
+        deck = shuffleArray(template.map((c, idx) => ({ ...c, uid: idx })));
+        if (deckType === 'fortune') state.fortuneDeck = deck;
+        else state.civicDeck = deck;
+      }
+
+      const card = deck.shift();
+      addLog(`${deckType === 'fortune' ? '❓ Fortune' : '🏛️ Civic Fund'}: "${card.text}"`);
+
+      // Show modal for Human, brief pause for AI
+      if (!player.isAI) {
+        await showCardModal(deckType, card.text);
+      } else {
+        await sleep(750);
+      }
+
+      if (card.action === 'cash') {
+        player.cash += card.amount;
+        sfx.cash();
+        state.phase = 'END_TURN';
+        updateAllUI();
+        triggerAIIfNeeded();
+      } else if (card.action === 'pay_pool') {
+        await chargePlayer(player, card.amount, null, 'Card Fine', () => {
+          state.phase = 'END_TURN';
+          updateAllUI();
+          triggerAIIfNeeded();
+        });
+      } else if (card.action === 'jail_card') {
+        player.jailCards += 1;
+        state.phase = 'END_TURN';
+        updateAllUI();
+        triggerAIIfNeeded();
+      } else if (card.action === 'go_jail') {
+        sendPlayerToJail(player);
+      } else if (card.action === 'move_to') {
+        await movePlayerDirectTo(player, card.target, card.collectGo);
+      } else if (card.action === 'move_rel') {
+        await movePlayerSteps(player, card.delta);
+      } else if (card.action === 'nearest_station') {
+        const stations = [5, 15, 25, 35];
+        const nextSt = stations.find(s => s > player.pos) ?? stations[0];
+        if (nextSt < player.pos) {
+          player.cash += 200;
+          addLog(`💵 ${player.name} passed GO and collected $200!`);
+        }
+        player.pos = nextSt;
+        updateAllUI();
+        await resolveLanding(player, 2); // Double rent on card station advance
+      } else if (card.action === 'nearest_utility') {
+        const utils = [12, 28];
+        const nextUt = utils.find(u => u > player.pos) ?? utils[0];
+        if (nextUt < player.pos) {
+          player.cash += 200;
+          addLog(`💵 ${player.name} passed GO and collected $200!`);
+        }
+        player.pos = nextUt;
+        updateAllUI();
+        await resolveLanding(player, 10); // 10x dice roll on card utility advance
+      } else if (card.action === 'repairs') {
+        let totalRepairs = 0;
+        Object.entries(state.properties).forEach(([idStr, pr]) => {
+          if (pr.ownerId === player.id && pr.houses > 0) {
+            if (pr.houses === 5) totalRepairs += card.hotel;
+            else totalRepairs += pr.houses * card.house;
+          }
+        });
+        if (totalRepairs > 0) {
+          addLog(`🔧 ${player.name} owes $${totalRepairs} in building repairs.`);
+          await chargePlayer(player, totalRepairs, null, 'Building Repairs', () => {
+            state.phase = 'END_TURN';
+            updateAllUI();
+            triggerAIIfNeeded();
+          });
+        } else {
+          addLog(`${player.name} owns no buildings — $0 repairs owed.`);
+          state.phase = 'END_TURN';
+          updateAllUI();
+          triggerAIIfNeeded();
+        }
+      } else if (card.action === 'pay_each') {
+        const rivals = getActivePlayers().filter(p => p.id !== player.id);
+        const total = rivals.length * card.amount;
+        await chargePlayer(player, total, 'ALL_RIVALS', 'Chairman Payout', () => {
+          rivals.forEach(r => { r.cash += card.amount; });
+          state.phase = 'END_TURN';
+          updateAllUI();
+          triggerAIIfNeeded();
+        });
+      } else if (card.action === 'collect_each') {
+        const rivals = getActivePlayers().filter(p => p.id !== player.id);
+        let collected = 0;
+        rivals.forEach(r => {
+          const pay = Math.min(r.cash, card.amount);
+          r.cash -= pay;
+          collected += pay;
+        });
+        player.cash += collected;
+        sfx.cash();
+        state.phase = 'END_TURN';
+        updateAllUI();
+        triggerAIIfNeeded();
+      }
+    }
+
+    function showCardModal(deckType, text) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('card-modal');
+        const box = document.getElementById('card-modal-box');
+        const icon = document.getElementById('card-modal-icon');
+        const label = document.getElementById('card-modal-deck');
+        const txt = document.getElementById('card-modal-text');
+        const btn = document.getElementById('btn-card-ok');
+
+        if (deckType === 'fortune') {
+          box.className = 'max-w-sm w-full rounded-2xl p-6 text-center shadow-2xl border-4 bg-amber-950 border-amber-400 text-amber-50';
+          icon.textContent = '❓';
+          label.textContent = 'FORTUNE CARD';
+          label.className = 'text-xs font-black uppercase tracking-widest mb-3 text-amber-300';
+          btn.className = 'w-full py-2.5 rounded-xl font-extrabold text-sm shadow-lg bg-amber-400 hover:bg-amber-300 text-slate-950';
+        } else {
+          box.className = 'max-w-sm w-full rounded-2xl p-6 text-center shadow-2xl border-4 bg-sky-950 border-sky-400 text-sky-50';
+          icon.textContent = '🏛️';
+          label.textContent = 'CIVIC FUND CARD';
+          label.className = 'text-xs font-black uppercase tracking-widest mb-3 text-sky-300';
+          btn.className = 'w-full py-2.5 rounded-xl font-extrabold text-sm shadow-lg bg-sky-400 hover:bg-sky-300 text-slate-950';
+        }
+
+        txt.textContent = text;
+        modal.classList.remove('hidden');
+
+        btn.onclick = () => {
+          modal.classList.add('hidden');
+          resolve();
+        };
+      });
+    }
+
+    // =========================================================================
+    // 9. DEBT RESOLUTION & BANKRUPTCY
+    // =========================================================================
+    async function chargePlayer(player, amount, creditorId, reason, onPaidCallback) {
+      if (amount <= 0) {
+        if (onPaidCallback) await onPaidCallback();
+        return;
+      }
+
+      if (player.cash >= amount) {
+        player.cash -= amount;
+        if (typeof creditorId === 'number') {
+          state.players[creditorId].cash += amount;
+        } else if (creditorId === null && state.freeParkingJackpot) {
+          state.jackpotPool += amount;
+        }
+        sfx.pay();
+        if (onPaidCallback) await onPaidCallback();
+        return;
+      }
+
+      // Player cannot immediately afford it!
+      if (player.isAI) {
+        aiRaiseCash(player, amount);
+        if (player.cash >= amount) {
+          player.cash -= amount;
+          if (typeof creditorId === 'number') state.players[creditorId].cash += amount;
+          else if (creditorId === null && state.freeParkingJackpot) state.jackpotPool += amount;
+          sfx.pay();
+          if (onPaidCallback) await onPaidCallback();
+        } else {
+          executeBankruptcy(player.id, typeof creditorId === 'number' ? creditorId : null);
+        }
+        return;
+      }
+
+      // Human enters DEBT_RESOLUTION phase
+      state.debt = {
+        debtorId: player.id,
+        creditorId,
+        amount,
+        reason,
+        onPaidCallback
+      };
+      state.phase = 'DEBT_RESOLUTION';
+      sfx.pay();
+      updateAllUI();
+    }
+
+    async function settleDebt() {
+      const d = state.debt;
+      if (!d) return;
+      const player = state.players[d.debtorId];
+      if (player.cash < d.amount) return;
+
+      player.cash -= d.amount;
+      if (typeof d.creditorId === 'number') {
+        state.players[d.creditorId].cash += d.amount;
+      } else if (d.creditorId === null && state.freeParkingJackpot) {
+        state.jackpotPool += d.amount;
+      }
+      sfx.pay();
+      addLog(`✅ ${player.name} settled $${d.amount} debt (${d.reason}).`);
+      const cb = d.onPaidCallback;
+      state.debt = null;
+      if (cb) await cb();
+    }
+
+    function executeBankruptcy(debtorId, creditorId) {
+      const debtor = state.players[debtorId];
+      debtor.bankrupt = true;
+      sfx.siren();
+
+      if (creditorId !== null && typeof creditorId === 'number') {
+        const creditor = state.players[creditorId];
+        creditor.cash += Math.max(0, debtor.cash);
+        creditor.jailCards += debtor.jailCards;
+        Object.entries(state.properties).forEach(([idStr, pr]) => {
+          if (pr.ownerId === debtorId) {
+            pr.ownerId = creditorId;
+            pr.houses = 0; // Liquidate houses to creditor value or reset
+          }
+        });
+        addLog(`💀 ${debtor.token} ${debtor.name} went BANKRUPT! All assets transferred to ${creditor.name}.`);
+      } else {
+        // Bankrupt to Bank: return properties to unowned
+        Object.entries(state.properties).forEach(([idStr, pr]) => {
+          if (pr.ownerId === debtorId) {
+            pr.ownerId = null;
+            pr.houses = 0;
+            pr.mortgaged = false;
+          }
+        });
+        addLog(`💀 ${debtor.token} ${debtor.name} went BANKRUPT! Properties returned to Capital City.`);
+      }
+
+      debtor.cash = 0;
+      debtor.jailCards = 0;
+      state.debt = null;
+
+      const remaining = getActivePlayers();
+      if (remaining.length <= 1) {
+        declareVictory(remaining[0]);
+        return;
+      }
+
+      updateAllUI();
+      if (debtorId === state.currentPlayerIdx) {
+        advanceToNextPlayer();
+      }
+    }
+
+    function declareVictory(winner) {
+      state.phase = 'GAME_OVER';
+      localStorage.removeItem(SAVE_KEY);
+      sfx.fanfare();
+      updateAllUI();
+      const net = calculateNetWorth(winner.id);
+      document.getElementById('winner-name').textContent = `${winner.token} ${winner.name} Wins!`;
+      document.getElementById('winner-stats').textContent = `Final Cash: $${winner.cash.toLocaleString()} · Total Empire Net Worth: $${net.toLocaleString()} in ${state.turnNumber} turns.`;
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    function advanceToNextPlayer() {
+      state.doublesCount = 0;
+      let nextIdx = (state.currentPlayerIdx + 1) % state.players.length;
+      while (state.players[nextIdx].bankrupt) {
+        nextIdx = (nextIdx + 1) % state.players.length;
+      }
+      if (nextIdx <= state.currentPlayerIdx) {
+        state.turnNumber += 1;
+      }
+      state.currentPlayerIdx = nextIdx;
+      state.phase = 'ROLL';
+      updateAllUI();
+      saveGame();
+      triggerAIIfNeeded();
+    }
+
+    // =========================================================================
+    // 10. LIVE PROPERTY AUCTION SYSTEM
+    // =========================================================================
+    function startAuction(spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const activeIds = getActivePlayers().map(p => p.id);
+      state.phase = 'AUCTION';
+      state.auction = {
+        spaceId,
+        highBid: 10,
+        highBidderId: null,
+        activeBidders: activeIds,
+        turnIdx: 0
+      };
+
+      addLog(`🔨 Auction started for ${sp.name} (List Price $${sp.price})!`);
+      document.getElementById('auction-list-price').textContent = `List: $${sp.price}`;
+      const grp = sp.group ? COLOR_GROUPS[sp.group] : { hex: '#334155', text: '#ffffff' };
+      document.getElementById('auction-property-card').innerHTML = `
+        <div class="rounded-xl p-3 text-center font-black text-sm border border-slate-700" style="background:${grp.hex}; color:${grp.text}">
+          ${sp.name}
+        </div>
+      `;
+      document.getElementById('auction-modal').classList.remove('hidden');
+      processAuctionTurn();
+    }
+
+    function processAuctionTurn() {
+      const auc = state.auction;
+      if (!auc) return;
+
+      // Check if auction concluded
+      if (auc.activeBidders.length === 0) {
+        document.getElementById('auction-modal').classList.add('hidden');
+        addLog(`🔨 Nobody bid on ${BOARD_SPACES[auc.spaceId].name}. It remains unowned.`);
+        state.auction = null;
+        state.phase = 'END_TURN';
+        updateAllUI();
+        triggerAIIfNeeded();
+        return;
+      }
+
+      if (auc.activeBidders.length === 1 && auc.highBidderId !== null) {
+        const winner = state.players[auc.highBidderId];
+        const sp = BOARD_SPACES[auc.spaceId];
+        winner.cash -= auc.highBid;
+        state.properties[auc.spaceId].ownerId = winner.id;
+        sfx.cash();
+        document.getElementById('auction-modal').classList.add('hidden');
+        addLog(`🔨 Sold! ${winner.token} ${winner.name} won ${sp.name} at auction for $${auc.highBid}!`);
+        state.auction = null;
+        state.phase = 'END_TURN';
+        updateAllUI();
+        saveGame();
+        triggerAIIfNeeded();
+        return;
+      }
+
+      if (auc.turnIdx >= auc.activeBidders.length) auc.turnIdx = 0;
+      const bidderId = auc.activeBidders[auc.turnIdx];
+      const bidder = state.players[bidderId];
+
+      document.getElementById('auction-high-bid').textContent = `$${auc.highBid}`;
+      document.getElementById('auction-high-bidder').textContent =
+        auc.highBidderId !== null ? `Leader: ${state.players[auc.highBidderId].name}` : 'Opening Bid: $10';
+
+      if (bidder.isAI) {
+        document.getElementById('auction-turn-controls').classList.add('opacity-50', 'pointer-events-none');
+        document.getElementById('auction-active-bidder-prompt').textContent = `${bidder.name} (AI) is evaluating bid...`;
+        setTimeout(() => {
+          const sp = BOARD_SPACES[auc.spaceId];
+          const maxWilling = evaluateAIPropertyValue(bidder, sp);
+          const nextBid = auc.highBidderId === null ? 10 : auc.highBid + 15;
+          if (nextBid <= maxWilling && bidder.cash >= nextBid + 60) {
+            auc.highBid = nextBid;
+            auc.highBidderId = bidder.id;
+            auc.turnIdx = (auc.turnIdx + 1) % auc.activeBidders.length;
+            sfx.hop();
+          } else {
+            auc.activeBidders.splice(auc.turnIdx, 1);
+          }
+          processAuctionTurn();
+        }, 450);
+      } else {
+        document.getElementById('auction-turn-controls').classList.remove('opacity-50', 'pointer-events-none');
+        document.getElementById('auction-active-bidder-prompt').textContent = `${bidder.token} ${bidder.name}'s Bid (Cash: $${bidder.cash}):`;
+        document.querySelectorAll('.auction-bid-btn').forEach(btn => {
+          const inc = Number(btn.dataset.inc);
+          const targetBid = auc.highBidderId === null ? 10 : auc.highBid + inc;
+          btn.textContent = auc.highBidderId === null ? `Bid $10` : `Bid $${targetBid} (+$${inc})`;
+          btn.disabled = bidder.cash < targetBid;
+          btn.onclick = () => {
+            auc.highBid = targetBid;
+            auc.highBidderId = bidder.id;
+            auc.turnIdx = (auc.turnIdx + 1) % auc.activeBidders.length;
+            sfx.hop();
+            processAuctionTurn();
+          };
+        });
+      }
+    }
+
+    document.getElementById('btn-auction-pass').onclick = () => {
+      const auc = state.auction;
+      if (!auc) return;
+      auc.activeBidders.splice(auc.turnIdx, 1);
+      processAuctionTurn();
+    };
+
+    // =========================================================================
+    // 11. PROPERTY BUILDING, EVEN-BUILDING RULES & MORTGAGING
+    // =========================================================================
+    function canBuildHouse(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      const player = state.players[playerId];
+      if (!sp || sp.type !== 'property' || !prop || prop.ownerId !== playerId) return false;
+      if (prop.mortgaged || prop.houses >= 5) return false;
+      if (!hasFullMonopoly(playerId, sp.group)) return false;
+
+      const houseCost = COLOR_GROUPS[sp.group].houseCost;
+      if (player.cash < houseCost) return false;
+
+      // Even-building rule: cannot build if any property in same color group has fewer houses
+      const groupProps = getGroupSpaces(sp.group).map(s => state.properties[s.id]);
+      const minHouses = Math.min(...groupProps.map(p => p.houses));
+      return prop.houses === minHouses;
+    }
+
+    function canSellHouse(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      if (!sp || sp.type !== 'property' || !prop || prop.ownerId !== playerId || prop.houses <= 0) return false;
+
+      // Even-selling rule: must sell from highest built property in group first
+      const groupProps = getGroupSpaces(sp.group).map(s => state.properties[s.id]);
+      const maxHouses = Math.max(...groupProps.map(p => p.houses));
+      return prop.houses === maxHouses;
+    }
+
+    function buildHouse(playerId, spaceId) {
+      if (!canBuildHouse(playerId, spaceId)) return false;
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      const player = state.players[playerId];
+      const cost = COLOR_GROUPS[sp.group].houseCost;
+
+      player.cash -= cost;
+      prop.houses += 1;
+      sfx.build();
+      const label = prop.houses === 5 ? 'a Hotel 🏨' : `House #${prop.houses} 🏠`;
+      addLog(`🏗️ ${player.token} ${player.name} built ${label} on ${sp.name} (-$${cost}).`);
+      updateAllUI();
+      saveGame();
+      return true;
+    }
+
+    function sellHouse(playerId, spaceId) {
+      if (!canSellHouse(playerId, spaceId)) return false;
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      const player = state.players[playerId];
+      const refund = Math.floor(COLOR_GROUPS[sp.group].houseCost / 2);
+
+      prop.houses -= 1;
+      player.cash += refund;
+      sfx.cash();
+      addLog(`🏚️ ${player.token} ${player.name} sold a building on ${sp.name} (+$${refund}).`);
+      updateAllUI();
+      saveGame();
+      return true;
+    }
+
+    function toggleMortgage(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const prop = state.properties[spaceId];
+      const player = state.players[playerId];
+      if (!prop || prop.ownerId !== playerId) return false;
+
+      if (!prop.mortgaged) {
+        // Cannot mortgage if any property in group still has houses
+        if (sp.group && getGroupSpaces(sp.group).some(s => state.properties[s.id].houses > 0)) return false;
+        prop.mortgaged = true;
+        player.cash += sp.mortgage;
+        sfx.cash();
+        addLog(`🏦 ${player.name} mortgaged ${sp.name} for $${sp.mortgage}.`);
+      } else {
+        const unmortgageCost = Math.ceil(sp.mortgage * 1.1);
+        if (player.cash < unmortgageCost) return false;
+        prop.mortgaged = false;
+        player.cash -= unmortgageCost;
+        sfx.pay();
+        addLog(`🔓 ${player.name} unmortgaged ${sp.name} for $${unmortgageCost}.`);
+      }
+      updateAllUI();
+      saveGame();
+      return true;
+    }
+
+    function openManageModal() {
+      const cur = getCurrentPlayer();
+      const list = document.getElementById('manage-properties-list');
+      document.getElementById('manage-subtitle').textContent = `${cur.token} ${cur.name} · Available Cash: $${cur.cash.toLocaleString()}`;
+      list.innerHTML = '';
+
+      const ownedIds = Object.keys(state.properties)
+        .map(Number)
+        .filter(id => state.properties[id].ownerId === cur.id);
+
+      if (ownedIds.length === 0) {
+        list.innerHTML = `<p class="text-center text-slate-400 text-xs py-8">You don't own any properties yet. Land on deeds or propose a trade!</p>`;
+      } else {
+        ownedIds.forEach(id => {
+          const sp = BOARD_SPACES[id];
+          const prop = state.properties[id];
+          const grp = sp.group ? COLOR_GROUPS[sp.group] : { hex: '#475569', text: '#fff', houseCost: 0 };
+          const buildOk = canBuildHouse(cur.id, id);
+          const sellOk = canSellHouse(cur.id, id);
+          const unmortCost = Math.ceil(sp.mortgage * 1.1);
+          const canMort = !prop.mortgaged && (!sp.group || !getGroupSpaces(sp.group).some(s => state.properties[s.id].houses > 0));
+          const canUnmort = prop.mortgaged && cur.cash >= unmortCost;
+
+          const row = document.createElement('div');
+          row.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="w-4 h-9 rounded" style="background:${grp.hex}"></span>
+              <div>
+                <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                  ${sp.name}
+                  ${prop.mortgaged ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">MORTGAGED</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-400">
+                  ${sp.type === 'property'
+                    ? `Buildings: <strong class="text-emerald-400">${prop.houses === 5 ? '1 Hotel 🏨' : `${prop.houses} Houses 🏠`}</strong> · Build: $${grp.houseCost}`
+                    : `Current Rent: $${calculateRent(id)}`}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${sp.type === 'property' ? `
+                <button ${!buildOk ? 'disabled' : ''} data-act="build" data-id="${id}" class="mng-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-35 text-white font-bold text-[11px]">
+                  +Build ($${grp.houseCost})
+                </button>
+                <button ${!sellOk ? 'disabled' : ''} data-act="sell" data-id="${id}" class="mng-btn px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-35 text-white font-bold text-[11px]">
+                  -Sell (+$${Math.floor(grp.houseCost/2)})
+                </button>
+              ` : ''}
+              <button ${!(prop.mortgaged ? canUnmort : canMort) ? 'disabled' : ''} data-act="mortgage" data-id="${id}" class="mng-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 border border-slate-700 font-bold text-[11px]">
+                ${prop.mortgaged ? `Unmortgage (-$${unmortCost})` : `Mortgage (+$${sp.mortgage})`}
+              </button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        list.querySelectorAll('.mng-btn').forEach(btn => {
+          btn.onclick = () => {
+            const id = Number(btn.dataset.id);
+            const act = btn.dataset.act;
+            if (act === 'build') buildHouse(cur.id, id);
+            if (act === 'sell') sellHouse(cur.id, id);
+            if (act === 'mortgage') toggleMortgage(cur.id, id);
+            openManageModal();
+          };
+        });
+      }
+
+      document.getElementById('manage-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 12. INTERACTIVE PLAYER-TO-PLAYER & PLAYER-TO-AI TRADING SYSTEM
+    // =========================================================================
+    function openTradeModal() {
+      const cur = getCurrentPlayer();
+      const partners = getActivePlayers().filter(p => p.id !== cur.id);
+      if (partners.length === 0) return;
+
+      const select = document.getElementById('trade-partner-select');
+      select.innerHTML = partners.map(p => `<option value="${p.id}">${p.token} ${p.name} ($${p.cash})</option>`).join('');
+      document.getElementById('trade-feedback-banner').classList.add('hidden');
+
+      const renderTradeColumns = () => {
+        const partner = state.players[Number(select.value)];
+        document.getElementById('trade-left-title').textContent = `${cur.token} ${cur.name} Offers`;
+        document.getElementById('trade-right-title').textContent = `${partner.token} ${partner.name} Gives`;
+
+        const offerCash = document.getElementById('trade-offer-cash');
+        offerCash.max = cur.cash;
+        offerCash.value = 0;
+        document.getElementById('trade-offer-cash-max').textContent = `(Max $${cur.cash})`;
+
+        const reqCash = document.getElementById('trade-req-cash');
+        reqCash.max = partner.cash;
+        reqCash.value = 0;
+        document.getElementById('trade-req-cash-max').textContent = `(Max $${partner.cash})`;
+
+        document.getElementById('trade-offer-jail-wrap').classList.toggle('hidden', cur.jailCards <= 0);
+        document.getElementById('trade-offer-jail').checked = false;
+        document.getElementById('trade-req-jail-wrap').classList.toggle('hidden', partner.jailCards <= 0);
+        document.getElementById('trade-req-jail').checked = false;
+
+        renderTradePropCheckboxes(cur.id, 'trade-offer-props');
+        renderTradePropCheckboxes(partner.id, 'trade-req-props');
+      };
+
+      select.onchange = renderTradeColumns;
+      renderTradeColumns();
+      document.getElementById('trade-modal').classList.remove('hidden');
+    }
+
+    function renderTradePropCheckboxes(ownerId, containerId) {
+      const box = document.getElementById(containerId);
+      const owned = Object.keys(state.properties)
+        .map(Number)
+        .filter(id => state.properties[id].ownerId === ownerId && state.properties[id].houses === 0);
+
+      if (owned.length === 0) {
+        box.innerHTML = `<p class="text-[11px] text-slate-500 italic">No tradable properties (undeveloped deeds only).</p>`;
+        return;
+      }
+
+      box.innerHTML = owned.map(id => {
+        const sp = BOARD_SPACES[id];
+        const grpColor = sp.group ? COLOR_GROUPS[sp.group].hex : '#64748b';
+        return `
+          <label class="flex items-center gap-2 bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 text-xs">
+            <input type="checkbox" value="${id}" class="trade-prop-cb accent-emerald-500" />
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${grpColor}"></span>
+            <span class="truncate flex-1 font-semibold text-slate-200">${sp.name}</span>
+            <span class="text-[10px] text-slate-400">$${sp.price}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btn-submit-trade').onclick = () => {
+      const proposer = getCurrentPlayer();
+      const partner = state.players[Number(document.getElementById('trade-partner-select').value)];
+      const offerCash = Math.max(0, Math.min(proposer.cash, Number(document.getElementById('trade-offer-cash').value) || 0));
+      const reqCash = Math.max(0, Math.min(partner.cash, Number(document.getElementById('trade-req-cash').value) || 0));
+      const offerJail = document.getElementById('trade-offer-jail').checked && proposer.jailCards > 0 ? 1 : 0;
+      const reqJail = document.getElementById('trade-req-jail').checked && partner.jailCards > 0 ? 1 : 0;
+
+      const offerProps = Array.from(document.querySelectorAll('#trade-offer-props .trade-prop-cb:checked')).map(cb => Number(cb.value));
+      const reqProps = Array.from(document.querySelectorAll('#trade-req-props .trade-prop-cb:checked')).map(cb => Number(cb.value));
+
+      if (offerCash === 0 && reqCash === 0 && offerJail === 0 && reqJail === 0 && offerProps.length === 0 && reqProps.length === 0) {
+        return;
+      }
+
+      const deal = { proposerId: proposer.id, partnerId: partner.id, offerCash, reqCash, offerJail, reqJail, offerProps, reqProps };
+
+      if (partner.isAI) {
+        const accepted = evaluateAITrade(partner, proposer, deal);
+        const banner = document.getElementById('trade-feedback-banner');
+        banner.classList.remove('hidden');
+        if (accepted) {
+          executeTrade(deal);
+          banner.className = 'p-3 rounded-xl text-xs font-bold text-center bg-emerald-500/20 border border-emerald-500 text-emerald-300';
+          banner.textContent = `✅ ${partner.name} accepted your trade deal!`;
+          setTimeout(() => document.getElementById('trade-modal').classList.add('hidden'), 950);
+        } else {
+          sfx.pay();
+          banner.className = 'p-3 rounded-xl text-xs font-bold text-center bg-rose-500/20 border border-rose-500 text-rose-300';
+          banner.textContent = `❌ ${partner.name} declined: "That deal doesn't strengthen my portfolio enough."`;
+        }
+      } else {
+        // Human-to-human pass-and-play confirmation modal
+        document.getElementById('trade-modal').classList.add('hidden');
+        pendingHumanTrade = deal;
+        document.getElementById('human-trade-subtitle').textContent = `${partner.token} ${partner.name}, review ${proposer.name}'s proposal:`;
+        const offerList = [
+          offerCash > 0 ? `$${offerCash} Cash` : null,
+          offerJail > 0 ? 'Get Out of Jail Free Card' : null,
+          ...offerProps.map(id => BOARD_SPACES[id].name)
+        ].filter(Boolean).join(', ') || 'Nothing';
+
+        const reqList = [
+          reqCash > 0 ? `$${reqCash} Cash` : null,
+          reqJail > 0 ? 'Get Out of Jail Free Card' : null,
+          ...reqProps.map(id => BOARD_SPACES[id].name)
+        ].filter(Boolean).join(', ') || 'Nothing';
+
+        document.getElementById('human-trade-summary').innerHTML = `
+          <div><span class="text-emerald-400 font-bold">You Receive:</span> ${offerList}</div>
+          <div><span class="text-amber-400 font-bold">You Give:</span> ${reqList}</div>
+        `;
+        document.getElementById('human-trade-review-modal').classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('btn-accept-human-trade').onclick = () => {
+      if (pendingHumanTrade) executeTrade(pendingHumanTrade);
+      pendingHumanTrade = null;
+      document.getElementById('human-trade-review-modal').classList.add('hidden');
+    };
+    document.getElementById('btn-reject-human-trade').onclick = () => {
+      addLog(`🤝 Trade offer was declined.`);
+      pendingHumanTrade = null;
+      document.getElementById('human-trade-review-modal').classList.add('hidden');
+    };
+
+    function executeTrade(deal) {
+      const p1 = state.players[deal.proposerId];
+      const p2 = state.players[deal.partnerId];
+
+      p1.cash = p1.cash - deal.offerCash + deal.reqCash;
+      p2.cash = p2.cash - deal.reqCash + deal.offerCash;
+      p1.jailCards = p1.jailCards - deal.offerJail + deal.reqJail;
+      p2.jailCards = p2.jailCards - deal.reqJail + deal.offerJail;
+
+      deal.offerProps.forEach(id => { state.properties[id].ownerId = p2.id; });
+      deal.reqProps.forEach(id => { state.properties[id].ownerId = p1.id; });
+
+      sfx.cash();
+      addLog(`🤝 Trade executed between ${p1.token} ${p1.name} and ${p2.token} ${p2.name}!`);
+      updateAllUI();
+      saveGame();
+    }
+
+    // =========================================================================
+    // 13. STRATEGIC CPU AI ENGINE
+    // =========================================================================
+    function evaluateAIPropertyValue(aiPlayer, space) {
+      let val = space.price;
+      if (space.group) {
+        const groupSpaces = getGroupSpaces(space.group);
+        const ownedCount = groupSpaces.filter(s => state.properties[s.id].ownerId === aiPlayer.id).length;
+        const rivalOwned = groupSpaces.filter(s => state.properties[s.id].ownerId !== null && state.properties[s.id].ownerId !== aiPlayer.id).length;
+        if (ownedCount === groupSpaces.length - 1) val *= 1.55; // Completes a monopoly!
+        else if (rivalOwned > 0) val *= 1.25; // Blocks rival monopoly!
+      }
+      if (space.type === 'station') {
+        val += countStationsOwned(aiPlayer.id) * 45;
+      }
+      return Math.round(val);
+    }
+
+    function evaluateAITrade(aiPlayer, humanPlayer, deal) {
+      let aiGain = deal.offerCash + deal.offerJail * 50;
+      let aiLoss = deal.reqCash + deal.reqJail * 50;
+
+      deal.offerProps.forEach(id => {
+        aiGain += evaluateAIPropertyValue(aiPlayer, BOARD_SPACES[id]);
+      });
+
+      deal.reqProps.forEach(id => {
+        const sp = BOARD_SPACES[id];
+        let lossVal = evaluateAIPropertyValue(aiPlayer, sp);
+        // AI resists breaking its own monopoly or giving human a monopoly unless heavily compensated
+        if (sp.group && ownsAllInGroup(aiPlayer.id, sp.group)) lossVal *= 2.4;
+        const humanGroupOwned = sp.group
+          ? getGroupSpaces(sp.group).filter(s => state.properties[s.id].ownerId === humanPlayer.id).length
+          : 0;
+        if (sp.group && humanGroupOwned >= getGroupSpaces(sp.group).length - 1) {
+          lossVal *= 1.65;
+        }
+        aiLoss += lossVal;
+      });
+
+      return aiGain >= aiLoss * 1.08 && (aiPlayer.cash - deal.reqCash + deal.offerCash) >= 80;
+    }
+
+    function aiDecidePurchase(aiPlayer, space) {
+      const val = evaluateAIPropertyValue(aiPlayer, space);
+      // Keep at least $120 cash buffer unless property completes a monopoly
+      const buffer = val > space.price * 1.4 ? 40 : 120;
+      if (aiPlayer.cash >= space.price + buffer) {
+        buyCurrentProperty(aiPlayer, space.id);
+      } else {
+        addLog(`${aiPlayer.token} ${aiPlayer.name} declined buying ${space.name} — sending to auction!`);
+        startAuction(space.id);
+      }
+    }
+
+    function aiManagePortfolio(aiPlayer) {
+      // 1. Unmortgage properties if flush with cash
+      Object.keys(state.properties).map(Number).forEach(id => {
+        const pr = state.properties[id];
+        const sp = BOARD_SPACES[id];
+        const cost = Math.ceil(sp.mortgage * 1.1);
+        if (pr.ownerId === aiPlayer.id && pr.mortgaged && aiPlayer.cash > cost + 350) {
+          toggleMortgage(aiPlayer.id, id);
+        }
+      });
+
+      // 2. Build houses/hotels on monopolies while keeping a healthy $250 reserve
+      let builtSomething = true;
+      let safety = 0;
+      while (builtSomething && safety < 15) {
+        builtSomething = false;
+        safety++;
+        Object.keys(state.properties).map(Number).forEach(id => {
+          const sp = BOARD_SPACES[id];
+          if (sp.type === 'property' && canBuildHouse(aiPlayer.id, id)) {
+            const cost = COLOR_GROUPS[sp.group].houseCost;
+            if (aiPlayer.cash >= cost + 250) {
+              buildHouse(aiPlayer.id, id);
+              builtSomething = true;
+            }
+          }
+        });
+      }
+    }
+
+    function aiRaiseCash(aiPlayer, targetAmount) {
+      // First mortgage undeveloped properties
+      Object.keys(state.properties).map(Number).forEach(id => {
+        if (aiPlayer.cash >= targetAmount) return;
+        const pr = state.properties[id];
+        const sp = BOARD_SPACES[id];
+        if (pr.ownerId === aiPlayer.id && !pr.mortgaged && pr.houses === 0) {
+          if (!sp.group || !getGroupSpaces(sp.group).some(s => state.properties[s.id].houses > 0)) {
+            toggleMortgage(aiPlayer.id, id);
+          }
+        }
+      });
+
+      // Then sell houses evenly if still short
+      let safety = 0;
+      while (aiPlayer.cash < targetAmount && safety < 30) {
+        safety++;
+        let sold = false;
+        Object.keys(state.properties).map(Number).forEach(id => {
+          if (aiPlayer.cash < targetAmount && canSellHouse(aiPlayer.id, id)) {
+            sellHouse(aiPlayer.id, id);
+            sold = true;
+          }
+        });
+        if (!sold) break;
+      }
+    }
+
+    async function triggerAIIfNeeded() {
+      const cur = getCurrentPlayer();
+      if (!cur || !cur.isAI || cur.bankrupt || state.phase === 'GAME_OVER') return;
+
+      await sleep(650);
+      if (state.phase === 'ROLL') {
+        if (cur.inJail) {
+          if (cur.jailCards > 0) {
+            useJailCard(cur);
+            await sleep(400);
+          } else if (cur.cash >= 250 && cur.jailTurns === 0) {
+            payJailBail(cur);
+            await sleep(400);
+          }
+        }
+        await handleRollDice();
+      } else if (state.phase === 'END_TURN') {
+        aiManagePortfolio(cur);
+        await sleep(450);
+        if (state.doublesCount > 0 && !cur.inJail) {
+          state.phase = 'ROLL';
+          triggerAIIfNeeded();
+        } else {
+          advanceToNextPlayer();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 14. MASTER UI REFRESH & SETUP SCREEN HANDLERS
+    // =========================================================================
+    function updateAllUI() {
+      updateBoardVisuals();
+      renderPlayersList();
+      renderActionControls();
+      renderDeedInspector(selectedTileId);
+    }
+
+    function sleep(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
+
+    function renderSetupScreen() {
+      const rows = document.getElementById('player-setup-rows');
+      rows.innerHTML = '';
+
+      for (let i = 0; i < setupConfig.playerCount; i++) {
+        const slot = setupConfig.slots[i];
+        const tok = TOKENS[slot.tokenIdx];
+        const row = document.createElement('div');
+        row.className = 'bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 flex flex-wrap items-center gap-2';
+
+        row.innerHTML = `
+          <button data-slot="${i}" class="cycle-token-btn w-9 h-9 rounded-full flex items-center justify-center text-lg border-2 border-white shadow shrink-0" style="background:${tok.color}" title="Click to change token">
+            ${tok.icon}
+          </button>
+          <input data-slot="${i}" type="text" value="${slot.name}" maxlength="18" class="slot-name-input flex-1 min-w-[130px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-amber-400" placeholder="Tycoon Name" />
+          <select data-slot="${i}" class="slot-type-select bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-200">
+            <option value="human" ${slot.type === 'human' ? 'selected' : ''}>👤 Human</option>
+            <option value="ai" ${slot.type === 'ai' ? 'selected' : ''}>🤖 CPU AI</option>
+          </select>
+        `;
+        rows.appendChild(row);
+      }
+
+      rows.querySelectorAll('.cycle-token-btn').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.slot);
+          setupConfig.slots[idx].tokenIdx = (setupConfig.slots[idx].tokenIdx + 1) % TOKENS.length;
+          renderSetupScreen();
+        };
+      });
+
+      rows.querySelectorAll('.slot-name-input').forEach(inp => {
+        inp.oninput = () => {
+          setupConfig.slots[Number(inp.dataset.slot)].name = inp.value;
+        };
+      });
+
+      rows.querySelectorAll('.slot-type-select').forEach(sel => {
+        sel.onchange = () => {
+          const idx = Number(sel.dataset.slot);
+          setupConfig.slots[idx].type = sel.value;
+          renderSetupScreen();
+        };
+      });
+    }
+
+    // Setup event bindings
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      btn.onclick = () => {
+        setupConfig.playerCount = Number(btn.dataset.count);
+        document.querySelectorAll('.count-btn').forEach(b => {
+          b.className = Number(b.dataset.count) === setupConfig.playerCount
+            ? 'count-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950'
+            : 'count-btn py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600';
+        });
+        renderSetupScreen();
+      };
+    });
+
+    document.getElementById('btn-start-game').onclick = () => {
+      setupConfig.startingCash = Number(document.getElementById('starting-cash-select').value);
+      setupConfig.freeParkingJackpot = document.getElementById('jackpot-rule-checkbox').checked;
+
+      sfx.init();
+      sfx.fanfare();
+      state = createInitialState();
+      buildBoardDOM();
+      renderDieFace(document.getElementById('die-1'), 6);
+      renderDieFace(document.getElementById('die-2'), 6);
+      addLog(`🏙️ Welcome to Capital City! ${state.players.length} tycoons enter the market with $${setupConfig.startingCash.toLocaleString()}.`);
+      updateAllUI();
+      saveGame();
+      document.getElementById('setup-screen').classList.add('hidden');
+      triggerAIIfNeeded();
+    };
+
+    document.getElementById('btn-resume-save').onclick = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (saved && saved.players) {
+          state = saved;
+          buildBoardDOM();
+          renderDieFace(document.getElementById('die-1'), state.lastDice[0]);
+          renderDieFace(document.getElementById('die-2'), state.lastDice[1]);
+          renderLog();
+          updateAllUI();
+          document.getElementById('setup-screen').classList.add('hidden');
+          triggerAIIfNeeded();
+        }
+      } catch (e) {
+        // Fallback to new setup
+      }
+    };
+
+    // Header & Modal Controls
+    document.getElementById('btn-sound').onclick = (e) => {
+      sfx.enabled = !sfx.enabled;
+      e.target.textContent = sfx.enabled ? '🔊 SFX On' : '🔇 Muted';
+    };
+    document.getElementById('btn-rules').onclick = () => document.getElementById('rules-modal').classList.remove('hidden');
+    document.getElementById('btn-close-rules').onclick = () => document.getElementById('rules-modal').classList.add('hidden');
+    document.getElementById('btn-new-game').onclick = () => {
+      checkSavedGameBanner();
+      document.getElementById('setup-screen').classList.remove('hidden');
+    };
+    document.getElementById('btn-victory-restart').onclick = () => {
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    };
+    document.getElementById('btn-open-manage').onclick = openManageModal;
+    document.getElementById('btn-close-manage').onclick = () => document.getElementById('manage-modal').classList.add('hidden');
+    document.getElementById('btn-open-trade').onclick = openTradeModal;
+    document.getElementById('btn-close-trade').onclick = () => document.getElementById('trade-modal').classList.add('hidden');
+    document.getElementById('btn-cancel-trade').onclick = () => document.getElementById('trade-modal').classList.add('hidden');
+
+    function checkSavedGameBanner() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.players && parsed.phase !== 'GAME_OVER') {
+            document.getElementById('resume-banner').classList.remove('hidden');
+            document.getElementById('resume-info').textContent = `Turn ${parsed.turnNumber} · ${parsed.players.length} Players · Active: ${parsed.players[parsed.currentPlayerIdx].name}`;
+            return;
+          }
+        }
+      } catch (e) {}
+      document.getElementById('resume-banner').classList.add('hidden');
+    }
+
+    // Initialize setup screen on load
+    window.onload = () => {
+      renderSetupScreen();
+      checkSavedGameBanner();
+      buildBoardDOM();
+      renderDieFace(document.getElementById('die-1'), 5);
+      renderDieFace(document.getElementById('die-2'), 6);
+    };
+  </script>
+</body>
+</html>
