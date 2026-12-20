@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infinity Joke Stage — Comedy Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #121024;
+      --bg-mid: #1c1836;
+      --card-bg: rgba(31, 26, 56, 0.92);
+      --card-border: rgba(255, 183, 3, 0.28);
+      --amber: #FFB703;
+      --amber-glow: rgba(255, 183, 3, 0.45);
+      --coral: #FF5E7E;
+      --coral-glow: rgba(255, 94, 126, 0.4);
+      --teal: #2EC4B6;
+      --teal-glow: rgba(46, 196, 182, 0.38);
+      --cream: #FFF8EB;
+      --muted: #B8B0D4;
+      --danger: #FF4D6D;
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --font-display: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
+      --font-body: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
+      --joke-scale: 1;
+    }
+
+    body.font-large {
+      --joke-scale: 1.2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-deep);
+      color: var(--cream);
+      font-family: var(--font-body);
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(ellipse 65% 42% at 50% -6%, rgba(255, 183, 3, 0.20), transparent 68%),
+        radial-gradient(ellipse 40% 35% at 15% 18%, rgba(255, 94, 126, 0.12), transparent 70%),
+        radial-gradient(ellipse 40% 35% at 85% 18%, rgba(46, 196, 182, 0.12), transparent 70%),
+        linear-gradient(180deg, #171330 0%, #121024 55%, #0d0b1a 100%);
+    }
+
+    /* Subtle velvet curtain side vignette */
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 72px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      left: 0;
+      background: linear-gradient(90deg, rgba(64, 12, 34, 0.42), transparent);
+    }
+    body::after {
+      right: 0;
+      background: linear-gradient(270deg, rgba(64, 12, 34, 0.42), transparent);
+    }
+
+    /* Confetti / Emoji burst canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Spotlight cones behind stage */
+    .spotlight-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .beam {
+      position: absolute;
+      top: -120px;
+      width: 32vw;
+      max-width: 420px;
+      height: 75vh;
+      filter: blur(24px);
+      opacity: 0.18;
+      transform-origin: top center;
+    }
+    .beam-left {
+      left: 10%;
+      background: linear-gradient(180deg, var(--amber), transparent 85%);
+      transform: rotate(-22deg);
+      animation: swayLeft 9s ease-in-out infinite alternate;
+    }
+    .beam-right {
+      right: 10%;
+      background: linear-gradient(180deg, var(--teal), transparent 85%);
+      transform: rotate(22deg);
+      animation: swayRight 11s ease-in-out infinite alternate;
+    }
+    @keyframes swayLeft {
+      from { transform: rotate(-24deg); }
+      to { transform: rotate(-14deg); }
+    }
+    @keyframes swayRight {
+      from { transform: rotate(24deg); }
+      to { transform: rotate(14deg); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--amber), var(--coral));
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      box-shadow: 0 6px 20px rgba(255, 183, 3, 0.35);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.2px;
+      background: linear-gradient(90deg, #FFF8EB, #FFB703);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--cream);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 183, 3, 0.45);
+      transform: translateY(-1px);
+    }
+    .icon-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    .icon-btn.active {
+      background: rgba(46, 196, 182, 0.2);
+      border-color: var(--teal);
+      color: #a9fff6;
+    }
+
+    .badge-count {
+      background: var(--coral);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    /* Mode switcher + stats strip */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: rgba(12, 10, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--amber), #FF9F1C);
+      color: #1A1200;
+      box-shadow: 0 3px 12px var(--amber-glow);
+    }
+
+    .guess-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--cream);
+      cursor: pointer;
+      user-select: none;
+    }
+    .guess-toggle input {
+      accent-color: var(--teal);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* HUD Rank / Score bar */
+    .hud-panel {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: rgba(25, 21, 47, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+    }
+    .rank-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .rank-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .rank-title {
+      color: var(--amber);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rank-progress-text {
+      color: var(--muted);
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--amber), var(--coral));
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .stat-pill {
+      text-align: center;
+      background: rgba(12, 10, 26, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 5px 11px;
+      min-width: 66px;
+    }
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--cream);
+      line-height: 1.1;
+    }
+    .stat-val.gold { color: var(--amber); }
+    .stat-val.teal { color: var(--teal); }
+    .stat-val.coral { color: var(--coral); }
+    .stat-lbl {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    /* Category chips */
+    .categories-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      scrollbar-width: none;
+    }
+    .categories-bar::-webkit-scrollbar { display: none; }
+
+    .cat-chip {
+      flex: 0 0 auto;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .cat-chip:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 183, 3, 0.4);
+    }
+    .cat-chip.active {
+      background: rgba(255, 94, 126, 0.22);
+      border-color: var(--coral);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255, 94, 126, 0.25);
+    }
+    .cat-chip.remix.active {
+      background: linear-gradient(135deg, rgba(46, 196, 182, 0.28), rgba(255, 183, 3, 0.25));
+      border-color: var(--teal);
+      box-shadow: 0 0 16px rgba(46, 196, 182, 0.32);
+    }
+
+    /* Notice banner for unsupported SpeechSynthesis */
+    .tts-notice {
+      display: none;
+      background: rgba(255, 183, 3, 0.14);
+      border: 1px solid rgba(255, 183, 3, 0.45);
+      color: #ffe399;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .tts-notice.show { display: block; }
+
+    /* Center Stage Card */
+    .stage-card {
+      position: relative;
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius-xl);
+      padding: 22px 22px 24px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.48),
+        0 0 40px rgba(255, 183, 3, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      min-height: 290px;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .stage-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 15%;
+      right: 15%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--amber), var(--coral), var(--teal), transparent);
+      border-radius: 999px;
+      opacity: 0.9;
+    }
+    .stage-card.speaking {
+      border-color: rgba(46, 196, 182, 0.65);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.48),
+        0 0 44px rgba(46, 196, 182, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .stage-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.2px;
+    }
+    .pill-counter {
+      background: rgba(255, 183, 3, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(255, 183, 3, 0.35);
+    }
+    .pill-cat {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cream);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .pill-remix {
+      background: linear-gradient(90deg, rgba(46, 196, 182, 0.25), rgba(255, 94, 126, 0.25));
+      color: #a4fff6;
+      border: 1px solid rgba(46, 196, 182, 0.55);
+      box-shadow: 0 0 12px rgba(46, 196, 182, 0.25);
+    }
+    .pill-api {
+      background: rgba(255, 183, 3, 0.2);
+      color: #ffd970;
+      border: 1px solid rgba(255, 183, 3, 0.5);
+    }
+
+    /* Animated mic / soundwave visualizer */
+    .visualizer {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+    }
+    .viz-bar {
+      width: 4px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: 0.45;
+      transition: height 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    .visualizer.active .viz-bar {
+      background: var(--teal);
+      opacity: 1;
+      animation: bounceBar 0.6s ease-in-out infinite alternate;
+    }
+    .visualizer.active .viz-bar:nth-child(2) { animation-delay: 0.08s; background: var(--amber); }
+    .visualizer.active .viz-bar:nth-child(3) { animation-delay: 0.18s; background: var(--coral); }
+    .visualizer.active .viz-bar:nth-child(4) { animation-delay: 0.05s; background: var(--teal); }
+    .visualizer.active .viz-bar:nth-child(5) { animation-delay: 0.22s; background: var(--amber); }
+    .visualizer.active .viz-bar:nth-child(6) { animation-delay: 0.12s; background: var(--coral); }
+    .visualizer.active .viz-bar:nth-child(7) { animation-delay: 0.28s; background: var(--teal); }
+    @keyframes bounceBar {
+      from { height: 5px; }
+      to { height: 22px; }
+    }
+
+    /* Joke text */
+    .joke-body {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 8px 0;
+    }
+    .joke-setup {
+      font-family: var(--font-display);
+      font-size: calc(clamp(1.45rem, 3.8vw, 2.25rem) * var(--joke-scale));
+      font-weight: 600;
+      line-height: 1.28;
+      color: var(--cream);
+      white-space: pre-line;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Comedic pause bar */
+    .pause-wrap {
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+    .pause-wrap.show { display: flex; }
+    .pause-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      animation: pulseText 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes pulseText {
+      from { opacity: 0.65; }
+      to { opacity: 1; }
+    }
+    .pause-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .pause-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--coral));
+      border-radius: 999px;
+    }
+
+    /* Punchline box */
+    .joke-punchline {
+      font-family: var(--font-display);
+      font-size: calc(clamp(1.5rem, 4vw, 2.35rem) * var(--joke-scale));
+      font-weight: 700;
+      line-height: 1.26;
+      color: var(--amber);
+      text-shadow: 0 0 20px rgba(255, 183, 3, 0.28);
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(255, 183, 3, 0.08);
+      border: 1px dashed rgba(255, 183, 3, 0.35);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: pre-line;
+    }
+    .joke-punchline.hidden-step {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      pointer-events: none;
+    }
+    .joke-punchline.blurred {
+      filter: blur(11px);
+      user-select: none;
+      opacity: 0.85;
+      cursor: pointer;
+    }
+    .joke-punchline.pop-in {
+      animation: punchPop 0.42s cubic-bezier(0.18, 1.35, 0.36, 1) forwards;
+    }
+    @keyframes punchPop {
+      0% { opacity: 0; transform: scale(0.86) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .reveal-btn {
+      display: none;
+      margin: 2px auto 0;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 22px;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0e1717;
+      background: linear-gradient(135deg, var(--teal), #5CE1D4);
+      box-shadow: 0 6px 20px var(--teal-glow);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .reveal-btn.show { display: inline-flex; align-items: center; gap: 8px; }
+    .reveal-btn:hover { transform: translateY(-2px); }
+    .reveal-btn:active { transform: scale(0.97); }
+
+    /* Giant Primary Button */
+    .primary-cta-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 2px 0;
+    }
+    .btn-giant {
+      position: relative;
+      border: none;
+      border-radius: 999px;
+      padding: 18px 36px;
+      width: 100%;
+      max-width: 440px;
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 3.6vw, 1.65rem);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #1c1000;
+      background: linear-gradient(135deg, #FFD166 0%, #FFB703 45%, #FF8500 100%);
+      box-shadow:
+        0 8px 0 #9f5a00,
+        0 14px 32px rgba(255, 183, 3, 0.42),
+        inset 0 2px 0 rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-giant:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow:
+        0 10px 0 #9f5a00,
+        0 18px 36px rgba(255, 183, 3, 0.52),
+        inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    }
+    .btn-giant:active {
+      transform: translateY(5px);
+      box-shadow:
+        0 3px 0 #9f5a00,
+        0 6px 16px rgba(255, 183, 3, 0.35),
+        inset 0 2px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    /* Action Bar under stage card */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .action-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 183, 3, 0.45);
+    }
+    .action-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .action-btn.fav-active {
+      background: rgba(255, 94, 126, 0.22);
+      border-color: var(--coral);
+      color: #ff9cb0;
+    }
+
+    /* Reaction / Rating Panels */
+    .reaction-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      background: rgba(25, 21, 47, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+    .reaction-panel.show { display: flex; }
+    .reaction-prompt {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+    .reaction-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .react-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border-radius: 16px;
+      padding: 12px 8px;
+      border: 2px solid transparent;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .react-btn .emoji { font-size: 1.55rem; line-height: 1; }
+    .react-btn .pts { font-family: var(--font-body); font-size: 0.72rem; font-weight: 800; opacity: 0.9; }
+    .react-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+    .react-btn:not(:disabled):hover { transform: translateY(-2px); }
+    .react-btn:not(:disabled):active { transform: scale(0.95); }
+
+    .react-crack {
+      background: linear-gradient(135deg, #2EC4B6, #1b998b);
+      box-shadow: 0 5px 16px rgba(46, 196, 182, 0.28);
+    }
+    .react-chuckle {
+      background: linear-gradient(135deg, #FFB703, #e68a00);
+      color: #1c1000;
+      box-shadow: 0 5px 16px rgba(255, 183, 3, 0.26);
+    }
+    .react-groan {
+      background: linear-gradient(135deg, #FF5E7E, #d93f63);
+      box-shadow: 0 5px 16px rgba(255, 94, 126, 0.26);
+    }
+    .react-crickets {
+      background: linear-gradient(135deg, #565279, #3c385a);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Try Not to Laugh Panel */
+    .tnl-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 560px;
+    }
+    .tnl-btn {
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: none;
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .tnl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .tnl-btn:not(:disabled):hover { transform: translateY(-2px); }
+    .tnl-btn:not(:disabled):active { transform: scale(0.97); }
+    .tnl-safe {
+      background: linear-gradient(135deg, var(--teal), #159f92);
+      color: #072220;
+      box-shadow: 0 6px 18px var(--teal-glow);
+    }
+    .tnl-broke {
+      background: linear-gradient(135deg, var(--coral), #e6395f);
+      color: #fff;
+      box-shadow: 0 6px 18px var(--coral-glow);
+    }
+
+    /* Keyboard shortcut hints */
+    .shortcuts-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 16px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 700;
+      padding-top: 2px;
+    }
+    .kbd {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: var(--cream);
+      font-family: monospace;
+      font-size: 0.72rem;
+      margin-right: 3px;
+    }
+
+    /* Drawers / Modals */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 18, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 100vw);
+      background: #1a1632;
+      border-left: 1px solid rgba(255, 183, 3, 0.28);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(102%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .drawer-header h2 {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: var(--amber);
+    }
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--cream);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .drawer-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setting-group {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .setting-row label {
+      color: var(--cream);
+    }
+    .setting-row small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .slider-val { color: var(--amber); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+    select.voice-select {
+      width: 100%;
+      background: #100d21;
+      color: var(--cream);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .switch {
+      width: 42px;
+      height: 24px;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .danger-btn {
+      width: 100%;
+      border: 1px solid rgba(255, 77, 109, 0.5);
+      background: rgba(255, 77, 109, 0.14);
+      color: #ff9eb0;
+      border-radius: 12px;
+      padding: 10px;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .danger-btn:hover { background: rgba(255, 77, 109, 0.24); }
+
+    /* Saved / History List items */
+    .list-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .list-setup {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--cream);
+    }
+    .list-punch {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--amber);
+    }
+    .list-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .mini-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--cream);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--amber); }
+    .mini-btn.remove { color: #ff9eb0; }
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 28px 12px;
+      font-size: 0.92rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #231e44;
+      color: var(--cream);
+      border: 1px solid var(--amber);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 720px) {
+      .hud-panel {
+        grid-template-columns: 1fr;
+      }
+      .hud-stats {
+        justify-content: space-between;
+      }
+      .stat-pill {
+        flex: 1;
+        min-width: 0;
+      }
+      .reaction-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .shortcuts-bar {
+        display: none;
+      }
+    }
+    @media (max-width: 480px) {
+      .app-shell {
+        padding: 10px 10px 28px;
+        gap: 11px;
+      }
+      .stage-card {
+        padding: 16px 14px 18px;
+        min-height: 250px;
+      }
+      .tnl-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="spotlight-layer" aria-hidden="true">
+    <div class="beam beam-left"></div>
+    <div class="beam beam-right"></div>
+  </div>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎤</div>
+        <div>
+          <h1>Infinity Joke Stage</h1>
+          <div class="brand-sub">Click. Listen. Laugh Forever.</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btnFavDrawer" title="Saved Favorites">
+          <span>❤️</span><span>Favorites</span><span class="badge-count" id="favCountBadge">0</span>
+        </button>
+        <button class="icon-btn" id="btnHistDrawer" title="Recent History">
+          <span>📜</span><span>History</span>
+        </button>
+        <button class="icon-btn" id="btnSettingsDrawer" title="Voice Lab & Settings">
+          <span>🎚️</span><span>Voice Lab</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Switcher & Guess Mode -->
+    <div class="controls-row">
+      <div class="mode-switcher" role="tablist" aria-label="Game Mode">
+        <button class="mode-btn active" id="modeStageBtn" role="tab" aria-selected="true">🎭 Stage Show</button>
+        <button class="mode-btn" id="modeTnlBtn" role="tab" aria-selected="false">😐 Try Not to Laugh</button>
+      </div>
+
+      <label class="guess-toggle" title="Hide the punchline until you click Reveal">
+        <input type="checkbox" id="chkGuessMode" />
+        <span>🤔 Guess the Punchline</span>
+      </label>
+    </div>
+
+    <!-- HUD Score / Rank Bar -->
+    <section class="hud-panel" aria-label="Comedy Stats">
+      <div class="rank-wrap">
+        <div class="rank-top">
+          <span class="rank-title" id="rankTitle">🎟️ Open-Mic Rookie</span>
+          <span class="rank-progress-text" id="rankProgressText">0 / 150 XP to Pun Apprentice</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="rankProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <div class="stat-val gold" id="statScore">0</div>
+          <div class="stat-lbl" id="statScoreLbl">Score</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-val teal" id="statStreak">0</div>
+          <div class="stat-lbl" id="statStreakLbl">Combo</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-val coral" id="statHeard">0</div>
+          <div class="stat-lbl">Heard</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Chips -->
+    <nav class="categories-bar" id="categoryBar" aria-label="Joke Categories"></nav>
+
+    <!-- Non-blocking TTS fallback notice -->
+    <div class="tts-notice" id="ttsNotice">
+      🔇 Your browser doesn't support Speech Synthesis — you still get the full comedy stage, sound effects & infinite jokes!
+    </div>
+
+    <!-- Center Stage Card -->
+    <main class="stage-card" id="stageCard">
+      <div class="stage-meta">
+        <div class="meta-badges">
+          <span class="pill pill-counter" id="jokeCounterPill">Joke #0 of ∞</span>
+          <span class="pill pill-cat" id="jokeCatPill">🎭 Ready</span>
+          <span class="pill pill-remix" id="jokeRemixPill" style="display:none;">∞ Remix</span>
+          <span class="pill pill-api" id="jokeApiPill" style="display:none;">🌐 Online API</span>
+        </div>
+        <div class="visualizer" id="visualizer" aria-label="Voice visualizer">
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+        </div>
+      </div>
+
+      <div class="joke-body">
+        <div class="joke-setup" id="jokeSetup">Step up to the mic! Press the giant golden button for an infinite stream of laughs.</div>
+
+        <div class="pause-wrap" id="pauseWrap">
+          <div class="pause-label" id="pauseLabel">Wait for it...</div>
+          <div class="pause-bar-bg">
+            <div class="pause-bar-fill" id="pauseBarFill"></div>
+          </div>
+        </div>
+
+        <div class="joke-punchline hidden-step" id="jokePunchline"></div>
+
+        <button class="reveal-btn" id="btnRevealPunchline">👀 Reveal Punchline</button>
+      </div>
+
+      <div class="action-bar">
+        <button class="action-btn" id="btnReplay" disabled>🔁 Replay</button>
+        <button class="action-btn" id="btnStop" disabled>⏹ Stop</button>
+        <button class="action-btn" id="btnFavorite" disabled>🤍 Favorite</button>
+        <button class="action-btn" id="btnCopy" disabled>📋 Copy</button>
+        <button class="action-btn" id="btnQuickNext">⏭ Next</button>
+      </div>
+    </main>
+
+    <!-- Giant Primary Button -->
+    <div class="primary-cta-wrap">
+      <button class="btn-giant" id="btnTellJoke">
+        <span>🎙️</span><span>TELL ME A JOKE!</span>
+      </button>
+    </div>
+
+    <!-- Stage Show Reaction Panel -->
+    <section class="reaction-panel show" id="stageReactionPanel" aria-label="Rate this joke">
+      <div class="reaction-prompt" id="reactionPrompt">Wait for the punchline, then rate the laugh!</div>
+      <div class="reaction-grid">
+        <button class="react-btn react-crack" data-rating="crack" disabled>
+          <span class="emoji">😂</span><span>Cracked Up!</span><span class="pts">+50 pts</span>
+        </button>
+        <button class="react-btn react-chuckle" data-rating="chuckle" disabled>
+          <span class="emoji">😄</span><span>Chuckle</span><span class="pts">+25 pts</span>
+        </button>
+        <button class="react-btn react-groan" data-rating="groan" disabled>
+          <span class="emoji">🙄</span><span>Groan</span><span class="pts">+15 pts</span>
+        </button>
+        <button class="react-btn react-crickets" data-rating="crickets" disabled>
+          <span class="emoji">😐</span><span>Crickets</span><span class="pts">+5 pts</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Try Not to Laugh Panel -->
+    <section class="reaction-panel" id="tnlReactionPanel" aria-label="Try Not to Laugh Controls">
+      <div class="reaction-prompt" id="tnlPrompt">Can you keep a straight face? (Best Streak: <strong id="tnlBestText">0</strong>)</div>
+      <div class="tnl-grid">
+        <button class="tnl-btn tnl-safe" id="btnTnlSafe" disabled>😐 Kept a Straight Face!</button>
+        <button class="tnl-btn tnl-broke" id="btnTnlBroke" disabled>🤣 I Broke!</button>
+      </div>
+    </section>
+
+    <!-- Desktop keyboard shortcut hints -->
+    <div class="shortcuts-bar" aria-hidden="true">
+      <span><span class="kbd">Space</span>New Joke / Reveal</span>
+      <span><span class="kbd">R</span>Replay</span>
+      <span><span class="kbd">S</span>Stop</span>
+      <span><span class="kbd">M</span>Mute FX</span>
+      <span><span class="kbd">F</span>Favorite</span>
+      <span><span class="kbd">1-4</span>Rate</span>
+    </div>
+  </div>
+
+  <!-- Drawer Backdrop -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <!-- Settings / Voice Lab Drawer -->
+  <aside class="drawer" id="settingsDrawer" aria-label="Voice Lab & Settings">
+    <div class="drawer-header">
+      <h2>🎚️ Voice Lab & Settings</h2>
+      <button class="close-btn" data-close="settingsDrawer" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-content">
+      <div class="setting-group">
+        <label for="voiceSelect" style="font-size:0.86rem;font-weight:800;">Comedian Voice</label>
+        <select id="voiceSelect" class="voice-select">
+          <option value="">Auto (Best English Voice)</option>
+        </select>
+
+        <div class="setting-row">
+          <label for="chkSillyVoice">🤪 Random Silly Voice<small>Randomizes pitch, speed & voice per joke!</small></label>
+          <input type="checkbox" class="switch" id="chkSillyVoice" />
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="slider-wrap">
+          <div class="slider-top"><span>Speaking Speed</span><span class="slider-val" id="valRate">1.0x</span></div>
+          <input type="range" id="rngRate" min="0.6" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-wrap">
+          <div class="slider-top"><span>Voice Pitch</span><span class="slider-val" id="valPitch">1.05</span></div>
+          <input type="range" id="rngPitch" min="0.5" max="1.8" step="0.05" value="1.05" />
+        </div>
+
+        <div class="slider-wrap">
+          <div class="slider-top"><span>Comedic Pause</span><span class="slider-val" id="valPause">1.2s</span></div>
+          <input type="range" id="rngPause" min="0.3" max="3.0" step="0.1" value="1.2" />
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-row">
+          <label for="chkAutoRead">🔊 Auto-Read Out Loud</label>
+          <input type="checkbox" class="switch" id="chkAutoRead" checked />
+        </div>
+        <div class="setting-row">
+          <label for="chkSfx">🥁 Sound FX (Ba-Dum-Tss!)</label>
+          <input type="checkbox" class="switch" id="chkSfx" checked />
+        </div>
+        <div class="setting-row">
+          <label for="chkDrumroll">🎵 Pause Drumroll</label>
+          <input type="checkbox" class="switch" id="chkDrumroll" checked />
+        </div>
+        <div class="setting-row">
+          <label for="chkLargeFont">🔠 Large Stage Text (A+)</label>
+          <input type="checkbox" class="switch" id="chkLargeFont" />
+        </div>
+        <div class="setting-row">
+          <label for="chkOnlineApi">🌐 Try Online Joke API<small>Silently falls back offline if blocked</small></label>
+          <input type="checkbox" class="switch" id="chkOnlineApi" />
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <button class="danger-btn" id="btnClearStats">🗑️ Clear Stats, History & Favorites</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Favorites Drawer -->
+  <aside class="drawer" id="favDrawer" aria-label="Favorites">
+    <div class="drawer-header">
+      <h2>❤️ Favorite Jokes</h2>
+      <button class="close-btn" data-close="favDrawer" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-content" id="favList"></div>
+  </aside>
+
+  <!-- History Drawer -->
+  <aside class="drawer" id="histDrawer" aria-label="History">
+    <div class="drawer-header">
+      <h2>📜 Recent History</h2>
+      <button class="close-btn" data-close="histDrawer" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-content" id="histList"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+       * 1. CATEGORIES & RANKS
+       * ========================================================= */
+      const CATEGORIES = [
+        { id: "All", label: "🌟 All" },
+        { id: "Dad Jokes", label: "🥸 Dad Jokes" },
+        { id: "Animals", label: "🐶 Animals" },
+        { id: "Knock-Knock", label: "🚪 Knock-Knock" },
+        { id: "Math & Science", label: "🧪 Math & Science" },
+        { id: "Sports & Games", label: "🏆 Sports & Games" },
+        { id: "Space & Robots", label: "🚀 Space & Robots" },
+        { id: "Infinite Remix", label: "∞ Infinite Remix", remix: true }
+      ];
+
+      const RANKS = [
+        { name: "🎟️ Open-Mic Rookie", min: 0 },
+        { name: "📝 Pun Apprentice", min: 150 },
+        { name: "😄 Chuckle Champ", min: 400 },
+        { name: "🥸 Dad-Joke Duke", min: 800 },
+        { name: "🌟 Spotlight Star", min: 1400 },
+        { name: "🧙 Comedy Wizard", min: 2200 },
+        { name: "∞ Infinite Legend", min: 3500 }
+      ];
+
+      /* =========================================================
+       * 2. CLASSIC VAULT (124 CLEAN, FAMILY-FRIENDLY JOKES)
+       * ========================================================= */
+      const CLASSIC_VAULT = [
+        // Dad Jokes (22)
+        { cat: "Dad Jokes", s: "Why don't eggs tell jokes?", p: "They'd crack each other up!" },
+        { cat: "Dad Jokes", s: "I used to play piano by ear...", p: "Now I use my hands!" },
+        { cat: "Dad Jokes", s: "Why did the scarecrow win an award?", p: "Because he was outstanding in his field!" },
+        { cat: "Dad Jokes", s: "What do you call fake spaghetti?", p: "An impasta!" },
+        { cat: "Dad Jokes", s: "Why couldn't the bicycle stand up by itself?", p: "It was two tired!" },
+        { cat: "Dad Jokes", s: "What do you call a belt made of watches?", p: "A waist of time!" },
+        { cat: "Dad Jokes", s: "I only know 25 letters of the alphabet.", p: "I don't know Y!" },
+        { cat: "Dad Jokes", s: "How does a penguin build its house?", p: "Igloos it together!" },
+        { cat: "Dad Jokes", s: "What did the ocean say to the beach?", p: "Nothing, it just waved!" },
+        { cat: "Dad Jokes", s: "Why do fathers take an extra pair of socks when they go golfing?", p: "In case they get a hole in one!" },
+        { cat: "Dad Jokes", s: "What do you call cheese that isn't yours?", p: "Nacho cheese!" },
+        { cat: "Dad Jokes", s: "Why did the math book look so sad?", p: "Because it had too many problems!" },
+        { cat: "Dad Jokes", s: "What do you call a snowman with a six-pack?", p: "An abdominal snowman!" },
+        { cat: "Dad Jokes", s: "Why did the coffee file a police report?", p: "It got mugged!" },
+        { cat: "Dad Jokes", s: "What kind of shoes do ninjas wear?", p: "Sneakers!" },
+        { cat: "Dad Jokes", s: "Why don't skeletons fight each other?", p: "They don't have the guts!" },
+        { cat: "Dad Jokes", s: "What do you call a sleeping bull?", p: "A bulldozer!" },
+        { cat: "Dad Jokes", s: "How do you organize a space party?", p: "You planet!" },
+        { cat: "Dad Jokes", s: "What did the janitor say when he jumped out of the closet?", p: "Supplies!" },
+        { cat: "Dad Jokes", s: "Why are elevator jokes so classic and good?", p: "They work on many levels!" },
+        { cat: "Dad Jokes", s: "I'm reading a book on anti-gravity.", p: "It's impossible to put down!" },
+        { cat: "Dad Jokes", s: "What did the grape do when it got stepped on?", p: "Nothing, it just let out a little wine!" },
+
+        // Animals (22)
+        { cat: "Animals", s: "What do you call a bear with no teeth?", p: "A gummy bear!" },
+        { cat: "Animals", s: "Why do ducks have feathers?", p: "To cover their butt quacks!" },
+        { cat: "Animals", s: "What do you call an alligator in a vest?", p: "An investigator!" },
+        { cat: "Animals", s: "Why do seagulls fly over the sea?", p: "Because if they flew over the bay, they'd be bagels!" },
+        { cat: "Animals", s: "What do you get from a pampered cow?", p: "Spoiled milk!" },
+        { cat: "Animals", s: "Why can't you give Elsa a balloon?", p: "Because she'll let it go!" },
+        { cat: "Animals", s: "What do you call a fish wearing a bowtie?", p: "Sofishticated!" },
+        { cat: "Animals", s: "Why did the frog take the bus to work?", p: "His car got toad away!" },
+        { cat: "Animals", s: "What is a cat's favorite color?", p: "Purr-ple!" },
+        { cat: "Animals", s: "What do you call a pig that does karate?", p: "A pork chop!" },
+        { cat: "Animals", s: "Why did the chicken join a band?", p: "Because it had the drumsticks!" },
+        { cat: "Animals", s: "What do you call a dog magician?", p: "A labracadabrador!" },
+        { cat: "Animals", s: "How do you count cows?", p: "With a cowculator!" },
+        { cat: "Animals", s: "What do you call a lazy kangaroo?", p: "A pouch potato!" },
+        { cat: "Animals", s: "What do bees use to fix their hair?", p: "Honeycombs!" },
+        { cat: "Animals", s: "Why do flamingos lift one leg?", p: "If they lifted both, they'd fall down!" },
+        { cat: "Animals", s: "What do you call a pony with a cough?", p: "A little horse!" },
+        { cat: "Animals", s: "What do you get when you cross a snake and a pie?", p: "A pie-thon!" },
+        { cat: "Animals", s: "Why don't owls go dating in the rain?", p: "Because it's too wet to woo!" },
+        { cat: "Animals", s: "What is a hamster's favorite dessert?", p: "Cheek-cake!" },
+        { cat: "Animals", s: "What do you call a sleeping dinosaur?", p: "A dino-snore!" },
+        { cat: "Animals", s: "Why are fish so smart?", p: "Because they live in schools!" },
+
+        // Knock-Knock (20)
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nBoo.", p: "Boo who? Don't cry, it's just a joke!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nLettuce.", p: "Lettuce in, it's freezing out here!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nCow says.", p: "Cow says who? No, a cow says MOO!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nOrange.", p: "Orange you glad I didn't say banana?" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nHatch.", p: "Hatch who? Bless you!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nAtch.", p: "Atch who? Sounds like you need a tissue!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nTank.", p: "Tank who? You're welcome!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nOlive.", p: "Olive who? Olive you and I don't care who knows it!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nSnow.", p: "Snow who? Snow use, I forgot my key!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nAnita.", p: "Anita who? Anita borrow a pencil!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nSpell.", p: "Spell who? W-H-O!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nRobin.", p: "Robin who? Robin you—hand over the cookies!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nBroken pencil.", p: "Broken pencil who? Never mind, it's pointless!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nHawaii.", p: "Hawaii who? I'm great, Hawaii you?" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nCanoe.", p: "Canoe who? Canoe help me carry these groceries?" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nBeets.", p: "Beets who? Beets me, I forgot the punchline!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nDoris.", p: "Doris who? Doris locked, that's why I'm knocking!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nFigs.", p: "Figs who? Figs the doorbell, it's broken!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nHoney bee.", p: "Honey bee who? Honey bee a dear and grab me a snack!" },
+        { cat: "Knock-Knock", s: "Knock, knock!\nWho's there?\nVoodoo.", p: "Voodoo who? Voodoo you think you are, asking all these questions?" },
+
+        // Math & Science (20)
+        { cat: "Math & Science", s: "Why can't you trust atoms?", p: "Because they make up everything!" },
+        { cat: "Math & Science", s: "Why was six afraid of seven?", p: "Because seven eight nine!" },
+        { cat: "Math & Science", s: "What did the zero say to the eight?", p: "Nice belt!" },
+        { cat: "Math & Science", s: "Why is the obtuse triangle always frustrated?", p: "Because it's never right!" },
+        { cat: "Math & Science", s: "Why did the scientist install a knocker on his door?", p: "He wanted to win the No-bell prize!" },
+        { cat: "Math & Science", s: "What are the two strongest days of the week?", p: "Saturday and Sunday — the rest are weak days!" },
+        { cat: "Math & Science", s: "Parallel lines have so much in common.", p: "It's a shame they'll never meet!" },
+        { cat: "Math & Science", s: "Why did the biology book break up with the physics book?", p: "There was no chemistry!" },
+        { cat: "Math & Science", s: "What did one magnet say to the other magnet?", p: "I find you very attractive!" },
+        { cat: "Math & Science", s: "Why do plants hate math?", p: "Because it gives them square roots!" },
+        { cat: "Math & Science", s: "How do you stay warm in a cold room?", p: "Stand in the corner — it's always 90 degrees!" },
+        { cat: "Math & Science", s: "What did the thermometer say to the graduated cylinder?", p: "You may have graduated, but I have more degrees!" },
+        { cat: "Math & Science", s: "Are monsters good at math?", p: "Not unless you Count Dracula!" },
+        { cat: "Math & Science", s: "Why was the equal sign so humble?", p: "Because it knew it wasn't less than or greater than anyone else!" },
+        { cat: "Math & Science", s: "What kind of tree can a math teacher climb?", p: "Geome-tree!" },
+        { cat: "Math & Science", s: "Why did the photon refuse to check a suitcase?", p: "Because it was traveling light!" },
+        { cat: "Math & Science", s: "What do you call a number that can't sit still?", p: "A roamin' numeral!" },
+        { cat: "Math & Science", s: "What's a frog's favorite math operation?", p: "Hop-erations!" },
+        { cat: "Math & Science", s: "Why did the computer go to the doctor?", p: "It had a bad byte!" },
+        { cat: "Math & Science", s: "What do you call an acid with an attitude?", p: "A-mean-oh acid!" },
+
+        // Sports & Games (20)
+        { cat: "Sports & Games", s: "Why are basketball players messy eaters?", p: "Because they're always dribbling!" },
+        { cat: "Sports & Games", s: "What lights up a soccer stadium?", p: "A soccer match!" },
+        { cat: "Sports & Games", s: "Why did Cinderella get kicked off the soccer team?", p: "Because she kept running away from the ball!" },
+        { cat: "Sports & Games", s: "Why is a baseball stadium always so cool?", p: "Because it's full of fans!" },
+        { cat: "Sports & Games", s: "What do you call a boomerang that doesn't come back?", p: "A stick!" },
+        { cat: "Sports & Games", s: "Why can't you play hide-and-seek with mountains?", p: "Because they're always peaking!" },
+        { cat: "Sports & Games", s: "Which superhero is the best at baseball?", p: "Batman!" },
+        { cat: "Sports & Games", s: "Why did the golfer wear two pairs of pants?", p: "In case he got a hole in one!" },
+        { cat: "Sports & Games", s: "Why are tennis players so bad at keeping secrets?", p: "They're always making a racket!" },
+        { cat: "Sports & Games", s: "What does a ninja say when playing bowling?", p: "Strike gently!" },
+        { cat: "Sports & Games", s: "Why did the video game character go to therapy?", p: "He kept losing his extra lives!" },
+        { cat: "Sports & Games", s: "Why are frogs so good at baseball?", p: "They're awesome at catching fly balls!" },
+        { cat: "Sports & Games", s: "What do ghosts play at recess?", p: "Hide and shriek!" },
+        { cat: "Sports & Games", s: "Why did the football coach go to the bank?", p: "To get his quarter back!" },
+        { cat: "Sports & Games", s: "What do you call a snowman who loves surfing?", p: "A meltdown waiting to happen!" },
+        { cat: "Sports & Games", s: "Why did the chess piece refuse to fight?", p: "It didn't want to be a pawn in their game!" },
+        { cat: "Sports & Games", s: "What's a pirate's favorite board game?", p: "Check-mArrr-te!" },
+        { cat: "Sports & Games", s: "Why did the track runner eat a clock?", p: "He wanted to break the time barrier!" },
+        { cat: "Sports & Games", s: "Why do swimmers make great detectives?", p: "They always dive right into the case!" },
+        { cat: "Sports & Games", s: "Why was the referee blushing?", p: "Because he saw the salad dressing!" },
+
+        // Space & Robots (20)
+        { cat: "Space & Robots", s: "What is an astronaut's favorite key on a keyboard?", p: "The space bar!" },
+        { cat: "Space & Robots", s: "How do you know when the moon has had enough to eat?", p: "When it's full!" },
+        { cat: "Space & Robots", s: "Why did the robot go on vacation?", p: "He needed to recharge his batteries!" },
+        { cat: "Space & Robots", s: "What kind of music do planets listen to?", p: "Nep-tunes!" },
+        { cat: "Space & Robots", s: "Why did the sun go to school?", p: "To get a little brighter!" },
+        { cat: "Space & Robots", s: "What do you call a tick on the moon?", p: "A luna-tick!" },
+        { cat: "Space & Robots", s: "How do robots eat guacamole?", p: "With computer chips!" },
+        { cat: "Space & Robots", s: "Why did the asteroid refuse to eat dinner?", p: "It was already a little meteor!" },
+        { cat: "Space & Robots", s: "Where do astronauts park their spaceships?", p: "At parking meteors!" },
+        { cat: "Space & Robots", s: "Why did the alien break up with the moon?", p: "It needed more space!" },
+        { cat: "Space & Robots", s: "What is a robot's favorite snack?", p: "Micro-chips and salsa!" },
+        { cat: "Space & Robots", s: "Why didn't the astronaut like the restaurant on the moon?", p: "Great food, no atmosphere!" },
+        { cat: "Space & Robots", s: "How does a star clean its teeth?", p: "With comet paste!" },
+        { cat: "Space & Robots", s: "What did Saturn say to Jupiter?", p: "Give me a ring sometime!" },
+        { cat: "Space & Robots", s: "Why did the robot blush?", p: "It saw someone's motherboard!" },
+        { cat: "Space & Robots", s: "What do you call a cow in space?", p: "The Milky Way!" },
+        { cat: "Space & Robots", s: "How do you put a baby alien to sleep?", p: "You rocket!" },
+        { cat: "Space & Robots", s: "Why was the Martian bad at baseball?", p: "He threw too many flying saucers!" },
+        { cat: "Space & Robots", s: "What did the astronaut find in the toaster?", p: "A crispy meteor-ite!" },
+        { cat: "Space & Robots", s: "Why did the robot join the comedy club?", p: "Because it had great byte-sized jokes!" }
+      ];
+
+      /* =========================================================
+       * 3. ∞ INFINITE REMIX PROCEDURAL GENERATOR (MILLIONS OF COMBOS)
+       * ========================================================= */
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      const BANK = {
+        animals: [
+          "penguin", "llama", "flamingo", "raccoon", "narwhal", "hedgehog",
+          "octopus", "capybara", "sloth", "platypus", "giraffe", "squirrel",
+          "chameleon", "otter", "kangaroo", "hamster", "panda", "parrot",
+          "walrus", "turtle", "duck", "goat", "crab", "badger", "koala"
+        ],
+        foods: [
+          "waffle", "taco", "avocado", "pickle", "pineapple", "burrito",
+          "pancake", "cupcake", "spaghetti", "pretzel", "noodle", "cookie",
+          "muffin", "marshmallow", "cheeseburger", "banana", "croissant", "pizza"
+        ],
+        jobs: [
+          "chef", "pirate", "astronaut", "wizard", "detective", "dentist",
+          "librarian", "coach", "DJ", "plumber", "magician", "baker",
+          "ninja", "scientist", "lifeguard", "referee", "tour guide", "teacher"
+        ],
+        sports: [
+          "pickleball", "bowling", "soccer", "surfing", "dodgeball", "mini-golf",
+          "tennis", "skateboarding", "karate", "ping-pong", "curling", "badminton"
+        ],
+        places: [
+          "grocery store", "library", "spaceship", "waterpark", "bakery",
+          "moon cafe", "arcade", "treehouse", "museum", "bowling alley", "sub shop"
+        ],
+        adjectives: [
+          "sparkles", "dramatic", "soggy", "turbo-charged", "wobbly", "suspicious",
+          "overconfident", "sleepy", "crunchy", "gigantic", "tiny", "disco-loving"
+        ],
+        tech: [
+          "Wi-Fi router", "toaster", "smartwatch", "robot vacuum", "blinking modem",
+          "calculator", "space probe", "gaming headset", "printer", "microwave"
+        ],
+        space: [
+          "Jupiter", "Mars", "Saturn's rings", "a friendly comet", "the Moon",
+          "a black hole", "Pluto", "the Milky Way", "a glowing nebula"
+        ],
+        punEndings: [
+          "it couldn't stop cracking itself up!",
+          "it wanted to stay ahead of the curve!",
+          "its calendar was completely jam-packed!",
+          "it forgot to update its sense of humor!",
+          "it heard there would be free snacks!",
+          "it was trying to break the ice—literally!",
+          "it got tired of winging it every Tuesday!",
+          "it thought 'CTRL+Z' worked in real life!",
+          "it couldn't find its matching left sock!",
+          "it insisted on taking a dramatic pause!"
+        ],
+        knockTwists: [
+          { n: "Wanda", p: "Wanda who? Wanda hang out and hear another joke?" },
+          { n: "Justin", p: "Justin who? Justin time for snacks!" },
+          { n: "Moose", p: "Moose who? Moose-t you ask so many questions?" },
+          { n: "Taco", p: "Taco who? Taco-bout a great entrance!" },
+          { n: "Waffle", p: "Waffle who? Waffle-y glad to see you!" },
+          { n: "Bacon", p: "Bacon who? Bacon cookies in the kitchen, hurry!" },
+          { n: "Yoda", p: "Yoda who? Yoda best audience ever!" },
+          { n: "Ben", p: "Ben who? Ben waiting all day to tell you this!" },
+          { n: "Al", p: "Al who? Al give you a high-five if you laugh!" },
+          { n: "Ima", p: "Ima who? Ima gonna tell you one more joke!" },
+          { n: "Ice Cream", p: "Ice cream who? Ice cream if we run out of sprinkles!" },
+          { n: "Ketchup", p: "Ketchup who? Ketchup with me, I'm too fast!" }
+        ],
+        sillyVerbs: [
+          "started tap-dancing", "challenged everyone to a staring contest",
+          "filed a formal complaint", "forgot how gravity works",
+          "launched a podcast", "opened a lemonade stand",
+          "tried to parallel park", "whispered a secret recipe",
+          "put on tiny sunglasses", "yelled 'PLOT TWIST!'"
+        ],
+        reactions: [
+          "the whole room lost it immediately!",
+          "even the Wi-Fi paused to laugh!",
+          "it accidentally earned a gold medal!",
+          "nobody could keep a straight face!",
+          "it got a standing ovation from three chairs!",
+          "the microphone asked for an encore!",
+          "it became an instant legend in town!"
+        ]
+      };
+
+      const REMIX_TEMPLATES = [
+        // 1. Animal + Job + Place
+        () => ({
+          cat: "Animals",
+          s: `Why did the ${pick(BANK.adjectives)} ${pick(BANK.animals)} get hired as a ${pick(BANK.jobs)} at the ${pick(BANK.places)}?`,
+          p: `Because ${pick(BANK.punEndings)}`
+        }),
+        // 2. Food + Sport mishap
+        () => ({
+          cat: "Sports & Games",
+          s: `What happens when a ${pick(BANK.adjectives)} ${pick(BANK.foods)} tries to play ${pick(BANK.sports)}?`,
+          p: `Halfway through the match, it ${pick(BANK.sillyVerbs)}—and ${pick(BANK.reactions)}`
+        }),
+        // 3. Space & Robots tech gag
+        () => ({
+          cat: "Space & Robots",
+          s: `Why did my ${pick(BANK.tech)} take a rocket to ${pick(BANK.space)}?`,
+          p: `It heard a ${pick(BANK.jobs)} could fix its bugs there—plus ${pick(BANK.punEndings)}`
+        }),
+        // 4. Knock-Knock remix
+        () => {
+          const t = pick(BANK.knockTwists);
+          return {
+            cat: "Knock-Knock",
+            s: `Knock, knock!\nWho's there?\n${t.n}.`,
+            p: t.p
+          };
+        },
+        // 5. Dad-style crossbreed
+        () => ({
+          cat: "Dad Jokes",
+          s: `What do you get when you cross a ${pick(BANK.animals)} with a ${pick(BANK.foods)}?`,
+          p: `A very ${pick(BANK.adjectives)} ${pick(BANK.jobs)} that ${pick(BANK.sillyVerbs)}!`
+        }),
+        // 6. Math & Science absurdity
+        () => {
+          const n = Math.floor(Math.random() * 90) + 10;
+          return {
+            cat: "Math & Science",
+            s: `A scientist tested ${n} ${pick(BANK.animals)}s inside a ${pick(BANK.places)} with one ${pick(BANK.tech)}.`,
+            p: `Conclusion: 100% of them ${pick(BANK.sillyVerbs)} before lunchtime!`
+          };
+        },
+        // 7. Job walks into a place
+        () => ({
+          cat: "Dad Jokes",
+          s: `A ${pick(BANK.adjectives)} ${pick(BANK.jobs)} walks into a ${pick(BANK.places)} holding a giant ${pick(BANK.foods)}.`,
+          p: `Before anyone could blink, the ${pick(BANK.animals)} manager ${pick(BANK.sillyVerbs)}!`
+        }),
+        // 8. Robot comedy review
+        () => ({
+          cat: "Space & Robots",
+          s: `Why did the robot ${pick(BANK.jobs)} leave a 5-star review for ${pick(BANK.space)}?`,
+          p: `Zero traffic, great ${pick(BANK.foods)}s, and ${pick(BANK.reactions)}`
+        }),
+        // 9. Animal sport championship
+        () => ({
+          cat: "Sports & Games",
+          s: `How did the ${pick(BANK.animals)} win the ${pick(BANK.sports)} championship?`,
+          p: `It brought a ${pick(BANK.adjectives)} ${pick(BANK.foods)} as a lucky charm, and ${pick(BANK.reactions)}`
+        }),
+        // 10. Food scientist one-liner
+        () => ({
+          cat: "Math & Science",
+          s: `Why do ${pick(BANK.foods)}s never pass their science exam at the ${pick(BANK.places)}?`,
+          p: `Because every time they hear the word 'test', they ${pick(BANK.sillyVerbs)}!`
+        }),
+        // 11. Silly comparison
+        () => ({
+          cat: "Dad Jokes",
+          s: `Trying to teach a ${pick(BANK.animals)} to use a ${pick(BANK.tech)} is a lot like eating a ${pick(BANK.foods)} during ${pick(BANK.sports)}.`,
+          p: `Nobody knows how it ends, except ${pick(BANK.reactions)}`
+        }),
+        // 12. Future time traveler
+        () => ({
+          cat: "Space & Robots",
+          s: `A time traveler from the year ${3000 + Math.floor(Math.random() * 999)} showed up at our ${pick(BANK.places)}.`,
+          p: `All they wanted was a ${pick(BANK.adjectives)} ${pick(BANK.foods)} and to watch a ${pick(BANK.animals)} play ${pick(BANK.sports)}!`
+        })
+      ];
+
+      function generateRemixJoke(preferredCat) {
+        let candidate = pick(REMIX_TEMPLATES)();
+        if (preferredCat && preferredCat !== "All" && preferredCat !== "Infinite Remix") {
+          for (let i = 0; i < 12; i++) {
+            const tryIt = pick(REMIX_TEMPLATES)();
+            if (tryIt.cat === preferredCat) {
+              candidate = tryIt;
+              break;
+            }
+          }
+          candidate.cat = preferredCat;
+        }
+        return {
+          id: "remix-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          cat: candidate.cat,
+          s: candidate.s,
+          p: candidate.p,
+          isRemix: true,
+          isApi: false
+        };
+      }
+
+      /* =========================================================
+       * 4. PERSISTENT STATE (localStorage)
+       * ========================================================= */
+      const STORAGE_KEY = "infinity_joke_stage_v1";
+
+      const defaultState = {
+        mode: "stage", // 'stage' | 'tnl'
+        category: "All",
+        score: 0,
+        combo: 0,
+        tnlStreak: 0,
+        tnlBest: 0,
+        totalHeard: 0,
+        favorites: [],
+        history: [],
+        seenVaultIds: {},
+        settings: {
+          voiceName: "",
+          sillyVoice: false,
+          rate: 1.0,
+          pitch: 1.05,
+          pauseSec: 1.2,
+          autoRead: true,
+          sfx: true,
+          drumroll: true,
+          largeFont: false,
+          guessMode: false,
+          onlineApi: false
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...parsed,
+            settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+          };
+        } catch {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      let state = loadState();
+      let currentJoke = null;
+      let jokeSequenceId = 0;
+      let punchlineRevealed = false;
+      let currentJokeRated = false;
+      let lastVaultIndex = -1;
+      let pauseTimer = null;
+      let pauseRaf = null;
+      let synthVoices = [];
+      const hasSpeech = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+      /* =========================================================
+       * 5. WEB AUDIO API SOUND EFFECTS SYNTHESIZER
+       * ========================================================= */
+      let audioCtx = null;
+      function getAudio() {
+        if (!state.settings.sfx) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playNoiseBurst(ctx, startTime, duration, freq, type = "bandpass", gainPeak = 0.25) {
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.setValueAtTime(freq, startTime);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(gainPeak, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(startTime);
+        noise.stop(startTime + duration);
+      }
+
+      function playBaDumTss() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Ba (kick/tom 1)
+        const osc1 = ctx.createOscillator();
+        const g1 = ctx.createGain();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(175, now);
+        osc1.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+        g1.gain.setValueAtTime(0.45, now);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc1.connect(g1).connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.17);
+
+        // Dum (low tom + snare)
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(125, now + 0.16);
+        osc2.frequency.exponentialRampToValueAtTime(48, now + 0.34);
+        g2.gain.setValueAtTime(0.48, now + 0.16);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc2.connect(g2).connect(ctx.destination);
+        osc2.start(now + 0.16);
+        osc2.stop(now + 0.37);
+        playNoiseBurst(ctx, now + 0.16, 0.12, 1800, "highpass", 0.16);
+
+        // Tss (crash cymbal)
+        playNoiseBurst(ctx, now + 0.34, 0.52, 5200, "highpass", 0.24);
+      }
+
+      function playDrumroll(durationSec) {
+        if (!state.settings.drumroll) return;
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const dur = Math.min(Math.max(durationSec, 0.25), 2.2);
+        const hits = Math.max(4, Math.floor(dur * 16));
+        for (let i = 0; i < hits; i++) {
+          const t = now + (i / hits) * dur;
+          const vol = 0.04 + (i / hits) * 0.08;
+          playNoiseBurst(ctx, t, 0.04, 1500, "bandpass", vol);
+        }
+      }
+
+      function playTone(freqStart, freqEnd, duration, type = "sine", vol = 0.18, delay = 0) {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      }
+
+      function playRatingFx(rating) {
+        if (rating === "crack") {
+          playTone(523.25, 659.25, 0.12, "triangle", 0.2, 0);
+          playTone(659.25, 783.99, 0.14, "triangle", 0.2, 0.09);
+          playTone(783.99, 1046.5, 0.22, "triangle", 0.22, 0.18);
+        } else if (rating === "chuckle") {
+          playTone(440, 587.33, 0.12, "sine", 0.18, 0);
+          playTone(587.33, 660, 0.16, "sine", 0.16, 0.1);
+        } else if (rating === "groan") {
+          playTone(280, 210, 0.24, "sawtooth", 0.08, 0);
+          playTone(210, 145, 0.34, "sawtooth", 0.08, 0.22);
+        } else {
+          // Crickets chirp
+          playTone(3800, 4050, 0.05, "sine", 0.06, 0);
+          playTone(3800, 4050, 0.05, "sine", 0.06, 0.08);
+          playTone(3800, 4050, 0.05, "sine", 0.06, 0.16);
+        }
+      }
+
+      function playLevelUpFx() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => playTone(n, n * 1.01, 0.22, "triangle", 0.22, idx * 0.09));
+      }
+
+      /* =========================================================
+       * 6. CONFETTI / EMOJI PARTICLE BURST CANVAS
+       * ========================================================= */
+      const fxCanvas = document.getElementById("fxCanvas");
+      const fxCtx = fxCanvas.getContext("2d");
+      let particles = [];
+      let fxRunning = false;
+
+      function resizeFxCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeFxCanvas);
+
+      function burstParticles(emojis = ["😂", "✨", "🎉"], count = 24) {
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.45;
+        const colors = ["#FFB703", "#FF5E7E", "#2EC4B6", "#FFF8EB"];
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 8;
+          const isEmoji = Math.random() < 0.62;
+          particles.push({
+            x: cx + (Math.random() - 0.5) * 90,
+            y: cy + (Math.random() - 0.5) * 40,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 4.5,
+            gravity: 0.2 + Math.random() * 0.12,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.01,
+            size: isEmoji ? 20 + Math.random() * 14 : 6 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.2,
+            emoji: isEmoji ? pick(emojis) : null,
+            color: pick(colors)
+          });
+        }
+        if (!fxRunning) {
+          fxRunning = true;
+          requestAnimationFrame(stepParticles);
+        }
+      }
+
+      function stepParticles() {
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.rot += p.vrot;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, p.life);
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          if (p.emoji) {
+            fxCtx.font = `${p.size}px system-ui, sans-serif`;
+            fxCtx.textAlign = "center";
+            fxCtx.textBaseline = "middle";
+            fxCtx.fillText(p.emoji, 0, 0);
+          } else {
+            fxCtx.fillStyle = p.color;
+            fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          }
+          fxCtx.restore();
+        }
+        if (particles.length > 0) {
+          requestAnimationFrame(stepParticles);
+        } else {
+          fxRunning = false;
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      /* =========================================================
+       * 7. DOM REFERENCES
+       * ========================================================= */
+      const el = {
+        categoryBar: document.getElementById("categoryBar"),
+        ttsNotice: document.getElementById("ttsNotice"),
+        stageCard: document.getElementById("stageCard"),
+        visualizer: document.getElementById("visualizer"),
+        jokeCounterPill: document.getElementById("jokeCounterPill"),
+        jokeCatPill: document.getElementById("jokeCatPill"),
+        jokeRemixPill: document.getElementById("jokeRemixPill"),
+        jokeApiPill: document.getElementById("jokeApiPill"),
+        jokeSetup: document.getElementById("jokeSetup"),
+        jokePunchline: document.getElementById("jokePunchline"),
+        pauseWrap: document.getElementById("pauseWrap"),
+        pauseLabel: document.getElementById("pauseLabel"),
+        pauseBarFill: document.getElementById("pauseBarFill"),
+        btnReveal: document.getElementById("btnRevealPunchline"),
+        btnTellJoke: document.getElementById("btnTellJoke"),
+        btnReplay: document.getElementById("btnReplay"),
+        btnStop: document.getElementById("btnStop"),
+        btnFavorite: document.getElementById("btnFavorite"),
+        btnCopy: document.getElementById("btnCopy"),
+        btnQuickNext: document.getElementById("btnQuickNext"),
+        modeStageBtn: document.getElementById("modeStageBtn"),
+        modeTnlBtn: document.getElementById("modeTnlBtn"),
+        stageReactionPanel: document.getElementById("stageReactionPanel"),
+        tnlReactionPanel: document.getElementById("tnlReactionPanel"),
+        reactionPrompt: document.getElementById("reactionPrompt"),
+        tnlPrompt: document.getElementById("tnlPrompt"),
+        tnlBestText: document.getElementById("tnlBestText"),
+        btnTnlSafe: document.getElementById("btnTnlSafe"),
+        btnTnlBroke: document.getElementById("btnTnlBroke"),
+        rankTitle: document.getElementById("rankTitle"),
+        rankProgressText: document.getElementById("rankProgressText"),
+        rankProgressFill: document.getElementById("rankProgressFill"),
+        statScore: document.getElementById("statScore"),
+        statScoreLbl: document.getElementById("statScoreLbl"),
+        statStreak: document.getElementById("statStreak"),
+        statStreakLbl: document.getElementById("statStreakLbl"),
+        statHeard: document.getElementById("statHeard"),
+        favCountBadge: document.getElementById("favCountBadge"),
+        chkGuessMode: document.getElementById("chkGuessMode"),
+        voiceSelect: document.getElementById("voiceSelect"),
+        chkSillyVoice: document.getElementById("chkSillyVoice"),
+        rngRate: document.getElementById("rngRate"),
+        valRate: document.getElementById("valRate"),
+        rngPitch: document.getElementById("rngPitch"),
+        valPitch: document.getElementById("valPitch"),
+        rngPause: document.getElementById("rngPause"),
+        valPause: document.getElementById("valPause"),
+        chkAutoRead: document.getElementById("chkAutoRead"),
+        chkSfx: document.getElementById("chkSfx"),
+        chkDrumroll: document.getElementById("chkDrumroll"),
+        chkLargeFont: document.getElementById("chkLargeFont"),
+        chkOnlineApi: document.getElementById("chkOnlineApi"),
+        btnClearStats: document.getElementById("btnClearStats"),
+        btnFavDrawer: document.getElementById("btnFavDrawer"),
+        btnHistDrawer: document.getElementById("btnHistDrawer"),
+        btnSettingsDrawer: document.getElementById("btnSettingsDrawer"),
+        drawerBackdrop: document.getElementById("drawerBackdrop"),
+        favList: document.getElementById("favList"),
+        histList: document.getElementById("histList"),
+        toast: document.getElementById("toast")
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2200);
+      }
+
+      /* =========================================================
+       * 8. SPEECH SYNTHESIS (TTS)
+       * ========================================================= */
+      function populateVoices() {
+        if (!hasSpeech) return;
+        const list = window.speechSynthesis.getVoices() || [];
+        synthVoices = list;
+        const current = el.voiceSelect.value || state.settings.voiceName;
+        el.voiceSelect.innerHTML = `<option value="">Auto (Best English Voice)</option>`;
+        list.forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v.name;
+          opt.textContent = `${v.name} (${v.lang})`;
+          el.voiceSelect.appendChild(opt);
+        });
+        if (current) el.voiceSelect.value = current;
+      }
+
+      if (hasSpeech) {
+        populateVoices();
+        if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+          window.speechSynthesis.onvoiceschanged = populateVoices;
+        }
+      } else {
+        el.ttsNotice.classList.add("show");
+      }
+
+      function setSpeakingVisual(active) {
+        el.visualizer.classList.toggle("active", active);
+        el.stageCard.classList.toggle("speaking", active);
+        el.btnStop.disabled = !active;
+      }
+
+      function cancelSpeech() {
+        clearTimeout(pauseTimer);
+        cancelAnimationFrame(pauseRaf);
+        el.pauseWrap.classList.remove("show");
+        if (hasSpeech) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {}
+        }
+        setSpeakingVisual(false);
+      }
+
+      function chooseVoiceConfig() {
+        if (state.settings.sillyVoice) {
+          const englishVoices = synthVoices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
+          const pool = englishVoices.length ? englishVoices : synthVoices;
+          return {
+            voice: pool.length ? pick(pool) : null,
+            rate: +(0.75 + Math.random() * 0.72).toFixed(2),
+            pitch: +(0.58 + Math.random() * 1.15).toFixed(2)
+          };
+        }
+        let chosen = null;
+        if (state.settings.voiceName) {
+          chosen = synthVoices.find((v) => v.name === state.settings.voiceName) || null;
+        }
+        if (!chosen && synthVoices.length) {
+          chosen = synthVoices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) || synthVoices[0];
+        }
+        return {
+          voice: chosen,
+          rate: Number(state.settings.rate) || 1.0,
+          pitch: Number(state.settings.pitch) || 1.05
+        };
+      }
+
+      function speakText(text, voiceCfg, onDone) {
+        if (!hasSpeech || !state.settings.autoRead) {
+          setSpeakingVisual(false);
+          if (onDone) onDone();
+          return;
+        }
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          if (voiceCfg.voice) utter.voice = voiceCfg.voice;
+          utter.rate = voiceCfg.rate;
+          utter.pitch = voiceCfg.pitch;
+          utter.onstart = () => setSpeakingVisual(true);
+          utter.onend = () => {
+            setSpeakingVisual(false);
+            if (onDone) onDone();
+          };
+          utter.onerror = () => {
+            setSpeakingVisual(false);
+            if (onDone) onDone();
+          };
+          setSpeakingVisual(true);
+          window.speechSynthesis.speak(utter);
+        } catch {
+          setSpeakingVisual(false);
+          if (onDone) onDone();
+        }
+      }
+
+      function runComedicPause(durationSec, seqId, onComplete) {
+        if (seqId !== jokeSequenceId) return;
+        const ms = durationSec * 1000;
+        el.pauseWrap.classList.add("show");
+        el.pauseBarFill.style.width = "0%";
+        playDrumroll(durationSec);
+
+        const start = performance.now();
+        function frame(now) {
+          if (seqId !== jokeSequenceId) {
+            el.pauseWrap.classList.remove("show");
+            return;
+          }
+          const pct = Math.min(100, ((now - start) / ms) * 100);
+          el.pauseBarFill.style.width = `${pct}%`;
+          if (pct < 100) {
+            pauseRaf = requestAnimationFrame(frame);
+          }
+        }
+        pauseRaf = requestAnimationFrame(frame);
+
+        pauseTimer = setTimeout(() => {
+          if (seqId !== jokeSequenceId) return;
+          el.pauseWrap.classList.remove("show");
+          onComplete();
+        }, ms);
+      }
+
+      /* =========================================================
+       * 9. JOKE SELECTION (VAULT + INFINITE REMIX + OPTIONAL API)
+       * ========================================================= */
+      async function tryFetchOnlineJoke() {
+        if (!state.settings.onlineApi) return null;
+        const ctrl = new AbortController();
+        const timeout = setTimeout(() => ctrl.abort(), 2400);
+        try {
+          if (Math.random() < 0.5) {
+            const res = await fetch("https://official-joke-api.appspot.com/random_joke", {
+              signal: ctrl.signal
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.setup && data.punchline) {
+                return {
+                  id: "api-oj-" + (data.id || Date.now()),
+                  cat: "Dad Jokes",
+                  s: data.setup,
+                  p: data.punchline,
+                  isRemix: false,
+                  isApi: true
+                };
+              }
+            }
+          } else {
+            const res = await fetch("https://icanhazdadjoke.com/", {
+              headers: { Accept: "application/json" },
+              signal: ctrl.signal
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.joke) {
+                const parts = data.joke.split(/\?\s+/);
+                const s = parts.length > 1 ? parts[0] + "?" : data.joke;
+                const p = parts.length > 1 ? parts.slice(1).join("? ") : "Wait for it... classic!";
+                return {
+                  id: "api-dj-" + (data.id || Date.now()),
+                  cat: "Dad Jokes",
+                  s,
+                  p,
+                  isRemix: false,
+                  isApi: true
+                };
+              }
+            }
+          }
+        } catch {
+          // Silently fall back offline
+        } finally {
+          clearTimeout(timeout);
+        }
+        return null;
+      }
+
+      function pickFromVault(category) {
+        const indices = [];
+        for (let i = 0; i < CLASSIC_VAULT.length; i++) {
+          if (category === "All" || CLASSIC_VAULT[i].cat === category) {
+            indices.push(i);
+          }
+        }
+        const seen = state.seenVaultIds[category] || [];
+        let unseen = indices.filter((i) => !seen.includes(i));
+        if (unseen.length === 0) return null; // exhausted vault for this category!
+
+        // Avoid repeating back-to-back
+        if (unseen.length > 1) {
+          unseen = unseen.filter((i) => i !== lastVaultIndex);
+        }
+        const chosenIdx = pick(unseen);
+        lastVaultIndex = chosenIdx;
+        state.seenVaultIds[category] = [...seen, chosenIdx];
+        const j = CLASSIC_VAULT[chosenIdx];
+        return {
+          id: "vault-" + chosenIdx,
+          cat: j.cat,
+          s: j.s,
+          p: j.p,
+          isRemix: false,
+          isApi: false
+        };
+      }
+
+      async function getNextJoke() {
+        const cat = state.category;
+        if (cat === "Infinite Remix") {
+          return generateRemixJoke("Infinite Remix");
+        }
+        if (state.settings.onlineApi && Math.random() < 0.35) {
+          const online = await tryFetchOnlineJoke();
+          if (online) return online;
+        }
+        const fromVault = pickFromVault(cat);
+        if (fromVault) return fromVault;
+        // Seamlessly switch to ∞ Infinite Remix once Classic Vault for category is complete
+        return generateRemixJoke(cat);
+      }
+
+      /* =========================================================
+       * 10. PERFORMANCE FLOW
+       * ========================================================= */
+      let activeVoiceCfg = null;
+
+      function setRatingButtonsEnabled(enabled) {
+        document.querySelectorAll(".react-btn").forEach((b) => { b.disabled = !enabled; });
+        el.btnTnlSafe.disabled = !enabled;
+        el.btnTnlBroke.disabled = !enabled;
+      }
+
+      function updateActionButtons() {
+        const hasJoke = !!currentJoke;
+        el.btnReplay.disabled = !hasJoke;
+        el.btnFavorite.disabled = !hasJoke;
+        el.btnCopy.disabled = !hasJoke;
+        if (hasJoke) {
+          const isFav = state.favorites.some((f) => f.s === currentJoke.s && f.p === currentJoke.p);
+          el.btnFavorite.classList.toggle("fav-active", isFav);
+          el.btnFavorite.textContent = isFav ? "❤️ Favorited" : "🤍 Favorite";
+        }
+      }
+
+      function renderJokeHeader(joke) {
+        el.jokeCounterPill.textContent = `Joke #${state.totalHeard} of ∞`;
+        el.jokeCatPill.textContent = joke.cat;
+        el.jokeRemixPill.style.display = joke.isRemix ? "inline-flex" : "none";
+        el.jokeApiPill.style.display = joke.isApi ? "inline-flex" : "none";
+      }
+
+      function revealPunchline(speakNow = true) {
+        if (!currentJoke || punchlineRevealed) return;
+        punchlineRevealed = true;
+        el.btnReveal.classList.remove("show");
+        el.jokePunchline.textContent = currentJoke.p;
+        el.jokePunchline.classList.remove("hidden-step", "blurred");
+        el.jokePunchline.classList.add("pop-in");
+        setRatingButtonsEnabled(true);
+        el.reactionPrompt.textContent = "How hard did that land? Rate it!";
+
+        const cfg = activeVoiceCfg || chooseVoiceConfig();
+        if (speakNow && state.settings.autoRead) {
+          speakText(currentJoke.p, cfg, () => {
+            playBaDumTss();
+          });
+        } else {
+          playBaDumTss();
+        }
+      }
+
+      function performJoke(joke, incrementStats = true) {
+        cancelSpeech();
+        const seqId = ++jokeSequenceId;
+        currentJoke = joke;
+        punchlineRevealed = false;
+        currentJokeRated = false;
+        activeVoiceCfg = chooseVoiceConfig();
+
+        if (incrementStats) {
+          state.totalHeard += 1;
+          state.history.unshift({ ...joke, ts: Date.now() });
+          if (state.history.length > 30) state.history.length = 30;
+          saveState();
+          renderHud();
+        }
+
+        renderJokeHeader(joke);
+        updateActionButtons();
+        setRatingButtonsEnabled(false);
+        el.reactionPrompt.textContent = "Wait for the punchline, then rate the laugh!";
+
+        el.jokeSetup.textContent = joke.s;
+        el.jokePunchline.classList.remove("pop-in", "blurred");
+        el.jokePunchline.classList.add("hidden-step");
+        el.jokePunchline.textContent = joke.p;
+        el.btnReveal.classList.remove("show");
+
+        const finishSetup = () => {
+          if (seqId !== jokeSequenceId) return;
+          if (state.settings.guessMode) {
+            el.jokePunchline.classList.remove("hidden-step");
+            el.jokePunchline.classList.add("blurred");
+            el.btnReveal.classList.add("show");
+          } else {
+            runComedicPause(Number(state.settings.pauseSec) || 1.2, seqId, () => {
+              revealPunchline(true);
+            });
+          }
+        };
+
+        if (state.settings.autoRead && hasSpeech) {
+          speakText(joke.s, activeVoiceCfg, finishSetup);
+        } else {
+          finishSetup();
+        }
+      }
+
+      async function tellNewJoke() {
+        const joke = await getNextJoke();
+        performJoke(joke, true);
+      }
+
+      function replayCurrentJoke() {
+        if (!currentJoke) return;
+        performJoke(currentJoke, false);
+      }
+
+      /* =========================================================
+       * 11. GAME MODES, RATINGS & PROGRESSION
+       * ========================================================= */
+      function getRankInfo(score) {
+        let current = RANKS[0];
+        let next = null;
+        for (let i = 0; i < RANKS.length; i++) {
+          if (score >= RANKS[i].min) {
+            current = RANKS[i];
+            next = RANKS[i + 1] || null;
+          }
+        }
+        return { current, next };
+      }
+
+      function renderHud() {
+        const { current, next } = getRankInfo(state.score);
+        el.rankTitle.textContent = current.name;
+        if (next) {
+          const pct = Math.min(100, Math.round(((state.score - current.min) / (next.min - current.min)) * 100));
+          el.rankProgressFill.style.width = `${pct}%`;
+          el.rankProgressText.textContent = `${state.score} / ${next.min} XP to ${next.name.replace(/^[^\s]+\s/, "")}`;
+        } else {
+          el.rankProgressFill.style.width = "100%";
+          el.rankProgressText.textContent = `MAX RANK! (${state.score} XP)`;
+        }
+
+        if (state.mode === "stage") {
+          el.statScore.textContent = state.score;
+          el.statScoreLbl.textContent = "Score";
+          el.statStreak.textContent = state.combo;
+          el.statStreakLbl.textContent = "Combo";
+        } else {
+          el.statScore.textContent = state.tnlBest;
+          el.statScoreLbl.textContent = "Best Run";
+          el.statStreak.textContent = state.tnlStreak;
+          el.statStreakLbl.textContent = "Straight Face";
+        }
+        el.statHeard.textContent = state.totalHeard;
+        el.favCountBadge.textContent = state.favorites.length;
+        el.tnlBestText.textContent = state.tnlBest;
+      }
+
+      function handleStageRating(rating) {
+        if (!currentJoke || !punchlineRevealed || currentJokeRated) return;
+        currentJokeRated = true;
+        setRatingButtonsEnabled(false);
+
+        const prevRank = getRankInfo(state.score).current.name;
+        let pts = 5;
+        let emojis = ["😐", "🦗"];
+        let msg = "Crickets... +5 XP";
+
+        if (rating === "crack") {
+          pts = 50;
+          state.combo += 1;
+          emojis = ["😂", "🤣", "🎉", "⭐"];
+          msg = `Cracked Up! +50 XP (${state.combo}x combo!)`;
+        } else if (rating === "chuckle") {
+          pts = 25;
+          state.combo += 1;
+          emojis = ["😄", "👏", "✨"];
+          msg = `Nice chuckle! +25 XP`;
+        } else if (rating === "groan") {
+          pts = 15;
+          state.combo = 0;
+          emojis = ["🙄", "🤦", "🥸"];
+          msg = `Classic groan! +15 XP`;
+        } else {
+          pts = 5;
+          state.combo = 0;
+        }
+
+        state.score += pts;
+        const newRank = getRankInfo(state.score).current.name;
+        saveState();
+        renderHud();
+        playRatingFx(rating);
+        burstParticles(emojis, rating === "crack" ? 34 : 18);
+
+        if (newRank !== prevRank) {
+          playLevelUpFx();
+          burstParticles(["🏆", "🌟", "🎉", "🎤"], 42);
+          showToast(`RANK UP! You are now ${newRank}!`);
+        } else {
+          showToast(msg);
+        }
+        el.reactionPrompt.textContent = `${msg} — Press Space or the button for another!`;
+      }
+
+      function handleTnlSafe() {
+        if (!currentJoke || !punchlineRevealed || currentJokeRated) return;
+        currentJokeRated = true;
+        setRatingButtonsEnabled(false);
+        state.tnlStreak += 1;
+        if (state.tnlStreak > state.tnlBest) {
+          state.tnlBest = state.tnlStreak;
+          playLevelUpFx();
+          burstParticles(["😎", "🧊", "🏆"], 24);
+          showToast(`New Best Streak: ${state.tnlBest}!`);
+        } else {
+          playRatingFx("chuckle");
+          showToast(`Steel nerves! Streak: ${state.tnlStreak}`);
+        }
+        saveState();
+        renderHud();
+      }
+
+      function handleTnlBroke() {
+        if (!currentJoke || !punchlineRevealed || currentJokeRated) return;
+        currentJokeRated = true;
+        setRatingButtonsEnabled(false);
+        playRatingFx("crack");
+        burstParticles(["🤣", "😂", "💥", "🎉"], 44);
+        showToast(`You broke after ${state.tnlStreak}! Fresh run started.`);
+        state.tnlStreak = 0;
+        saveState();
+        renderHud();
+      }
+
+      /* =========================================================
+       * 12. FAVORITES, HISTORY, COPY & DRAWERS
+       * ========================================================= */
+      function toggleFavorite() {
+        if (!currentJoke) return;
+        const idx = state.favorites.findIndex((f) => f.s === currentJoke.s && f.p === currentJoke.p);
+        if (idx >= 0) {
+          state.favorites.splice(idx, 1);
+          showToast("Removed from Favorites");
+        } else {
+          state.favorites.unshift({ ...currentJoke, ts: Date.now() });
+          showToast("Saved to Favorites ❤️");
+        }
+        saveState();
+        updateActionButtons();
+        renderHud();
+        renderFavList();
+      }
+
+      function copyCurrentJoke() {
+        if (!currentJoke) return;
+        const text = `${currentJoke.s}\n\n${currentJoke.p}\n— Infinity Joke Stage`;
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("Copied joke to clipboard! 📋");
+        } catch {
+          showToast("Could not copy joke");
+        }
+      }
+
+      function openDrawer(id) {
+        document.querySelectorAll(".drawer").forEach((d) => d.classList.remove("open"));
+        document.getElementById(id).classList.add("open");
+        el.drawerBackdrop.classList.add("open");
+        if (id === "favDrawer") renderFavList();
+        if (id === "histDrawer") renderHistList();
+      }
+
+      function closeDrawers() {
+        document.querySelectorAll(".drawer").forEach((d) => d.classList.remove("open"));
+        el.drawerBackdrop.classList.remove("open");
+      }
+
+      function renderFavList() {
+        if (!state.favorites.length) {
+          el.favList.innerHTML = `<div class="empty-state">No favorite jokes yet.<br/>Tap ❤️ on any joke to save it here!</div>`;
+          return;
+        }
+        el.favList.innerHTML = "";
+        state.favorites.forEach((j, idx) => {
+          const card = document.createElement("div");
+          card.className = "list-item";
+          card.innerHTML = `
+            <div class="list-setup"></div>
+            <div class="list-punch"></div>
+            <div class="list-actions">
+              <button class="mini-btn read">🔊 Read Out Loud</button>
+              <button class="mini-btn remove">🗑️ Remove</button>
+            </div>`;
+          card.querySelector(".list-setup").textContent = j.s;
+          card.querySelector(".list-punch").textContent = j.p;
+          card.querySelector(".read").onclick = () => {
+            closeDrawers();
+            performJoke(j, false);
+          };
+          card.querySelector(".remove").onclick = () => {
+            state.favorites.splice(idx, 1);
+            saveState();
+            renderFavList();
+            renderHud();
+            updateActionButtons();
+          };
+          el.favList.appendChild(card);
+        });
+      }
+
+      function renderHistList() {
+        if (!state.history.length) {
+          el.histList.innerHTML = `<div class="empty-state">Your stage history is empty.<br/>Press "TELL ME A JOKE!" to start!</div>`;
+          return;
+        }
+        el.histList.innerHTML = "";
+        state.history.forEach((j) => {
+          const card = document.createElement("div");
+          card.className = "list-item";
+          card.innerHTML = `
+            <div class="list-setup"></div>
+            <div class="list-punch"></div>
+            <div class="list-actions">
+              <button class="mini-btn read">🔁 Replay on Stage</button>
+            </div>`;
+          card.querySelector(".list-setup").textContent = j.s;
+          card.querySelector(".list-punch").textContent = j.p;
+          card.querySelector(".read").onclick = () => {
+            closeDrawers();
+            performJoke(j, false);
+          };
+          el.histList.appendChild(card);
+        });
+      }
+
+      /* =========================================================
+       * 13. RENDER CATEGORIES & SYNC SETTINGS
+       * ========================================================= */
+      function renderCategories() {
+        el.categoryBar.innerHTML = "";
+        CATEGORIES.forEach((c) => {
+          const btn = document.createElement("button");
+          btn.className = `cat-chip ${c.remix ? "remix" : ""} ${state.category === c.id ? "active" : ""}`;
+          btn.textContent = c.label;
+          btn.onclick = () => {
+            state.category = c.id;
+            saveState();
+            renderCategories();
+            showToast(`Category: ${c.label}`);
+          };
+          el.categoryBar.appendChild(btn);
+        });
+      }
+
+      function applyModeUI() {
+        const isStage = state.mode === "stage";
+        el.modeStageBtn.classList.toggle("active", isStage);
+        el.modeStageBtn.setAttribute("aria-selected", String(isStage));
+        el.modeTnlBtn.classList.toggle("active", !isStage);
+        el.modeTnlBtn.setAttribute("aria-selected", String(!isStage));
+        el.stageReactionPanel.classList.toggle("show", isStage);
+        el.tnlReactionPanel.classList.toggle("show", !isStage);
+        renderHud();
+      }
+
+      function syncSettingsUI() {
+        const s = state.settings;
+        el.chkGuessMode.checked = s.guessMode;
+        el.chkSillyVoice.checked = s.sillyVoice;
+        el.rngRate.value = s.rate;
+        el.valRate.textContent = `${Number(s.rate).toFixed(2).replace(/\.00$/, ".0")}x`;
+        el.rngPitch.value = s.pitch;
+        el.valPitch.textContent = Number(s.pitch).toFixed(2);
+        el.rngPause.value = s.pauseSec;
+        el.valPause.textContent = `${Number(s.pauseSec).toFixed(1)}s`;
+        el.chkAutoRead.checked = s.autoRead;
+        el.chkSfx.checked = s.sfx;
+        el.chkDrumroll.checked = s.drumroll;
+        el.chkLargeFont.checked = s.largeFont;
+        el.chkOnlineApi.checked = s.onlineApi;
+        document.body.classList.toggle("font-large", s.largeFont);
+      }
+
+      /* =========================================================
+       * 14. EVENT LISTENERS
+       * ========================================================= */
+      el.btnTellJoke.addEventListener("click", tellNewJoke);
+      el.btnQuickNext.addEventListener("click", tellNewJoke);
+      el.btnReplay.addEventListener("click", replayCurrentJoke);
+      el.btnStop.addEventListener("click", cancelSpeech);
+      el.btnFavorite.addEventListener("click", toggleFavorite);
+      el.btnCopy.addEventListener("click", copyCurrentJoke);
+      el.btnReveal.addEventListener("click", () => revealPunchline(true));
+      el.jokePunchline.addEventListener("click", () => {
+        if (el.jokePunchline.classList.contains("blurred")) revealPunchline(true);
+      });
+
+      el.modeStageBtn.addEventListener("click", () => {
+        state.mode = "stage";
+        saveState();
+        applyModeUI();
+      });
+      el.modeTnlBtn.addEventListener("click", () => {
+        state.mode = "tnl";
+        saveState();
+        applyModeUI();
+      });
+
+      document.querySelectorAll(".react-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleStageRating(btn.dataset.rating));
+      });
+      el.btnTnlSafe.addEventListener("click", handleTnlSafe);
+      el.btnTnlBroke.addEventListener("click", handleTnlBroke);
+
+      // Drawers
+      el.btnFavDrawer.addEventListener("click", () => openDrawer("favDrawer"));
+      el.btnHistDrawer.addEventListener("click", () => openDrawer("histDrawer"));
+      el.btnSettingsDrawer.addEventListener("click", () => openDrawer("settingsDrawer"));
+      el.drawerBackdrop.addEventListener("click", closeDrawers);
+      document.querySelectorAll("[data-close]").forEach((b) => {
+        b.addEventListener("click", closeDrawers);
+      });
+
+      // Settings bindings
+      el.chkGuessMode.addEventListener("change", (e) => {
+        state.settings.guessMode = e.target.checked;
+        saveState();
+      });
+      el.voiceSelect.addEventListener("change", (e) => {
+        state.settings.voiceName = e.target.value;
+        saveState();
+      });
+      el.chkSillyVoice.addEventListener("change", (e) => {
+        state.settings.sillyVoice = e.target.checked;
+        saveState();
+        showToast(e.target.checked ? "Silly Voices ON! 🤪" : "Silly Voices OFF");
+      });
+      el.rngRate.addEventListener("input", (e) => {
+        state.settings.rate = Number(e.target.value);
+        el.valRate.textContent = `${Number(e.target.value).toFixed(2).replace(/\.00$/, ".0")}x`;
+        saveState();
+      });
+      el.rngPitch.addEventListener("input", (e) => {
+        state.settings.pitch = Number(e.target.value);
+        el.valPitch.textContent = Number(e.target.value).toFixed(2);
+        saveState();
+      });
+      el.rngPause.addEventListener("input", (e) => {
+        state.settings.pauseSec = Number(e.target.value);
+        el.valPause.textContent = `${Number(e.target.value).toFixed(1)}s`;
+        saveState();
+      });
+      el.chkAutoRead.addEventListener("change", (e) => {
+        state.settings.autoRead = e.target.checked;
+        saveState();
+      });
+      el.chkSfx.addEventListener("change", (e) => {
+        state.settings.sfx = e.target.checked;
+        saveState();
+      });
+      el.chkDrumroll.addEventListener("change", (e) => {
+        state.settings.drumroll = e.target.checked;
+        saveState();
+      });
+      el.chkLargeFont.addEventListener("change", (e) => {
+        state.settings.largeFont = e.target.checked;
+        document.body.classList.toggle("font-large", e.target.checked);
+        saveState();
+      });
+      el.chkOnlineApi.addEventListener("change", (e) => {
+        state.settings.onlineApi = e.target.checked;
+        saveState();
+      });
+
+      el.btnClearStats.addEventListener("click", () => {
+        cancelSpeech();
+        state = structuredClone(defaultState);
+        saveState();
+        renderCategories();
+        syncSettingsUI();
+        applyModeUI();
+        renderFavList();
+        renderHistList();
+        showToast("All stats & history cleared!");
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+        const key = e.key.toLowerCase();
+
+        if (key === " " || key === "enter") {
+          e.preventDefault();
+          if (currentJoke && !punchlineRevealed && el.btnReveal.classList.contains("show")) {
+            revealPunchline(true);
+          } else {
+            tellNewJoke();
+          }
+        } else if (key === "r") {
+          replayCurrentJoke();
+        } else if (key === "s") {
+          cancelSpeech();
+        } else if (key === "m") {
+          state.settings.sfx = !state.settings.sfx;
+          el.chkSfx.checked = state.settings.sfx;
+          saveState();
+          showToast(state.settings.sfx ? "Sound FX Unmuted 🔊" : "Sound FX Muted 🔇");
+        } else if (key === "f") {
+          toggleFavorite();
+        } else if (key === "escape") {
+          closeDrawers();
+        } else if (state.mode === "stage" && punchlineRevealed && !currentJokeRated) {
+          if (key === "1") handleStageRating("crack");
+          else if (key === "2") handleStageRating("chuckle");
+          else if (key === "3") handleStageRating("groan");
+          else if (key === "4") handleStageRating("crickets");
+        }
+      });
+
+      /* =========================================================
+       * 15. INITIALIZE
+       * ========================================================= */
+      resizeFxCanvas();
+      renderCategories();
+      syncSettingsUI();
+      applyModeUI();
+      updateActionButtons();
+    })();
+  </script>
+</body>
+</html>
