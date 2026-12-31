@@ -909,8 +909,16 @@
                         </p>
                     </div>
 
-                    <div class="flex items-center gap-2 mt-5">
-                        <button onclick="app.startNumberSums()" class="btn-tactile btn-primary-ns flex-1 h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
+                    <div id="homeNsResumeBanner" class="hidden mt-4 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 flex items-center justify-between gap-2 text-[11px]">
+                        <div class="flex items-center gap-1.5 font-semibold text-indigo-800 dark:text-indigo-200 min-w-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 animate-pulse"></span>
+                            <span id="homeNsResumeMeta" class="truncate tabular">L1 • 0/0 kept • 00:00</span>
+                        </div>
+                        <button onclick="app.discardSavedGame('ns')" class="text-[10px] font-extrabold uppercase tracking-wide text-indigo-600 dark:text-indigo-300 hover:underline shrink-0">Discard</button>
+                    </div>
+
+                    <div class="flex items-center gap-2 mt-4">
+                        <button onclick="app.resumeOrStart('ns')" class="btn-tactile btn-primary-ns flex-1 h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
                             <span id="homeNsPlayLabel">Play Level 1</span>
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                         </button>
@@ -955,8 +963,16 @@
                         </p>
                     </div>
 
-                    <div class="flex items-center gap-2 mt-5">
-                        <button onclick="app.startSudoku()" class="btn-tactile btn-primary-sdk flex-1 h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
+                    <div id="homeSdkResumeBanner" class="hidden mt-4 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-between gap-2 text-[11px]">
+                        <div class="flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-200 min-w-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 animate-pulse"></span>
+                            <span id="homeSdkResumeMeta" class="truncate tabular">L1 • 0/81 filled • 00:00</span>
+                        </div>
+                        <button onclick="app.discardSavedGame('sdk')" class="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300 hover:underline shrink-0">Discard</button>
+                    </div>
+
+                    <div class="flex items-center gap-2 mt-4">
+                        <button onclick="app.resumeOrStart('sdk')" class="btn-tactile btn-primary-sdk flex-1 h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
                             <span id="homeSdkPlayLabel">Play Level 1</span>
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                         </button>
@@ -1004,10 +1020,10 @@
                 <div>
                     <div id="homeStatNsBestLvl" class="font-display font-extrabold text-lg sm:text-xl text-indigo-600 dark:text-indigo-300 tabular">L1</div>
                     <div class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sums Peak</div>
-                </div>
-                <div>
-                    <div id="homeStatSdkBestLvl" class="font-display font-extrabold text-lg sm:text-xl text-emerald-600 dark:text-emerald-300 tabular">L1</div>
-                    <div class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sudoku Peak</div>
+                <!-- Shared Accessibility / Auto-Save Note -->
+                <div class="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 p-3 text-xs text-indigo-800 dark:text-indigo-200 space-y-1">
+                    <p><strong>Auto-Save:</strong> Both games automatically save your in-progress board, notes, and timer if you refresh, close the tab, or return Home — just tap <strong>Resume</strong> to continue.</p>
+                    <p><strong>Tip:</strong> Tap the <strong>aA</strong> button in the header anytime to toggle <strong>Larger Board Text</strong> without resetting your current puzzle.</p>
                 </div>
             </div>
         </section>
@@ -1359,7 +1375,7 @@
             <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
                 <div>
                     <h2 id="lpTitle" class="font-display font-extrabold text-lg leading-none">Choose Level</h2>
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">Infinite levels — replaying generates a brand-new board!</p>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">Infinite levels — selecting a level starts a brand-new board!</p>
                 </div>
                 <button onclick="app.closeModal('levelPicker')" aria-label="Close" class="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1553,6 +1569,10 @@
                     seenHashes: {
                         ns: {},
                         sdk: {},
+                    },
+                    activeGames: {
+                        ns: null,
+                        sdk: null,
                     }
                 };
             }
@@ -1573,6 +1593,10 @@
                         seenHashes: {
                             ns: parsed.seenHashes?.ns || {},
                             sdk: parsed.seenHashes?.sdk || {},
+                        },
+                        activeGames: {
+                            ns: parsed.activeGames?.ns || null,
+                            sdk: parsed.activeGames?.sdk || null,
                         }
                     };
                 } catch {
@@ -1639,83 +1663,21 @@
                 this.data.highScores[mode] = [];
                 this.save();
             }
-        }
 
-        /* ---------------------------------------------------------------------
-           3. AUDIO ENGINE (PROCEDURAL TONE.JS SYNTHS — ZERO EXTERNAL FILES)
-        --------------------------------------------------------------------- */
-        class SoundService {
-            constructor(storageRef) {
-                this.storage = storageRef;
-                this.unlocked = false;
-                this.synth = null;
-                this.bellSynth = null;
+            saveActiveGame(mode, snapshot) {
+                if (!this.data.activeGames) this.data.activeGames = { ns: null, sdk: null };
+                this.data.activeGames[mode] = snapshot;
+                this.save();
             }
 
-            unlock() {
-                if (this.unlocked || typeof Tone === 'undefined') return;
-                try {
-                    Tone.start();
-                    this.synth = new Tone.Synth({
-                        oscillator: { type: 'triangle' },
-                        envelope: { attack: 0.005, decay: 0.09, sustain: 0.02, release: 0.14 }
-                    }).toDestination();
-                    this.synth.volume.value = -10;
-
-                    this.bellSynth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: 'sine' },
-                        envelope: { attack: 0.01, decay: 0.16, sustain: 0.05, release: 0.35 }
-                    }).toDestination();
-                    this.bellSynth.volume.value = -12;
-
-                    this.unlocked = true;
-                } catch {
-                    // Graceful fallback if Web Audio is blocked
-                }
+            getActiveGame(mode) {
+                return this.data.activeGames?.[mode] || null;
             }
 
-            play(type) {
-                if (!this.storage.data.prefs.sound) return;
-                if (!this.unlocked) this.unlock();
-                if (!this.unlocked || !this.synth) return;
-
-                try {
-                    const now = Tone.now();
-                    switch (type) {
-                        case 'tap':
-                            this.synth.triggerAttackRelease('C5', '0.04', now);
-                            break;
-                        case 'keep':
-                            this.synth.triggerAttackRelease('E5', '0.07', now);
-                            break;
-                        case 'erase':
-                            this.synth.triggerAttackRelease('A3', '0.05', now);
-                            break;
-                        case 'lineDone':
-                            this.bellSynth.triggerAttackRelease(['G5', 'C6'], '0.16', now);
-                            break;
-                        case 'hint':
-                            this.bellSynth.triggerAttackRelease(['A4', 'E5', 'A5'], '0.18', now);
-                            break;
-                        case 'error':
-                            this.synth.triggerAttackRelease('G2', '0.15', now);
-                            this.synth.triggerAttackRelease('F2', '0.18', now + 0.08);
-                            break;
-                        case 'win':
-                            this.bellSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '0.18', now);
-                            this.bellSynth.triggerAttackRelease(['E5', 'G5', 'C6'], '0.45', now + 0.18);
-                            break;
-                        case 'gameOver':
-                            this.synth.triggerAttackRelease('E3', '0.2', now);
-                            this.synth.triggerAttackRelease('D3', '0.2', now + 0.16);
-                            this.synth.triggerAttackRelease('C3', '0.35', now + 0.32);
-                            break;
-                        default:
-                            break;
-                    }
-                } catch {
-                    // Ignore transient Tone scheduling errors
-                }
+            clearActiveGame(mode) {
+                if (!this.data.activeGames) this.data.activeGames = { ns: null, sdk: null };
+                this.data.activeGames[mode] = null;
+                this.save();
             }
         }
 
@@ -2352,145 +2314,67 @@
                 this.buildBoardDOM();
                 this.updateStatus();
                 this.startTimer();
+                this.saveProgress();
             }
 
-            newBoard(level = this.level) {
-                sound.play('tap');
-                this.startLevel(level, null);
-                FX.toast(`Fresh Level ${level} board!`, 'info');
+            serializeState() {
+                return {
+                    level: this.level,
+                    puzzle: this.puzzle,
+                    state: this.state.map((row) => row.slice()),
+                    mode: this.mode,
+                    hearts: this.hearts,
+                    mistakes: this.mistakes,
+                    hints: this.hints,
+                    elapsed: this.elapsed,
+                    savedAt: Date.now(),
+                };
             }
 
-            retrySameBoard() {
-                sound.play('tap');
-                this.startLevel(this.level, this.puzzle);
+            saveProgress() {
+                if (!this.puzzle || this.finished) return;
+                storage.saveActiveGame('ns', this.serializeState());
             }
 
-            setMode(mode, playSound = true) {
-                this.mode = mode;
-                const keepBtn = document.getElementById('nsModeKeep');
-                const eraseBtn = document.getElementById('nsModeErase');
-                if (keepBtn && eraseBtn) {
-                    keepBtn.classList.toggle('tool-pill-active', mode === 'keep');
-                    keepBtn.classList.toggle('text-slate-600', mode !== 'keep');
-                    keepBtn.classList.toggle('dark:text-slate-300', mode !== 'keep');
-
-                    eraseBtn.classList.toggle('tool-pill-active', mode === 'erase');
-                    eraseBtn.classList.toggle('text-slate-600', mode !== 'erase');
-                    eraseBtn.classList.toggle('dark:text-slate-300', mode !== 'erase');
-                }
-                if (playSound) sound.play('tap');
-            }
-
-            buildBoardDOM() {
-                const grid = document.getElementById('nsGrid');
-                if (!grid) return;
-                const { size, values, rowTargets, colTargets, regMap, regions } = this.puzzle;
-                const isDark = document.documentElement.classList.contains('dark');
-
-                grid.innerHTML = '';
-                grid.dataset.size = String(size);
-                grid.style.gridTemplateColumns = `repeat(${size + 1}, minmax(0, 1fr))`;
-
-                // Lookup anchor cells for region badges
-                const anchorMap = {};
-                if (regions) {
-                    for (const reg of regions) {
-                        anchorMap[`${reg.anchor[0]}_${reg.anchor[1]}`] = reg;
+            resumeFromSave(saved) {
+                try {
+                    const p = saved && saved.puzzle;
+                    if (!saved || !p || !Array.isArray(p.values) || !Array.isArray(p.solution) || !Array.isArray(saved.state)) {
+                        return false;
                     }
-                }
+                    const size = p.size;
+                    if (!size || saved.state.length !== size || saved.hearts <= 0) return false;
 
-                // Top-left corner emblem
-                const corner = document.createElement('div');
-                corner.className = 'flex items-center justify-center text-[10px] font-extrabold text-slate-300 dark:text-slate-400 select-none';
-                corner.innerHTML = regions && regions.length > 0 ? '<span class="w-2.5 h-2.5 rounded-sm bg-indigo-400/70"></span>' : '∑';
-                grid.appendChild(corner);
+                    this.stopTimer();
+                    this.level = Math.max(1, Number(saved.level) || 1);
+                    this.puzzle = p;
+                    this.state = saved.state.map((row) => row.slice());
+                    this.hearts = Math.min(3, Math.max(1, Number(saved.hearts) || 3));
+                    this.mistakes = Math.max(0, Number(saved.mistakes) || 0);
+                    this.hints = Math.max(0, Number(saved.hints) || 0);
+                    this.elapsed = Math.max(0, Number(saved.elapsed) || 0);
+                    this.finished = false;
+                    this.active = true;
 
-                // Column Clues
-                for (let c = 0; c < size; c++) {
-                    const clue = document.createElement('div');
-                    clue.id = `ns-col-clue-${c}`;
-                    clue.className = 'ns-clue tabular';
-                    clue.innerHTML = `
-                        <span class="clue-target">${colTargets[c]}</span>
-                        <span class="clue-sub" id="ns-col-sub-${c}"></span>
-                    `;
-                    grid.appendChild(clue);
-                }
+                    document.getElementById('nsLevelBadge').textContent = `Level ${this.level}`;
+                    document.getElementById('nsGridBadge').textContent = `${size}×${size}`;
+                    document.getElementById('nsBoardId').textContent = `Board #${this.puzzle.boardId || '----'}`;
+                    document.getElementById('nsTimer').textContent = Utils.formatTime(this.elapsed);
+                    Utils.renderHearts('nsHearts', this.hearts, 3);
 
-                // Rows
-                for (let r = 0; r < size; r++) {
-                    // Row Clue
-                    const rClue = document.createElement('div');
-                    rClue.id = `ns-row-clue-${r}`;
-                    rClue.className = 'ns-clue tabular';
-                    rClue.innerHTML = `
-                        <span class="clue-target">${rowTargets[r]}</span>
-                        <span class="clue-sub" id="ns-row-sub-${r}"></span>
-                    `;
-                    grid.appendChild(rClue);
-
-                    // Cells
-                    for (let c = 0; c < size; c++) {
-                        const cell = document.createElement('div');
-                        cell.id = `ns-cell-${r}-${c}`;
-                        cell.className = 'ns-cell tabular';
-                        cell.setAttribute('role', 'gridcell');
-
-                        // Borders: thicker boundaries between distinct regions & outer frame
-                        const curReg = regMap ? regMap[r][c] : -1;
-                        const topSame = r > 0 && regMap && regMap[r - 1][c] === curReg;
-                        const leftSame = c > 0 && regMap && regMap[r][c - 1] === curReg;
-                        const isTopOuter = r === 0;
-                        const isLeftOuter = c === 0;
-                        const isRightOuter = c === size - 1;
-                        const isBottomOuter = r === size - 1;
-
-                        const thick = '2px solid var(--ns-region-border)';
-                        const thin = '1px solid var(--ns-inner-border)';
-
-                        if (regMap) {
-                            cell.style.borderTop = isTopOuter || !topSame ? thick : thin;
-                            cell.style.borderLeft = isLeftOuter || !leftSame ? thick : thin;
-                            cell.style.borderRight = isRightOuter ? thick : 'none';
-                            cell.style.borderBottom = isBottomOuter ? thick : 'none';
-
-                            const pal = REGION_PALETTE[regions[curReg].colorIdx];
-                            cell.style.backgroundColor = isDark ? pal.darkBg : pal.lightBg;
-                        } else {
-                            cell.style.borderTop = isTopOuter ? thick : thin;
-                            cell.style.borderLeft = isLeftOuter ? thick : thin;
-                            cell.style.borderRight = isRightOuter ? thick : 'none';
-                            cell.style.borderBottom = isBottomOuter ? thick : 'none';
+                    this.setMode(saved.mode === 'erase' ? 'erase' : 'keep', false);
+                    this.buildBoardDOM();
+                    for (let r = 0; r < size; r++) {
+                        for (let c = 0; c < size; c++) {
+                            this.applyCellDOM(r, c);
                         }
-
-                        // Soft corner rounding on outer perimeter
-                        if (isTopOuter && isLeftOuter) cell.style.borderTopLeftRadius = '10px';
-                        if (isTopOuter && isRightOuter) cell.style.borderTopRightRadius = '10px';
-                        if (isBottomOuter && isLeftOuter) cell.style.borderBottomLeftRadius = '10px';
-                        if (isBottomOuter && isRightOuter) cell.style.borderBottomRightRadius = '10px';
-
-                        // Region corner badge on anchor cell
-                        const anchorReg = anchorMap[`${r}_${c}`];
-                        let badgeHTML = '';
-                        if (anchorReg) {
-                            const pal = REGION_PALETTE[anchorReg.colorIdx];
-                            const badgeColor = isDark ? pal.badgeDark : pal.badgeLight;
-                            badgeHTML = `<span id="ns-reg-badge-${anchorReg.id}" class="ns-region-badge text-white tabular" style="background:${badgeColor}" data-color-idx="${anchorReg.colorIdx}">${anchorReg.target}</span>`;
-                        }
-
-                        cell.innerHTML = `${badgeHTML}<span class="ns-num-wrap${anchorReg ? ' ns-anchor-num' : ''}">${values[r][c]}</span>`;
-
-                        // Pointer interaction
-                        cell.addEventListener('click', () => this.interact(r, c, this.mode));
-                        cell.addEventListener('contextmenu', (e) => {
-                            e.preventDefault();
-                            this.interact(r, c, this.mode === 'keep' ? 'erase' : 'keep');
-                        });
-                        cell.addEventListener('pointerenter', () => this.highlightClues(r, c));
-                        cell.addEventListener('pointerleave', () => this.clearClueHighlights());
-
-                        grid.appendChild(cell);
                     }
+                    this.updateStatus();
+                    this.startTimer();
+                    return true;
+                } catch {
+                    storage.clearActiveGame('ns');
+                    return false;
                 }
             }
 
@@ -2506,13 +2390,13 @@
                         if (!cell) continue;
                         const pal = REGION_PALETTE[regions[regMap[r][c]].colorIdx];
                         cell.style.backgroundColor = isDark ? pal.darkBg : pal.lightBg;
-                    }
+                    eraseBtn.classList.toggle('tool-pill-active', mode === 'erase');
+                    eraseBtn.classList.toggle('text-slate-600', mode !== 'erase');
+                    eraseBtn.classList.toggle('dark:text-slate-300', mode !== 'erase');
                 }
-                for (const reg of regions) {
-                    const badge = document.getElementById(`ns-reg-badge-${reg.id}`);
-                    if (!badge) continue;
-                    const pal = REGION_PALETTE[reg.colorIdx];
-                    badge.style.background = isDark ? pal.badgeDark : pal.badgeLight;
+                if (playSound) {
+                    sound.play('tap');
+                    if (this.active && !this.finished && this.puzzle) this.saveProgress();
                 }
             }
 
@@ -2545,6 +2429,7 @@
 
                     this.updateStatus();
                     this.checkVictory();
+                    if (!this.finished) this.saveProgress();
                 } else {
                     // Wrong move costs a heart
                     this.hearts -= 1;
@@ -2564,6 +2449,8 @@
 
                     if (this.hearts <= 0) {
                         this.triggerGameOver();
+                    } else {
+                        this.saveProgress();
                     }
                 }
             }
@@ -2733,6 +2620,7 @@
                 this.checkAutoCompletions();
                 this.updateStatus();
                 this.checkVictory();
+                if (!this.finished) this.saveProgress();
             }
 
             checkVictory() {
@@ -2747,8 +2635,7 @@
                 this.finished = true;
                 this.active = false;
                 this.stopTimer();
-
-                // Cleanly erase any leftover non-solution tiles
+                storage.clearActiveGame('ns');
                 for (let r = 0; r < size; r++) {
                     for (let c = 0; c < size; c++) {
                         if (this.state[r][c] === 0) {
@@ -2782,6 +2669,7 @@
                 this.finished = true;
                 this.active = false;
                 this.stopTimer();
+                storage.clearActiveGame('ns');
                 sound.play('gameOver');
                 app.openModal('gameover');
             }
@@ -2804,6 +2692,7 @@
             }
 
             pause() {
+                if (this.active && !this.finished) this.saveProgress();
                 this.active = false;
             }
 
@@ -2864,35 +2753,97 @@
                 this.renderAllCells();
                 this.updateCounters();
                 this.startTimer();
+                this.saveProgress();
             }
 
-            newBoard(level = this.level) {
-                sound.play('tap');
-                this.startLevel(level, null);
-                FX.toast(`Fresh Level ${level} Sudoku!`, 'info');
+            serializeState() {
+                return {
+                    level: this.level,
+                    puzzle: this.puzzle,
+                    board: this.board.map((row) => row.slice()),
+                    given: this.given.map((row) => row.slice()),
+                    errors: this.errors.map((row) => row.slice()),
+                    notes: this.notes.map((row) => row.map((set) => Array.from(set))),
+                    undoStack: this.undoStack.map((snap) => ({
+                        r: snap.r,
+                        c: snap.c,
+                        val: snap.val,
+                        err: snap.err,
+                        notes: Array.from(snap.notes),
+                    })),
+                    selected: this.selected ? this.selected.slice() : null,
+                    notesMode: this.notesMode,
+                    mistakes: this.mistakes,
+                    hints: this.hints,
+                    elapsed: this.elapsed,
+                    savedAt: Date.now(),
+                };
             }
 
-            retrySameBoard() {
-                sound.play('tap');
-                this.startLevel(this.level, this.puzzle);
+            saveProgress() {
+                if (!this.puzzle || this.finished) return;
+                storage.saveActiveGame('sdk', this.serializeState());
             }
 
-            buildGridDOM() {
-                const container = document.getElementById('sdkGrid');
-                if (!container) return;
-                container.innerHTML = '';
-
-                for (let r = 0; r < 9; r++) {
-                    for (let c = 0; c < 9; c++) {
-                        const cell = document.createElement('div');
-                        cell.id = `sdk-cell-${r}-${c}`;
-                        cell.className = 'sdk-cell tabular';
-                        if (c === 2 || c === 5) cell.classList.add('box-right');
-                        if (r === 2 || r === 5) cell.classList.add('box-bottom');
-                        cell.setAttribute('role', 'gridcell');
-                        cell.addEventListener('click', () => this.selectCell(r, c));
-                        container.appendChild(cell);
+            resumeFromSave(saved) {
+                try {
+                    const p = saved && saved.puzzle;
+                    if (!saved || !p || !Array.isArray(p.puzzle) || !Array.isArray(p.solution) ||
+                        !Array.isArray(saved.board) || saved.board.length !== 9 ||
+                        !Array.isArray(saved.given) || !Array.isArray(saved.errors) ||
+                        !Array.isArray(saved.notes)) {
+                        return false;
                     }
+
+                    this.stopTimer();
+                    this.level = Math.max(1, Number(saved.level) || 1);
+                    this.puzzle = p;
+                    this.board = saved.board.map((row) => row.slice());
+                    this.given = saved.given.map((row) => row.map(Boolean));
+                    this.errors = saved.errors.map((row) => row.map(Boolean));
+                    this.notes = Array.from({ length: 9 }, (_, r) =>
+                        Array.from({ length: 9 }, (_, c) => {
+                            const raw = saved.notes[r] && saved.notes[r][c];
+                            return new Set(Array.isArray(raw) ? raw.filter((d) => d >= 1 && d <= 9) : []);
+                        })
+                    );
+                    this.undoStack = Array.isArray(saved.undoStack)
+                        ? saved.undoStack.slice(-80).map((snap) => ({
+                            r: snap.r,
+                            c: snap.c,
+                            val: snap.val,
+                            err: Boolean(snap.err),
+                            notes: new Set(Array.isArray(snap.notes) ? snap.notes : []),
+                        }))
+                        : [];
+                    this.selected = Array.isArray(saved.selected) && saved.selected.length === 2
+                        && saved.selected[0] >= 0 && saved.selected[0] < 9
+                        && saved.selected[1] >= 0 && saved.selected[1] < 9
+                        ? [saved.selected[0], saved.selected[1]]
+                        : null;
+                    this.notesMode = Boolean(saved.notesMode);
+                    this.mistakes = Math.max(0, Number(saved.mistakes) || 0);
+                    this.hints = Math.max(0, Number(saved.hints) || 0);
+                    this.elapsed = Math.max(0, Number(saved.elapsed) || 0);
+                    this.finished = false;
+                    this.active = true;
+
+                    document.getElementById('sdkLevelBadge').textContent = `Level ${this.level}`;
+                    document.getElementById('sdkDiffBadge').textContent = this.puzzle.diffName || SudokuGenerator.getLevelConfig(this.level).name;
+                    document.getElementById('sdkBoardId').textContent = `Board #${this.puzzle.boardId || '----'}`;
+                    document.getElementById('sdkTimer').textContent = Utils.formatTime(this.elapsed);
+                    this.updateMistakesUI();
+                    this.updateNotesButtonUI();
+
+                    this.buildGridDOM();
+                    this.buildNumPadDOM();
+                    this.renderAllCells();
+                    this.updateCounters();
+                    this.startTimer();
+                    return true;
+                } catch {
+                    storage.clearActiveGame('sdk');
+                    return false;
                 }
             }
 
@@ -2936,6 +2887,7 @@
                 this.notesMode = !this.notesMode;
                 this.updateNotesButtonUI();
                 sound.play('tap');
+                if (this.active && !this.finished && this.puzzle) this.saveProgress();
             }
 
             updateNotesButtonUI() {
@@ -2976,6 +2928,7 @@
                 sound.play('tap');
                 this.renderAllCells();
                 this.updateCounters();
+                this.saveProgress();
             }
 
             eraseCell() {
@@ -2997,6 +2950,7 @@
                 sound.play('erase');
                 this.renderAllCells();
                 this.updateCounters();
+                this.saveProgress();
             }
 
             enterDigit(d) {
@@ -3022,6 +2976,7 @@
                     }
                     sound.play('tap');
                     this.renderAllCells();
+                    this.saveProgress();
                     return;
                 }
 
@@ -3040,6 +2995,7 @@
                     this.renderAllCells();
                     this.updateCounters();
                     this.checkVictory();
+                    if (!this.finished) this.saveProgress();
                 } else {
                     this.errors[r][c] = true;
                     this.mistakes += 1;
@@ -3054,6 +3010,7 @@
                         cellEl.classList.add('cell-shake');
                     }
                     FX.toast(`Not ${d} — try again!`, 'error');
+                    this.saveProgress();
                 }
             }
 
@@ -3123,6 +3080,7 @@
                 }
                 FX.toast(`Hint placed ${digit}`, 'hint');
                 this.checkVictory();
+                if (!this.finished) this.saveProgress();
             }
 
             renderAllCells() {
@@ -3206,7 +3164,7 @@
                 this.finished = true;
                 this.active = false;
                 this.stopTimer();
-
+                storage.clearActiveGame('sdk');
                 const base = (81 - this.puzzle.clues) * 20 + this.level * 60;
                 const timeBonus = Math.max(0, 600 - this.elapsed);
                 const perfectBonus = this.mistakes === 0 ? 200 : 0;
@@ -3255,6 +3213,7 @@
             }
 
             pause() {
+                if (this.active && !this.finished) this.saveProgress();
                 this.active = false;
             }
 
@@ -3293,26 +3252,26 @@
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden && this.currentView !== 'home' && !this.currentModal) {
                         const ctrl = this.currentView === 'numberSums' ? nsGame : sdkGame;
-                        if (ctrl.active && !ctrl.finished) this.pauseGame();
+                // Auto-save & auto-pause active timer if browser tab goes hidden
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && this.currentView !== 'home') {
+                        this.saveCurrentActiveGame();
+                        if (!this.currentModal) {
+                            const ctrl = this.currentView === 'numberSums' ? nsGame : sdkGame;
+                            if (ctrl.active && !ctrl.finished) this.pauseGame();
+                        }
                     }
                 });
+                // Persist active board on refresh, tab close, or navigation away
+                window.addEventListener('pagehide', () => this.saveCurrentActiveGame());
+                window.addEventListener('beforeunload', () => this.saveCurrentActiveGame());
             },
 
-            applyTheme(theme, save = true) {
-                const isDark = theme === 'dark';
-                document.documentElement.classList.toggle('dark', isDark);
-                document.documentElement.classList.toggle('light', !isDark);
-
-                document.querySelectorAll('.theme-state-dark').forEach((el) => el.classList.toggle('hidden', isDark));
-                document.querySelectorAll('.theme-state-light').forEach((el) => el.classList.toggle('hidden', !isDark));
-
-                if (save) {
-                    storage.data.prefs.theme = theme;
-                    storage.save();
-                }
-
-                if (nsGame && this.currentView === 'numberSums') {
-                    nsGame.refreshThemeColors();
+            saveCurrentActiveGame() {
+                if (this.currentView === 'numberSums' && nsGame.puzzle && !nsGame.finished) {
+                    nsGame.saveProgress();
+                } else if (this.currentView === 'sudoku' && sdkGame.puzzle && !sdkGame.finished) {
+                    sdkGame.saveProgress();
                 }
             },
 
@@ -3386,16 +3345,88 @@
             refreshHomeStats() {
                 const p = storage.data.progress;
                 document.getElementById('homeNsLevelBadge').textContent = `Level ${p.nsLevel}`;
-                document.getElementById('homeNsPlayLabel').textContent = `Play Level ${p.nsLevel}`;
                 document.getElementById('homeNsBest').textContent = storage.getBestScore('ns').toLocaleString();
 
+                const nsSaved = storage.getActiveGame('ns');
+                const nsBanner = document.getElementById('homeNsResumeBanner');
+                if (nsSaved && nsSaved.puzzle && Array.isArray(nsSaved.state) && nsSaved.hearts > 0) {
+                    const kept = nsSaved.state.flat().filter((v) => v === 1).length;
+                    const total = nsSaved.puzzle.totalKept || 0;
+                    document.getElementById('homeNsPlayLabel').textContent = `Resume Level ${nsSaved.level}`;
+                    document.getElementById('homeNsResumeMeta').textContent = `L${nsSaved.level} • ${kept}/${total} kept • ${Utils.formatTime(nsSaved.elapsed || 0)}`;
+                    nsBanner.classList.remove('hidden');
+                } else {
+                    document.getElementById('homeNsPlayLabel').textContent = `Play Level ${p.nsLevel}`;
+                    nsBanner.classList.add('hidden');
+                }
+
                 document.getElementById('homeSdkLevelBadge').textContent = `Level ${p.sdkLevel}`;
-                document.getElementById('homeSdkPlayLabel').textContent = `Play Level ${p.sdkLevel}`;
                 document.getElementById('homeSdkBest').textContent = storage.getBestScore('sdk').toLocaleString();
+
+                const sdkSaved = storage.getActiveGame('sdk');
+                const sdkBanner = document.getElementById('homeSdkResumeBanner');
+                if (sdkSaved && sdkSaved.puzzle && Array.isArray(sdkSaved.board) && Array.isArray(sdkSaved.errors)) {
+                    let filled = 0;
+                    for (let r = 0; r < 9; r++) {
+                        for (let c = 0; c < 9; c++) {
+                            if (sdkSaved.board[r]?.[c] > 0 && !sdkSaved.errors[r]?.[c]) filled++;
+                        }
+                    }
+                    document.getElementById('homeSdkPlayLabel').textContent = `Resume Level ${sdkSaved.level}`;
+                    document.getElementById('homeSdkResumeMeta').textContent = `L${sdkSaved.level} • ${filled}/81 filled • ${Utils.formatTime(sdkSaved.elapsed || 0)}`;
+                    sdkBanner.classList.remove('hidden');
+                } else {
+                    document.getElementById('homeSdkPlayLabel').textContent = `Play Level ${p.sdkLevel}`;
+                    sdkBanner.classList.add('hidden');
+                }
 
                 document.getElementById('homeStatTotal').textContent = (p.nsSolved + p.sdkSolved).toLocaleString();
                 document.getElementById('homeStatNsBestLvl').textContent = `L${p.nsUnlocked}`;
                 document.getElementById('homeStatSdkBestLvl').textContent = `L${p.sdkUnlocked}`;
+            },
+
+            resumeOrStart(mode) {
+                const saved = storage.getActiveGame(mode);
+                if (saved) {
+                    sound.play('tap');
+                    this.closeAllModals();
+                    if (mode === 'ns') {
+                        this.showView('numberSums');
+                        if (nsGame.resumeFromSave(saved)) {
+                            FX.toast(`Resumed Level ${nsGame.level}`, 'info');
+                        } else {
+                            nsGame.startLevel(storage.data.progress.nsLevel);
+                        }
+                    } else {
+                        this.showView('sudoku');
+                        if (sdkGame.resumeFromSave(saved)) {
+                            FX.toast(`Resumed Level ${sdkGame.level}`, 'info');
+                        } else {
+                            sdkGame.startLevel(storage.data.progress.sdkLevel);
+                        }
+                    }
+                    return;
+                }
+                if (mode === 'ns') this.startNumberSums();
+                else this.startSudoku();
+            },
+
+            discardSavedGame(mode) {
+                sound.play('erase');
+                storage.clearActiveGame(mode);
+                if (mode === 'ns') {
+                    nsGame.stopTimer();
+                    nsGame.puzzle = null;
+                    nsGame.active = false;
+                    nsGame.finished = true;
+                } else {
+                    sdkGame.stopTimer();
+                    sdkGame.puzzle = null;
+                    sdkGame.active = false;
+                    sdkGame.finished = true;
+                }
+                this.refreshHomeStats();
+                FX.toast('Saved game discarded', 'info');
             },
 
             startNumberSums(level = storage.data.progress.nsLevel) {
@@ -3416,10 +3447,10 @@
                 sound.play('tap');
                 if (this.currentView === 'numberSums') {
                     nsGame.pause();
-                    document.getElementById('pauseSubtitle').textContent = `Number Sums • Level ${nsGame.level}`;
+                    document.getElementById('pauseSubtitle').textContent = `Number Sums • Level ${nsGame.level} • Auto-saved`;
                 } else if (this.currentView === 'sudoku') {
                     sdkGame.pause();
-                    document.getElementById('pauseSubtitle').textContent = `Sudoku • Level ${sdkGame.level}`;
+                    document.getElementById('pauseSubtitle').textContent = `Sudoku • Level ${sdkGame.level} • Auto-saved`;
                 }
                 this.openModal('pause');
             },
