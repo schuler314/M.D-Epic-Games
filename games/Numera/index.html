@@ -1020,10 +1020,10 @@
                 <div>
                     <div id="homeStatNsBestLvl" class="font-display font-extrabold text-lg sm:text-xl text-indigo-600 dark:text-indigo-300 tabular">L1</div>
                     <div class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sums Peak</div>
-                <!-- Shared Accessibility / Auto-Save Note -->
-                <div class="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 p-3 text-xs text-indigo-800 dark:text-indigo-200 space-y-1">
-                    <p><strong>Auto-Save:</strong> Both games automatically save your in-progress board, notes, and timer if you refresh, close the tab, or return Home — just tap <strong>Resume</strong> to continue.</p>
-                    <p><strong>Tip:</strong> Tap the <strong>aA</strong> button in the header anytime to toggle <strong>Larger Board Text</strong> without resetting your current puzzle.</p>
+                </div>
+                <div>
+                    <div id="homeStatSdkBestLvl" class="font-display font-extrabold text-lg sm:text-xl text-emerald-600 dark:text-emerald-300 tabular">L1</div>
+                    <div class="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sudoku Peak</div>
                 </div>
             </div>
         </section>
@@ -1074,10 +1074,10 @@
                     <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
                     <span id="nsProgressLabel">0 / 0 kept</span>
                 </div>
-
-                <div class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold tabular text-slate-700 dark:text-slate-100">
-                    <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span id="nsTimer">00:00</span>
+                <!-- Shared Accessibility / Auto-Save Note -->
+                <div class="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 p-3 text-xs text-indigo-800 dark:text-indigo-200 space-y-1">
+                    <p><strong>Auto-Save:</strong> Both games automatically save your in-progress board, notes, and timer if you refresh, close the tab, or return Home — just tap <strong>Resume</strong> to continue.</p>
+                    <p><strong>Tip:</strong> Tap the <strong>aA</strong> button in the header anytime to toggle <strong>Larger Board Text</strong> without resetting your current puzzle.</p>
                 </div>
             </div>
 
@@ -1678,6 +1678,97 @@
                 if (!this.data.activeGames) this.data.activeGames = { ns: null, sdk: null };
                 this.data.activeGames[mode] = null;
                 this.save();
+            }
+        }
+
+        /* ---------------------------------------------------------------------
+           3. SOUND SERVICE (TONE.JS PROCEDURAL SYNTH — NO EXTERNAL AUDIO URLS)
+        --------------------------------------------------------------------- */
+        class SoundService {
+            constructor(storageRef) {
+                this.storage = storageRef;
+                this.unlocked = false;
+                this.synth = null;
+            }
+
+            ensureSynth() {
+                if (this.synth) return this.synth;
+                if (typeof Tone === 'undefined') return null;
+                try {
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.008, decay: 0.12, sustain: 0.04, release: 0.18 },
+                        volume: -12,
+                    }).toDestination();
+                } catch {
+                    this.synth = null;
+                }
+                return this.synth;
+            }
+
+            unlock() {
+                if (this.unlocked || typeof Tone === 'undefined') return;
+                this.unlocked = true;
+                try {
+                    if (Tone.context && Tone.context.state !== 'running') {
+                        Tone.start().catch(() => {});
+                    }
+                    this.ensureSynth();
+                } catch {
+                    // Fail silently if audio playback is restricted
+                }
+            }
+
+            play(type) {
+                if (!this.storage?.data?.prefs?.sound) return;
+                const synth = this.ensureSynth();
+                if (!synth) return;
+                try {
+                    if (Tone.context && Tone.context.state !== 'running') {
+                        Tone.start().catch(() => {});
+                    }
+                    const now = Tone.now() + 0.005;
+                    switch (type) {
+                        case 'tap':
+                            synth.triggerAttackRelease('C5', '0.045', now, 0.25);
+                            break;
+                        case 'keep':
+                            synth.triggerAttackRelease('E5', '0.07', now, 0.45);
+                            synth.triggerAttackRelease('G5', '0.09', now + 0.045, 0.4);
+                            break;
+                        case 'erase':
+                            synth.triggerAttackRelease('D4', '0.06', now, 0.35);
+                            break;
+                        case 'lineDone':
+                            synth.triggerAttackRelease('G5', '0.08', now, 0.45);
+                            synth.triggerAttackRelease('B5', '0.09', now + 0.055, 0.45);
+                            synth.triggerAttackRelease('D6', '0.14', now + 0.11, 0.5);
+                            break;
+                        case 'hint':
+                            synth.triggerAttackRelease('A5', '0.08', now, 0.4);
+                            synth.triggerAttackRelease('E6', '0.14', now + 0.06, 0.4);
+                            break;
+                        case 'error':
+                            synth.triggerAttackRelease('G3', '0.11', now, 0.5);
+                            synth.triggerAttackRelease('Eb3', '0.16', now + 0.07, 0.5);
+                            break;
+                        case 'win':
+                            synth.triggerAttackRelease('C5', '0.12', now, 0.5);
+                            synth.triggerAttackRelease('E5', '0.12', now + 0.08, 0.5);
+                            synth.triggerAttackRelease('G5', '0.12', now + 0.16, 0.5);
+                            synth.triggerAttackRelease('C6', '0.28', now + 0.24, 0.6);
+                            break;
+                        case 'gameOver':
+                            synth.triggerAttackRelease('E4', '0.14', now, 0.45);
+                            synth.triggerAttackRelease('D4', '0.14', now + 0.12, 0.45);
+                            synth.triggerAttackRelease('C4', '0.28', now + 0.24, 0.5);
+                            break;
+                        default:
+                            break;
+                    }
+                } catch {
+                    // Ignore rapid-scheduling or suspended AudioContext errors
+                }
             }
         }
 
@@ -2381,7 +2472,7 @@
             refreshThemeColors() {
                 if (!this.puzzle) return;
                 const { size, regMap, regions } = this.puzzle;
-                if (!regMap) return;
+                if (!regMap || !regions) return;
                 const isDark = document.documentElement.classList.contains('dark');
 
                 for (let r = 0; r < size; r++) {
@@ -2390,9 +2481,146 @@
                         if (!cell) continue;
                         const pal = REGION_PALETTE[regions[regMap[r][c]].colorIdx];
                         cell.style.backgroundColor = isDark ? pal.darkBg : pal.lightBg;
-                    eraseBtn.classList.toggle('tool-pill-active', mode === 'erase');
-                    eraseBtn.classList.toggle('text-slate-600', mode !== 'erase');
-                    eraseBtn.classList.toggle('dark:text-slate-300', mode !== 'erase');
+                    }
+                }
+                for (const reg of regions) {
+                    const badge = document.getElementById(`ns-reg-badge-${reg.id}`);
+                    if (!badge) continue;
+                    const pal = REGION_PALETTE[reg.colorIdx];
+                    badge.style.backgroundColor = isDark ? pal.badgeDark : pal.badgeLight;
+                }
+            }
+
+            newBoard(level) {
+                storage.clearActiveGame('ns');
+                this.startLevel(level);
+            }
+
+            retrySameBoard() {
+                if (!this.puzzle) {
+                    this.startLevel(this.level);
+                    return;
+                }
+                this.startLevel(this.level, this.puzzle);
+            }
+
+            buildBoardDOM() {
+                const grid = document.getElementById('nsGrid');
+                if (!grid || !this.puzzle) return;
+
+                const { size, values, rowTargets, colTargets, regMap, regions } = this.puzzle;
+                const isDark = document.documentElement.classList.contains('dark');
+                grid.innerHTML = '';
+                grid.setAttribute('data-size', String(size));
+                grid.style.gridTemplateColumns = `repeat(${size + 1}, minmax(0, 1fr))`;
+
+                // Map top-left anchor coordinates to their region for corner sum badges
+                const anchorMap = new Map();
+                if (regions) {
+                    for (const reg of regions) {
+                        anchorMap.set(`${reg.anchor[0]},${reg.anchor[1]}`, reg);
+                    }
+                }
+
+                // Top-left spacer cell
+                const corner = document.createElement('div');
+                corner.className = 'flex items-center justify-center text-slate-300 dark:text-slate-600 font-display font-extrabold text-sm select-none';
+                corner.textContent = 'Σ';
+                grid.appendChild(corner);
+
+                // Column target clues
+                for (let c = 0; c < size; c++) {
+                    const clue = document.createElement('div');
+                    clue.id = `ns-col-clue-${c}`;
+                    clue.className = 'ns-clue';
+                    clue.innerHTML = `
+                        <span class="clue-target tabular">${colTargets[c]}</span>
+                        <span id="ns-col-sub-${c}" class="clue-sub tabular"></span>
+                    `;
+                    grid.appendChild(clue);
+                }
+
+                // Rows: Row clue + board cells
+                for (let r = 0; r < size; r++) {
+                    const rowClue = document.createElement('div');
+                    rowClue.id = `ns-row-clue-${r}`;
+                    rowClue.className = 'ns-clue';
+                    rowClue.innerHTML = `
+                        <span class="clue-target tabular">${rowTargets[r]}</span>
+                        <span id="ns-row-sub-${r}" class="clue-sub tabular"></span>
+                    `;
+                    grid.appendChild(rowClue);
+
+                    for (let c = 0; c < size; c++) {
+                        const cell = document.createElement('div');
+                        cell.id = `ns-cell-${r}-${c}`;
+                        cell.className = 'ns-cell';
+                        cell.setAttribute('role', 'gridcell');
+
+                        // Rounded outer corners on the playable matrix
+                        if (r === 0 && c === 0) cell.style.borderTopLeftRadius = '10px';
+                        if (r === 0 && c === size - 1) cell.style.borderTopRightRadius = '10px';
+                        if (r === size - 1 && c === 0) cell.style.borderBottomLeftRadius = '10px';
+                        if (r === size - 1 && c === size - 1) cell.style.borderBottomRightRadius = '10px';
+
+                        // Region tint & crisp perimeter/region borders
+                        const anchorReg = anchorMap.get(`${r},${c}`);
+                        if (regMap && regions) {
+                            const regId = regMap[r][c];
+                            const pal = REGION_PALETTE[regions[regId].colorIdx];
+                            cell.style.backgroundColor = isDark ? pal.darkBg : pal.lightBg;
+
+                            const topBorder = r === 0 ? '2.5px solid var(--ns-region-border)' : (regMap[r - 1][c] !== regId ? '1.5px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)');
+                            const botBorder = r === size - 1 ? '2.5px solid var(--ns-region-border)' : (regMap[r + 1][c] !== regId ? '1.5px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)');
+                            const leftBorder = c === 0 ? '2.5px solid var(--ns-region-border)' : (regMap[r][c - 1] !== regId ? '1.5px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)');
+                            const rightBorder = c === size - 1 ? '2.5px solid var(--ns-region-border)' : (regMap[r][c + 1] !== regId ? '1.5px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)');
+
+                            cell.style.borderTop = topBorder;
+                            cell.style.borderBottom = botBorder;
+                            cell.style.borderLeft = leftBorder;
+                            cell.style.borderRight = rightBorder;
+                        } else {
+                            cell.style.borderTop = r === 0 ? '2px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)';
+                            cell.style.borderBottom = r === size - 1 ? '2px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)';
+                            cell.style.borderLeft = c === 0 ? '2px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)';
+                            cell.style.borderRight = c === size - 1 ? '2px solid var(--ns-region-border)' : '1px solid var(--ns-inner-border)';
+                        }
+
+                        let innerHTML = '';
+                        if (anchorReg) {
+                            const pal = REGION_PALETTE[anchorReg.colorIdx];
+                            innerHTML += `<span id="ns-reg-badge-${anchorReg.id}" class="ns-region-badge tabular" style="background-color:${isDark ? pal.badgeDark : pal.badgeLight}; color:#ffffff;">${anchorReg.target}</span>`;
+                        }
+                        innerHTML += `<span class="ns-num-wrap tabular${anchorReg ? ' ns-anchor-num' : ''}">${values[r][c]}</span>`;
+                        cell.innerHTML = innerHTML;
+
+                        cell.addEventListener('click', () => this.interact(r, c, this.mode));
+                        cell.addEventListener('contextmenu', (e) => {
+                            e.preventDefault();
+                            this.interact(r, c, this.mode === 'keep' ? 'erase' : 'keep');
+                        });
+                        cell.addEventListener('mouseenter', () => this.highlightClues(r, c));
+                        cell.addEventListener('mouseleave', () => this.clearClueHighlights());
+                        cell.addEventListener('touchstart', () => this.highlightClues(r, c), { passive: true });
+
+                        grid.appendChild(cell);
+                    }
+                }
+            }
+
+            setMode(mode, playSound = true) {
+                this.mode = mode === 'erase' ? 'erase' : 'keep';
+                const keepBtn = document.getElementById('nsModeKeep');
+                const eraseBtn = document.getElementById('nsModeErase');
+                if (keepBtn) {
+                    keepBtn.classList.toggle('tool-pill-active', this.mode === 'keep');
+                    keepBtn.classList.toggle('text-slate-600', this.mode !== 'keep');
+                    keepBtn.classList.toggle('dark:text-slate-300', this.mode !== 'keep');
+                }
+                if (eraseBtn) {
+                    eraseBtn.classList.toggle('tool-pill-active', this.mode === 'erase');
+                    eraseBtn.classList.toggle('text-slate-600', this.mode !== 'erase');
+                    eraseBtn.classList.toggle('dark:text-slate-300', this.mode !== 'erase');
                 }
                 if (playSound) {
                     sound.play('tap');
@@ -2847,6 +3075,38 @@
                 }
             }
 
+            newBoard(level) {
+                storage.clearActiveGame('sdk');
+                this.startLevel(level);
+            }
+
+            retrySameBoard() {
+                if (!this.puzzle) {
+                    this.startLevel(this.level);
+                    return;
+                }
+                this.startLevel(this.level, this.puzzle);
+            }
+
+            buildGridDOM() {
+                const grid = document.getElementById('sdkGrid');
+                if (!grid) return;
+                grid.innerHTML = '';
+
+                for (let r = 0; r < 9; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        const cell = document.createElement('div');
+                        cell.id = `sdk-cell-${r}-${c}`;
+                        cell.className = 'sdk-cell';
+                        cell.setAttribute('role', 'gridcell');
+                        if (c === 2 || c === 5) cell.classList.add('box-right');
+                        if (r === 2 || r === 5) cell.classList.add('box-bottom');
+                        cell.addEventListener('click', () => this.selectCell(r, c));
+                        grid.appendChild(cell);
+                    }
+                }
+            }
+
             buildNumPadDOM() {
                 const pad = document.getElementById('sdkNumPad');
                 if (!pad) return;
@@ -3248,10 +3508,6 @@
                 document.addEventListener('pointerdown', () => sound.unlock(), { once: true });
                 // Global keyboard shortcuts
                 document.addEventListener('keydown', (e) => this.handleKeydown(e));
-                // Auto-pause active timer if browser tab goes hidden
-                document.addEventListener('visibilitychange', () => {
-                    if (document.hidden && this.currentView !== 'home' && !this.currentModal) {
-                        const ctrl = this.currentView === 'numberSums' ? nsGame : sdkGame;
                 // Auto-save & auto-pause active timer if browser tab goes hidden
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden && this.currentView !== 'home') {
@@ -3279,6 +3535,21 @@
                 sound.play('tap');
                 const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
                 this.applyTheme(next, true);
+            },
+
+            applyTheme(theme, save = true) {
+                const isDark = theme === 'dark';
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.classList.toggle('light', !isDark);
+                document.querySelectorAll('.theme-state-dark').forEach((el) => el.classList.toggle('hidden', isDark));
+                document.querySelectorAll('.theme-state-light').forEach((el) => el.classList.toggle('hidden', !isDark));
+                if (save) {
+                    storage.data.prefs.theme = isDark ? 'dark' : 'light';
+                    storage.save();
+                }
+                if (nsGame && nsGame.puzzle) {
+                    nsGame.refreshThemeColors();
+                }
             },
 
             applyLargeBoardText(enabled, save = true) {
